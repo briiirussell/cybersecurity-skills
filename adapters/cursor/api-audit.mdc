@@ -72,6 +72,7 @@ The #1 API vulnerability by exploitation frequency. Every endpoint that accepts 
 - JWT secret comparison without `crypto.timingSafeEqual` / equivalent
 - Refresh tokens that never rotate or have no revocation list
 - Password reset that returns a token in the response body instead of mailing it
+- OTP, magic-link or reset token stored as plaintext instead of a keyed hash (HMAC with a server secret), or redeemed with read-then-update so two parallel requests both succeed — claim it in one `DELETE … RETURNING` / `UPDATE … WHERE used = false RETURNING`. Also check constant-time compare, per-token and per-account attempt caps, short expiry, single use. Full check and severity: `owasp-audit` A07
 - API keys passed in URL query string (logged everywhere — access logs, CDN, proxies)
 - Bearer-token compare against `process.env.X` without a presence check — when X is unset, `"Bearer ${undefined}"` is a valid literal
 - Grep for: `jwt.verify`, `jsonwebtoken`, `Bearer ${process.env`, `jwt.decode` (without verify), `verify.*alg`
