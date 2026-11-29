@@ -6,9 +6,9 @@ Current versions of all skills. Agents can compare against local versions to che
 |-------|---------|--------------|
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.3.0 | 2026-11-18 |
+| api-audit | 1.4.0 | 2026-11-29 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
-| business-logic-testing | 1.1.0 | 2026-10-30 |
+| business-logic-testing | 1.2.0 | 2026-11-29 |
 | cicd-security | 1.3.1 | 2026-11-18 |
 | cloud-audit | 1.4.0 | 2026-11-18 |
 | container-audit | 1.4.0 | 2026-11-18 |
@@ -27,7 +27,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.9.1 | 2026-11-29 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
@@ -45,9 +45,25 @@ Current versions of all skills. Agents can compare against local versions to che
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
-| web-pentest | 1.4.0 | 2026-11-18 |
+| web-pentest | 1.5.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.118.0 (2026-11-29)
+
+business-logic-testing rebuilds the state machine from the code before testing it, and web-pentest keeps a log of every object a test creates so it only ever changes its own. business-logic-testing 1.2.0, web-pentest 1.5.0, api-audit 1.4.0, owasp-audit 1.9.1.
+
+**Added**
+- business-logic-testing "Before Step 3 — Rebuild the state machine from the code": inventory every state field (status, booleans, nullable timestamps, expiry dates nothing may enforce, hard deletes that queued jobs or webhooks can still reach, third-party copies), a writer table with trigger, the from-state guard as coded, and an "atomic?" column answered from the storage code, and a fixed event list (double submit, late reply, duplicate or out-of-order webhook, crash between writes, overlapping crons, role change or delete mid-flow). Stop when the table settles it. Optional TLA+/TLC for many-writer flows: a counterexample is a hypothesis until a failing test reproduces it, and a clean run only counts if a broken control fails. Table-only holes are `needs_validation`; `confirmed` needs a `file:line` trace plus a failing test or the Step 6 proof. Reading only; the human runs tests and TLC.
+- web-pentest "Test-object log": seeded with the supplied test accounts, one line per created object (identifier, kind, creating request, time; never a secret), no bare `users` / `admin` entries, and a stop-and-ask before changing or deleting anything not on it. New "Left on target" report section.
+- api-audit and business-logic-testing point to the log and list it under "Left on target"; business-logic-testing's report gets the writer table.
+
+**Changed**
+- owasp-audit A06: a cross-reference to the writer table next to the sister-route and worker-queue bullets.
+
+Ideas paraphrased from Strix's test-object registry (Apache-2.0, 935f823) and the state-machine lenses in fantomsuj/agent-skills and matthewzammit/skills; nothing copied.
+
+Proposed by @coreyhaines31 in #335.
 
 ### 1.99.2 (2026-11-18)
 

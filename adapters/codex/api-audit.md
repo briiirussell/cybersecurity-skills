@@ -218,6 +218,10 @@ The paired owner-vs-non-owner rule above does not change. When a model will see 
 
 HoneyWarden tracks the product-side version of this as [honeywarden#82](https://github.com/coreyhaines31/honeywarden/issues/82). That issue is an analogue, not a dependency. Do not copy unlicensed tooling, and do not treat any product's hit rate as measured here.
 
+### Test-object log
+
+When a live test creates objects (accounts, API keys, OAuth clients, records, uploads, invites, tenants), keep the test-object log from `web-pentest` ("Test-object log"): seed it with the two supplied identities, add one line per create (identifier, kind, creating request, time; never a secret), change or delete only ids that are on it, and list it under "Left on target" in the report.
+
 ## Verify Every Finding (refutation pass — before the report)
 
 Every candidate goes through a per-finding refutation pass before it can be reported. Run it as a subagent where the platform supports it; otherwise run it as a separate step that does **not** look at the original discovery reasoning. The verifier is told: *you did not write this — try to refute it.* It re-reads every cited `file:line`, names the strongest control that actually runs on the path, and returns one verdict. Full procedure and the verifier prompt: [references/verification.md](references/verification.md). Apply its fixed exclusion rules (test, generated, vendored, docs) first; in Claude Code, dispatch the plugin's read-only `finding-verifier` subagent once per candidate.
@@ -271,6 +275,7 @@ Render the report from the validated `findings.json`. The header states the run 
 4. **Rejected (do not re-raise)** — ruled out, with the control + `file:line` that rules it out. Kept so re-runs don't re-surface them.
 5. **Items checked and found clean** — generated from the `covered` and `not_applicable` coverage units (what was checked, per surface × boundary). Not a bare category line. A unit with a confirmed or needs_validation finding stays `candidate` and isn't listed here.
 6. **Deferred / out of scope** — surfaces not reached, with reason. State plainly when the audit is partial.
+7. **Left on target** (live runs only) — every test-object log entry, and anything created that couldn't be logged.
 
 Each confirmed finding:
 
