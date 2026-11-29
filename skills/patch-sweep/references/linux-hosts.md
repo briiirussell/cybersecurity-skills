@@ -60,7 +60,8 @@ listens on public interfaces (`ss -ltnp`), then the advisory's preconditions. Ma
 
 ## Step 5 — Mitigate while the distro hasn't shipped
 
-Each mitigation needs a **verify** line and a **persist** line, and a date for when it comes off. A mitigation added
+Each mitigation needs a **verify** line and a **persist** line, and a date for when it comes off, plus the
+**reaches** and **doesn't stop** lines and the before-run and read-back from `SKILL.md` Step 5. A mitigation added
 "for now" tends to stay forever.
 
 - **Livepatch** where the host has it (Ubuntu Pro Livepatch, kpatch, Amazon Kernel Live Patching). Check the
@@ -72,6 +73,12 @@ Each mitigation needs a **verify** line and a **persist** line, and a date for w
   firewalls and security groups match addresses and ports, not packet contents, so this has to live on the host.
   Use the host's firewall manager (ufw, firewalld, `/etc/nftables.conf`). A raw `nft` rule added beside a manager is
   wiped on its next reload. Syntax-check with `nft -c -f` first.
+- **Shirudo upatches**, on fleets that already run Shirudo: a signed BPF mitigation next to livepatch and sysctls.
+  Entries from a third-party registry (upatch.dev, not part of Shirudo) are kernel code, so vet them like code. Read
+  each entry's side effects first; some reach far beyond the vulnerable app (one stops every `node` process on the
+  machine from starting child programs). Read the BPF source, build and sign it with your own key, and run the
+  registry's before/during/after test on your kernel before rollout. "Vetted" there is the registry's own label on a
+  days-old project, so treat entries as drafts.
 - **App-level switches** (a runtime flag that stops apps using the feature) are a supplement, never the fix.
 
 ## Step 6 — Patch: update, reboot, verify

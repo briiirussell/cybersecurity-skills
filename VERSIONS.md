@@ -17,7 +17,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | csf-mapping | 1.0.3 | 2026-10-27 |
 | dependency-audit | 1.8.0 | 2026-11-18 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
-| finding-triage | 1.4.0 | 2026-11-18 |
+| finding-triage | 1.5.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.2.0 | 2026-10-27 |
@@ -28,7 +28,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
 | owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.9.0 | 2026-11-18 |
+| patch-sweep | 1.10.0 | 2026-11-29 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.115.0 (2026-11-29)
+
+patch-sweep: every Step 5 mitigation gets verify, persist, reaches, doesn't-stop and a removal date, and `Mitigated` rows are read back from the live system before the report goes out (#332). patch-sweep 1.10.0, finding-triage 1.5.0.
+
+**Changed**
+- patch-sweep Step 5: the verify / persist / removal-date rule moves up from the host and web-server pages and applies to every mitigation, with two new lines: **Reaches** (which apps, environments and processes, and what it takes to go live) and **Doesn't stop**. The kernel bullet drops its own copy of the rule.
+- patch-sweep Step 5: prove the control is what blocks. Run a harmless check that reaches the vulnerable step before turning it on; if it never reaches the step the row is `unknown (check never reached the path)`. Where removal is safe, run it again after removal. WAF and firewall rules start in log mode. No exploit requests.
+- patch-sweep Step 5: re-read every `Mitigated` row from the live system before the board or report goes out. A row that can't be read back becomes `unknown (mitigation not re-verified)`.
+- patch-sweep output template: "Mitigations applied" lists reaches, doesn't stop, re-read date and removal date for each one.
+- patch-sweep `references/linux-hosts.md` Step 5: points at the new lines, and adds Shirudo upatches as an option for fleets that run Shirudo, vetted like kernel code (side effects, read the BPF source, build and sign with your own key, before/during/after test).
+- finding-triage `references/fix-verification.md`: a 403 or 404 after a fix only counts when the original check reached the vulnerable step in that same environment.
+
+Ideas from Shirudo's docs and the upatch.dev registry; nothing copied. Proposed by @coreyhaines31 in #332.
 
 ### 1.99.2 (2026-11-18)
 
