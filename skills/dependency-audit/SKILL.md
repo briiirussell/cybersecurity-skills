@@ -142,6 +142,8 @@ For every direct dependency, cross-reference the installed version against:
 - `https://github.com/advisories?ecosystem=npm&query=<package>`
 - `https://github.com/<org>/<repo>/security/advisories`
 
+**"Safe" deserializers that still decode structs** (`ash`, `flop`, `Idunno.AntiCsrf` with no fix and on KEV): [references/deserializer-advisories-nov-2026.md](references/deserializer-advisories-nov-2026.md).
+
 The framework-specific patterns below cover *evergreen* anti-patterns (mass assignment, debug-in-prod, etc.). Recent CVEs need a fresh check because hardcoded advisory lists rot fast and LLM training data is often 6+ months behind the latest.
 
 **Runtime and framework upgrades** (detail in [references/fixing-safely.md](references/fixing-safely.md) §6–9):

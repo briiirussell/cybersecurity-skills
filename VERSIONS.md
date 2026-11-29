@@ -15,7 +15,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.1.2 | 2026-10-27 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.8.0 | 2026-11-18 |
+| dependency-audit | 1.9.0 | 2026-11-29 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.4.0 | 2026-11-18 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
@@ -27,7 +27,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
@@ -48,6 +48,16 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.113.0 (2026-11-29)
+
+owasp-audit and dependency-audit catch "safe" deserializers that still rebuild structs or objects from client-held tokens (hex.pm, Ash and Flop cursors, Idunno AntiCsrf). owasp-audit 1.10.0, dependency-audit 1.9.0.
+
+**Added**
+- owasp-audit A08 item and `references/decoded-tokens.md`: greps for decode sites (Erlang `binary_to_term`, .NET formatters, pickle/YAML/Marshal and friends); rate it higher when the decode runs before auth, when a "safe" flag still lets structs through (Erlang `[:safe]` only blocks new atoms), or when there's no HMAC check first. Also covers the sinks that turn a decoded struct into impact (`inspect` in loggers and error reporters, method-override middleware, MFA/callback options) and the fixes (sign and verify first, decode into primitive allow-lists, move parsers behind auth, redact before `inspect`).
+- dependency-audit `references/deserializer-advisories-nov-2026.md`, with a one-line pointer in Step 3: rows for hexpm (CVE-2026-129514, service patched 2026-11-23), `ash` 3.38.0 (CVE-2026-124283), `flop` 0.26.7 / 0.27.3 / 0.28.1 / 0.29.2 (CVE-2026-130411) and `Idunno.AntiCsrf` (CVE-2026-131914, on KEV since 2026-11-24, no fix: replace it). Ranges checked against the GitHub advisory API and OSV; KEV against the 2026-11-27 catalog.
+
+Proposed by @coreyhaines31 in #330.
 
 ### 1.99.2 (2026-11-18)
 
