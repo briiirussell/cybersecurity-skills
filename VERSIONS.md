@@ -26,14 +26,14 @@ Current versions of all skills. Agents can compare against local versions to che
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
-| osint-recon | 1.0.2 | 2026-10-26 |
+| osint-recon | 1.1.0 | 2026-11-29 |
 | owasp-audit | 1.9.0 | 2026-11-18 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
 | prompt-injection | 1.2.1 | 2026-10-27 |
-| recon | 1.0.1 | 2026-10-26 |
+| recon | 1.1.0 | 2026-11-29 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
 | scanner-pipeline | 1.1.0 | 2026-10-30 |
 | secrets-audit | 1.9.0 | 2026-11-18 |
@@ -45,9 +45,22 @@ Current versions of all skills. Agents can compare against local versions to che
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
-| web-pentest | 1.4.0 | 2026-11-18 |
+| web-pentest | 1.5.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.112.0 (2026-11-29)
+
+recon, osint-recon and web-pentest treat scope as an allowlist: a host you discover is a lead, not a target, redirects are checked one hop at a time, and a scope rule that doesn't parse stops the run instead of passing. recon 1.1.0, osint-recon 1.1.0, web-pentest 1.5.0.
+
+**Added**
+- recon "Scope gate" under the Authorization Check: write the scope as normalized hosts (no scheme, port or path) before Phase 1 and re-print it in the report; stop and ask on a rule that won't normalize or reads two ways; CT, DNS, search and JS hosts go on a leads list and only matching ones get Phase 2 traffic; check each redirect, CNAME and API base URL hop and stop at the first host outside scope; CDN, shared-hosting and third-party SaaS hosts are out unless named.
+- The same rules, shorter, in osint-recon (Domain and Infrastructure OSINT) and web-pentest (Authorization Check, including OAuth/SSO hops).
+- Report templates show the normalized scope list and the out-of-scope leads that were left alone.
+
+The idea comes from the fail-open scope bugs Claude-BugHunter reported in its own scope gate (commit a7e7391, MIT); nothing was copied.
+
+Proposed by @coreyhaines31 in #329.
 
 ### 1.99.2 (2026-11-18)
 
