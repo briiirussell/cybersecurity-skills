@@ -190,8 +190,10 @@ Write `findings.json` first and validate it. Render the report from it, plus you
 [Summary of saved testssl.sh / sslyze output, with the evidence file path, or "not run"]
 
 ### Key inventory
-| Key | Purpose | Location | Algorithm | Rotation |
-|-----|---------|----------|-----------|----------|
+| Key | Purpose | Location | Algorithm | Rotation | Swap path | Controlled by | Data lifetime |
+|-----|---------|----------|-----------|----------|-----------|---------------|---------------|
+
+Swap path: what changing the algorithm would take (a config flag, a library upgrade, re-issuing a cert, rotating the JWT signing key while old tokens expire, coordinating with clients or partners). Controlled by: the app, the platform or provider, or a third party or network. Data lifetime: how long the data a key protects stays confidential, for anything someone could record now and decrypt later. A high-stakes key with no swap path is a hardening note, not a finding.
 
 ### Prioritized remediation plan
 1. [Critical / High confirmed findings]
@@ -208,7 +210,10 @@ Dispositions for confirmed findings (set later, usually by `finding-triage`): Fi
 - Refuse to help break, weaken, or build backdoors into cryptography
 - For TLS testing — only test endpoints the user has authorization for
 - If the audit surfaces a fundamentally broken design (custom crypto, ROT13-as-protection), the recommendation is "replace, don't patch" — don't try to incrementally improve broken designs
-- Quantum-resistant migration: track NIST PQC standardization but don't recommend specific PQC primitives until they're standardized and library-supported; the field is changing
+- Post-quantum: ML-KEM, ML-DSA and SLH-DSA are final NIST standards (FIPS 203, 204, 205, August 2024), and OpenSSL 3.5 LTS supports all three. The classical choices under "Algorithm and mode" stay the default.
+  - **Key exchange:** where the app runs its own TLS, prefer a terminator that offers hybrid X25519MLKEM768 (Chrome has offered it by default since Chrome 131). On a managed edge (Vercel, Cloudflare, the Heroku router) it's the provider's setting: record it as platform-controlled, not as a finding.
+  - **Signatures:** check library and platform support before recommending a swap to ML-DSA or SLH-DSA. Chrome isn't adding standard post-quantum X.509 certificates to its root store and is working on Merkle Tree Certificates instead. For now record signatures as "watch".
+- Unconfirmed cryptanalysis claims: don't file findings, rotate keys or change algorithms because of a rumor or a social post. Wait for a primary source (the paper, NIST, a CIRG statement, or the library's or vendor's own advisory), record whether it's a theoretical improvement or a practical break at deployed key sizes, then use the key inventory to find what's affected.
 
 ## References
 
@@ -222,6 +227,8 @@ Dispositions for confirmed findings (set later, usually by `finding-triage`): Fi
 - "Cryptography Engineering" — Ferguson, Schneier, Kohno (the book to read)
 - "Real-World Cryptography" — David Wong
 - libsodium / Tink / BoringSSL documentation
+- NIST [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) (ML-KEM), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) (ML-DSA), [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) (SLH-DSA); [OpenSSL 3.5 release](https://openssl-library.org/post/2025-04-08-openssl-35-final-release/); [Cloudflare PQC support](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/) (Chrome X25519MLKEM768 and certificates), checked 2026-11-29
+- [Cryptography Incident Review Group](https://cirg.org/) (no statement published as of 2026-11-29)
 - Shared references (copied into `references/` at build time): [findings-format.md](references/findings-format.md), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [findings.schema.json](references/findings.schema.json)
 
 ## Reference files

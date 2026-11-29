@@ -13,7 +13,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | cloud-audit | 1.4.0 | 2026-11-18 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
-| crypto-audit | 1.1.2 | 2026-10-27 |
+| crypto-audit | 1.2.0 | 2026-11-29 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
 | dependency-audit | 1.8.0 | 2026-11-18 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
@@ -48,6 +48,19 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.124.0 (2026-11-29)
+
+crypto-audit's post-quantum line was out of date, and the key inventory now asks how each algorithm would be swapped. crypto-audit 1.2.0.
+
+**Changed**
+- The "don't recommend PQC until it's standardized" boundary is replaced: ML-KEM, ML-DSA and SLH-DSA are final (FIPS 203/204/205) and in OpenSSL 3.5 LTS. Prefer hybrid X25519MLKEM768 where the app runs its own TLS; on a managed edge it's the provider's setting, recorded as platform-controlled, not a finding. Signatures stay "watch" until library and platform support is there (Chrome is going with Merkle Tree Certificates, not post-quantum X.509 roots). Classical algorithms stay the default.
+
+**Added**
+- Key inventory columns: Swap path, Controlled by, Data lifetime. A high-stakes key with no swap path is a hardening note.
+- A boundary on unconfirmed cryptanalysis claims: no findings, rotations or algorithm changes on a rumor; wait for the paper, NIST, CIRG or the vendor, note theoretical vs practical, then use the inventory.
+
+Proposed by @coreyhaines31 in #341.
 
 ### 1.99.2 (2026-11-18)
 
