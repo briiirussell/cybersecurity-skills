@@ -135,7 +135,30 @@ rg -n "^export (async )?function (GET|POST|PUT|PATCH|DELETE)|^export const (GET|
 
 **Verify:** same bar as the main A01 checklist. Rejected only by a guard that runs for that method on every path.
 
-### 5. Caching and revalidation leaking per-user data (A01, A02)
+### 5. A layout is not an auth gate (A01)
+
+**Look for:** auth or role checks that live only in `layout.tsx` (a `redirect()`, `return null`, or swapping
+`children` for a login prompt) while the pages, parallel-route slots (`@slot/`), `generateMetadata`, or loaders under
+that layout call the data layer with no check of their own. The router renders segments and slots on its own, so a
+layout that hides them doesn't stop them from running or from showing up in the RSC payload. Layouts also don't
+re-render on client navigation, so a check there isn't re-run per route. With Cache Components, session reads move
+behind a `<Suspense>` boundary instead of the layout's top level, so expect more layouts that check late or not at all.
+
+**Find candidates:**
+
+```bash
+rg -l "redirect\(|getSession|auth\(\)|verifySession|currentUser" -g '**/layout.{tsx,jsx,ts,js}' -g '!node_modules'
+# then, under each of those directories: pages, slots and metadata that read data
+rg -n "export (async )?function generateMetadata|export default async function" -g '**/{page,default}.{tsx,jsx}' <dir>
+```
+
+**Verify:** confirmed when a lower-trust caller gets the page's data, or it appears in the RSC payload, without passing
+a check inside the page, the slot, `generateMetadata`, or a server-only data access layer. Name the `file:line` of the
+unguarded read. Rejected when the data access layer checks the session and ownership on every read the page makes.
+Rate High or Critical only when private data is actually reachable; a layout-only check in front of data that is
+public anyway is a hardening note.
+
+### 6. Caching and revalidation leaking per-user data (A01, A02)
 
 **Look for:**
 - `unstable_cache(fn, keyParts)` where `fn` returns user- or tenant-specific data and `keyParts` / the arguments don't
@@ -156,7 +179,7 @@ and a second principal's request is served from that entry. CDN behaviour depend
 issue is `needs_validation` until someone runs `curl -sI` against the deployed origin as two users and compares
 `age` / `x-vercel-cache` / `cf-cache-status`.
 
-### 6. Version-specific advisories (A03, hand off)
+### 7. Version-specific advisories (A03, hand off)
 
 Check the installed `next` and React versions against current advisories. Examples worth knowing:
 
@@ -245,5 +268,8 @@ Paraphrased, not copied:
   [NVD CVE-2026-96889](https://nvd.nist.gov/vuln/detail/CVE-2026-96889);
   [Vercel: Node.js Brotli advisory](https://vercel.com/kb/bulletin/node-js-security-advisory). Proposed by
   @coreyhaines31 in issue #233
-- Next.js docs: [Data security](https://nextjs.org/docs/app/guides/data-security),
+- Next.js docs: [Authentication, "Layouts and auth checks"](https://nextjs.org/docs/app/guides/authentication#layouts-and-auth-checks)
+  and [Authentication with Cache Components](https://nextjs.org/docs/app/guides/authentication-with-cache-components)
+  (check 5; proposed in issue #325),
+  [Data security](https://nextjs.org/docs/app/guides/data-security),
   [Upgrading to version 16](https://nextjs.org/docs/app/guides/upgrading/version-16) (`middleware` → `proxy`)
