@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import { enrich, advisoryIds, KEV_URL, EPSS_URL, OSV_URL } from "../../shared/enrich-advisories.mjs";
+import { enrich, advisoryIds, signalChanges, formatChanges, KEV_URL, EPSS_URL, OSV_URL } from "../../shared/enrich-advisories.mjs";
 import { validateFindings } from "../../shared/validate-findings.mjs";
 import { toSarif } from "../../shared/to-sarif.mjs";
 
@@ -93,6 +93,38 @@ test("to-sarif tags KEV-listed results and carries EPSS", async () => {
   assert.ok(run.tool.driver.rules[i].properties.tags.includes("kev"));
   assert.deepEqual(run.results[i].properties.tags, ["kev"]);
   assert.equal(run.results[i].properties.epss, 0.003);
+});
+
+test("signalChanges reports newly KEV-listed, a big EPSS rise, and lookups that now work", () => {
+  assert.deepEqual(signalChanges({}, { in_kev: true, epss: 0.9 }), [], "first run reports nothing");
+  assert.deepEqual(signalChanges({ in_kev: false, epss: 0.01 }, { in_kev: true, kev_date_added: "2026-11-24", epss: 0.05 }), [
+    { kind: "kev_listed", from: false, to: true, kev_date_added: "2026-11-24" },
+  ]);
+  assert.deepEqual(signalChanges({ in_kev: false, epss: 0.01 }, { in_kev: false, epss: 0.2 }), [
+    { kind: "epss_rise", from: 0.01, to: 0.2 },
+  ]);
+  assert.deepEqual(signalChanges({ in_kev: false, epss: 0.5 }, { in_kev: false, epss: 0.3 }), [], "a drop is not reported");
+  assert.deepEqual(signalChanges({ in_kev: "not checked", epss: "not checked" }, { in_kev: false, epss: 0.003 }), [
+    { kind: "now_checked", signal: "in_kev", to: false },
+    { kind: "now_checked", signal: "epss", to: 0.003 },
+  ]);
+});
+
+test("re-enrich reports changes, marks Deferred / Accepted Risk for re-triage, and leaves dispositions alone", async () => {
+  const prior = structuredClone(example);
+  const lodash = byFp(prior, "GHSA-29mw-wpgm-hmr9");
+  lodash.ext = { ...(lodash.ext ?? {}), in_kev: false, epss: 0.01 };
+  lodash.disposition = "Deferred";
+  const { findings, changes } = await enrich(prior, { fetch: fakeFetch() });
+  const mine = changes.filter((c) => c.fingerprint === lodash.fingerprint);
+  assert.deepEqual(mine.map((c) => c.kind), ["kev_listed", "epss_rise"]);
+  assert.equal(mine[0].kev_date_added, "2025-12-05");
+  assert.equal(byFp(findings, "GHSA-29mw-wpgm-hmr9").disposition, "Deferred");
+  // Records enriched for the first time are not "changes".
+  assert.ok(changes.every((c) => c.fingerprint === lodash.fingerprint));
+  const text = formatChanges(changes);
+  assert.match(text, /^Signals changed since last run:/);
+  assert.match(text, /newly on CISA KEV \(added 2025-12-05\) \[Deferred: re-triage\]/);
 });
 
 test("CLI: usage errors exit 2; --offline exits 1 with valid output", () => {

@@ -200,6 +200,8 @@ Full rules, examples and the publishable-vs-secret key table: [references/severi
 
 **On Accept Risk:** all three fields are required. An "Accepted Risk" without all three is a real finding being silently dropped. The re-evaluation trigger is the most-skipped field — name a specific condition (plan upgrade, dependency bump, traffic pattern change, audit anniversary).
 
+**Exploitation is a default trigger for Defer and Accept Risk.** For any CVE-backed finding, "the CVE is added to CISA KEV or gets a public exploit" re-opens the decision, whatever other trigger was written. On a re-run, `enrich-advisories.mjs` (in dependency-audit and patch-sweep) lists these under "Signals changed since last run" and marks Deferred and Accepted Risk records `re-triage`. Triage the record again from Step 2, as with a regression in [references/fix-verification.md](references/fix-verification.md#on-re-runs-suppression-and-regressions), and keep the old decision in its history. Other exploitation lists (VulnCheck KEV, say) go in their own `ext` key with the source named; never fold them into `in_kev`, which means CISA KEV.
+
 **On Mitigated (platform/config):** the vulnerability is still in the code. If someone removes the WAF rule or flips the flag, it's back. Record what would undo the mitigation, and prefer a code fix eventually. Impact doesn't change. You may re-score likelihood, but only with evidence the control is active on every path, and say so in the likelihood reason.
 
 **On Requires major migration:** this isn't a polite Accept Risk. It needs an interim mitigation now and a dated milestone, and the finding stays open until the migration ships.
