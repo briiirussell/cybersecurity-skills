@@ -27,7 +27,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
@@ -35,8 +35,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | prompt-injection | 1.2.1 | 2026-10-27 |
 | recon | 1.0.1 | 2026-10-26 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
-| scanner-pipeline | 1.1.0 | 2026-10-30 |
-| secrets-audit | 1.9.0 | 2026-11-18 |
+| scanner-pipeline | 1.2.0 | 2026-11-29 |
+| secrets-audit | 1.10.0 | 2026-11-29 |
 | security-comms | 1.0.3 | 2026-10-26 |
 | security-start | 1.0.0 | 2026-10-27 |
 | siem-detection | 1.1.0 | 2026-11-18 |
@@ -48,6 +48,17 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.120.0 (2026-11-29)
+
+Three small gaps: vetting someone else's Semgrep pack before it gates CI, raw-query escape hatches in Drizzle and Prisma, and Clerk keys that share Stripe's prefixes. scanner-pipeline 1.2.0, owasp-audit 1.10.0, secrets-audit 1.10.0.
+
+**Added**
+- scanner-pipeline: a short checklist for a third-party rule pack. Pin and vendor it under `.semgrep/vendor/<name>/`, check the license in both the LICENSE file and rule metadata, require fixtures (`semgrep --validate` only proves the rules parse), run it once on a repo you know and count the real hits, start it non-blocking, and allow no autofix. Links `cicd-security` for pinning and `variant-analysis` for writing fixtures.
+- owasp-audit Next.js playbook check 7, raw SQL through ORM escape hatches: Drizzle `sql.raw()`, Prisma `$queryRawUnsafe` / `$executeRawUnsafe` / `Prisma.raw()`, with an `rg` line and the verify rule. Sources added.
+- secrets-audit: a Clerk row in the key-type table (`pk_` public, `sk_live_` / `sk_test_` secret, `whsec_` webhook), plus a line saying to confirm which provider a `sk_live_` or `whsec_` key belongs to before rotating it. Prefixes and env var names checked against Clerk's docs on 2026-11-29.
+
+Proposed by @coreyhaines31 in #337.
 
 ### 1.99.2 (2026-11-18)
 
