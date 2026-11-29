@@ -63,6 +63,8 @@ PHP:        composer.json, composer.lock
 - Monorepos: read every `packages/*/package.json` and `apps/*/package.json`, not just the root
 - `engines` field — older-than-LTS Node makes other audits moot
 
+**Bundled native libraries** (decoders inside prebuilt packages, wheels and base images, which no lockfile lists): [references/bundled-native-libraries.md](references/bundled-native-libraries.md). Unreadable version = `undetermined`, never clean.
+
 ### Step 2: Run Automated Audit Tools
 
 Run the appropriate audit command for the project:
@@ -422,6 +424,7 @@ For CI/release trust handoffs (Step 5b), each row names the lower-trust actor, t
 This skill links to supporting files under `references/`. They are not inlined in this adapter; open them on GitHub (or in `skills/dependency-audit/references/` if you have the repo checked out):
 
 - [references/better-auth-expo.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/better-auth-expo.md)
+- [references/bundled-native-libraries.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/bundled-native-libraries.md)
 - [references/ci-release.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/ci-release.md)
 - [references/diff-review.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/diff-review.md)
 - [references/enrich-advisories.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/enrich-advisories.mjs)
