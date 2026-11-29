@@ -27,7 +27,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
@@ -48,6 +48,17 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.106.0 (2026-11-29)
+
+owasp-audit: three code checks taken from deepsec's matcher list (#321). owasp-audit 1.10.0.
+
+**Added**
+- A01: file writes to a computed path with no canonical-path check. A symlink inside the allowed root, or a path joined from a variable that nothing resolves, gets past `../` checks. Not a finding with a realpath-and-prefix check or refused symlinks.
+- A01: app or Redis cache keys built from a name or id with no user, team or tenant in them, so one tenant reads or poisons another's cached data.
+- A02: security switches read from an env var as a truthy string. `"false"` is truthy in JS, so `DISABLE_LOGIN_CHECK=false` turns the login check off. `z.coerce.boolean()` and `Boolean()` don't help.
+
+Ideas from vercel-labs/deepsec at 9444b89 (Apache-2.0; `fs-write-symlink-boundary`, `cache-key-scope`, `env-var-as-bool`). No matcher code or text copied.
 
 ### 1.99.2 (2026-11-18)
 
