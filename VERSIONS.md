@@ -17,7 +17,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | csf-mapping | 1.0.3 | 2026-10-27 |
 | dependency-audit | 1.8.0 | 2026-11-18 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
-| finding-triage | 1.4.0 | 2026-11-18 |
+| finding-triage | 1.5.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.2.0 | 2026-10-27 |
@@ -27,7 +27,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
@@ -48,6 +48,22 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.102.0 (2026-11-29)
+
+owasp-audit and finding-triage: a ledger row is the agent's claim, not proof; a run that got cut short is incomplete; and what has to be true before `reproduced: true` (#317). owasp-audit 1.10.0, finding-triage 1.5.0.
+
+**Added**
+- `shared/recon-and-coverage.md`, "Agent-reported vs observed": keep what the agent says it checked apart from what can be seen (commands run, files opened, cited lines that exist, whether the run finished). No credit for an attack class with no observable work on it. A run cut short by budget, context, the user or a failed hunter is partial even if the ledger looks tidy. Idea from Strix `report/coverage.py` at 1152d53.
+- `shared/verification.md`, "What counts as reproduced": the PoC or test runs on an unmodified checkout (`git diff` touches only new test files), it crosses the boundary in the trace rather than calling the sink directly, and it runs only in a sandbox (no outbound network, no real secrets, resource limits, scratch-only writes). No sandbox: `needs_validation` with the PoC as the plan. From Cloudflare's "Build your own vulnerability harness" post and their security-audit-skill README.
+- `shared/orchestration.md`: a hunter result that isn't valid JSON or has no `units` changes nothing in the ledger. Its units are retried once, then `blocked`. Run the verifier on a different model from the hunters where you can.
+
+**Changed**
+- Coverage critic: spot-check a few cited lines on `covered` units, and re-read units from a hunter that came back with zero candidates and minimum checks.
+- `findings-format.md`: the `reproduced` row points at the new rules.
+- owasp-audit report header and partial rule: a cut-short run is partial.
+- finding-triage: treat "reproduced" and "checked, clean" in an agent-written report as claims to check.
+- api-audit gets the regenerated shared copies.
 
 ### 1.99.2 (2026-11-18)
 

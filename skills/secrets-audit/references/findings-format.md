@@ -69,7 +69,7 @@ Common to all three shapes:
 |---|---|---|
 | `severity` | `{likelihood{score, reason}, impact{score, reason}, overall}` | Scores and `overall` ∈ `critical` \| `high` \| `medium` \| `low`. **`overall` ≤ `impact.score`.** See `severity-calibration.md` |
 | `conditions[]` | `{kind, description}` | Preconditions for exploitation. `kind` ∈ `authentication_level`, `authorization_role`, `user_interaction`, `system_configuration`, `network_routing`, `environmental_dependency`, `data_state`, `timing_dependency`, `third_party_dependency`. May be `[]` |
-| `reproduced` | boolean, optional | `true` only when demonstrated dynamically (PoC, test, request/response pair) |
+| `reproduced` | boolean, optional | `true` only when demonstrated dynamically (PoC, test, request/response pair) against an unmodified checkout, crossing the boundary the finding names. See "What counts as reproduced" in `verification.md` |
 | `disposition` | enum, optional | `Fixed` \| `Deferred` \| `Accepted Risk` \| `Mitigated (platform/config)` \| `Requires major migration`. Usually set by `finding-triage` |
 
 `needs_validation` only: `blockers[]` (non-empty strings, one per decisive fact) and `validation_plan` (a concrete check the owner can run locally and/or against the deployment).
