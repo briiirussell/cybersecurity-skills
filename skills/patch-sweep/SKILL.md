@@ -158,11 +158,22 @@ Patching 40 apps takes days. A platform or env-level compensating control can ta
 - **Turn off the vulnerable feature** behind a flag until the patch ships.
 - **Deployment protection** on legacy or preview URLs that would otherwise serve vulnerable code publicly.
 - **Front-proxy CVEs:** turn off the named protocol or feature (`http2 off;` for the nginx2root HTTP/2 bugs), reload, and confirm no old workers remain ([references/web-servers.md](references/web-servers.md#step-5--mitigate-while-the-patch-waits)).
-- **Kernel CVEs:** livepatch, a sysctl that turns the feature off, or a host-firewall rule for the trigger's packet shape. Each needs a verify line, a persist line and a removal date ([references/linux-hosts.md](references/linux-hosts.md#step-5--mitigate-while-the-distro-hasnt-shipped)).
+- **Kernel CVEs:** livepatch, a sysctl that turns the feature off, or a host-firewall rule for the trigger's packet shape ([references/linux-hosts.md](references/linux-hosts.md#step-5--mitigate-while-the-distro-hasnt-shipped)).
 
 **A KEV-listed advisory with a slow patch path needs a mitigation entry before you move on.** A slow path is a major upgrade, a client approval, or a frozen release branch. The entry is either a control you applied or a written reason none exists. Don't leave it optional: that advisory is being exploited while the patch waits.
 
+**Every mitigation gets these lines on the board, whatever kind it is.** A control can look applied and not be.
+- **Verify:** how you know it's live right now: the config var on the running dyno, the rule in the firewall, the flag state, the `policy.xml` the process actually loads.
+- **Persist:** where it's kept so the next deploy, rebuild or reload doesn't drop it (repo, IaC, config management, not a hand edit).
+- **Reaches:** which apps, environments and processes it covers, and what it takes to go live. A config var restarts dynos. A Vercel Firewall rule may not cover preview or legacy URLs. A `policy.xml` edit is gone when the build image changes. A reload leaves old workers on the old config.
+- **Doesn't stop:** one line, e.g. "other routes to the same sink", "direct origin access".
+- **Removal date:** when it comes off, normally once the patch is confirmed in production.
+
+**Prove it's the mitigation doing the blocking.** Before turning a control on, run a harmless check that reaches the vulnerable step (a normal request to that route, the vendor's published detection or test where one exists). Don't write exploit requests to test it. If the check never reaches the step, the row is `unknown (check never reached the path)`, not `Mitigated`: the block you'd see later proves nothing. Where removing the control is safe (preview, staging, one test host), run the check once more after removal so you know no other control is the one blocking. In production, the before run plus the read-back below is enough. WAF and firewall rules go in log or watch mode first; check the hits for legitimate traffic, then switch to deny.
+
 Record mitigations with disposition `Mitigated (platform/config)` on the board. A mitigation doesn't close the row — the patch still ships — but it changes how urgent the remaining rows are.
+
+**Re-read every `Mitigated` row before the board or report goes out.** Read it back from the live system: config var present with the expected non-secret value, rule present and unchanged, flag state. A row you can't read back becomes `unknown (mitigation not re-verified)` and doesn't count as mitigated.
 
 ## Step 6 — Patch procedure per app
 
@@ -214,7 +225,7 @@ Run it over every non-fork, non-archived repo from Step 1. In one real account a
 
 **Scope:** [GitHub owners/orgs] · [platform teams/accounts] · **Owner-only repos (PR, no merge):** [list]
 **Advisories:** [CVE / GHSA ids, fixed versions, KEV yes/no + date added, EPSS]
-**Mitigations applied:** [e.g., VIPS_BLOCK_UNTRUSTED=1 on 5 Heroku apps, 2026-10-22]
+**Mitigations applied:** one line each: [control] — reaches [apps/envs/processes] — doesn't stop [gap] — re-read [date] — remove by [date]. E.g., VIPS_BLOCK_UNTRUSTED=1 — 5 Heroku apps, production and staging (dynos restarted) — doesn't stop the ImageMagick route — re-read 2026-10-23 — remove by the activestorage bump
 
 ## Status board
 

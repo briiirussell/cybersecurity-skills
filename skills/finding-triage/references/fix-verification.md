@@ -17,6 +17,8 @@ Use the same check that confirmed the finding, unchanged. Don't swap it for one 
   fix, in the environment the original ran in or another one you're authorized to test. Expect the refusal: 403 or
   404 instead of 200, the payload rendered inert, the job rejected. Then send the legitimate baseline request and
   confirm it still works. A fix that breaks the feature gets reverted, and the bug comes back with the revert.
+  A 403 or 404 only counts when the original check reached the vulnerable step in that same environment; a 404 can
+  also mean the route isn't deployed there.
 - **Static-only findings.** Walk the recorded `trace[]` again hop by hop on the fixed code. Find the hop where the
   fix now stops the attack, and check it the way a verifier checks a control: every path, before the sink, fails
   closed. In Claude Code, hand the original record and the fixed code to the `finding-verifier` subagent. It should
