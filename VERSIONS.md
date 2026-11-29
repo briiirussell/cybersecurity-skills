@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
+| agent-supply-chain-audit | 1.13.0 | 2026-11-29 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.3.0 | 2026-11-18 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
@@ -28,7 +28,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
 | owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.9.0 | 2026-11-18 |
+| patch-sweep | 1.10.0 | 2026-11-29 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.122.0 (2026-11-29)
+
+agent-supply-chain-audit MS1 catches up with MCP reference servers v2.5.0 (2026-11-18) and v2.6.0 (2026-11-27). agent-supply-chain-audit 1.13.0, patch-sweep 1.10.0.
+
+**Changed**
+- MS1 thresholds: `mcp-server-git` below 2026.11.27 (high), `mcp-server-fetch` below 2026.11.27 (low), `server-filesystem` below 2.4.0, or 2.4.1 on Windows (medium), and `server-memory` 1.0.0 through 2.2.1 (low, new). The `rg` pattern now matches `server-memory`. The semver-trap line pins `server-filesystem@2.4.1` and `server-memory@2.2.2`. Severity table rows updated.
+- MS2 adds the settings a git-wrapping tool has to neutralize since v2.5.0 and v2.6.0: automatic maintenance, lazy fetch, submodule diff, Git LFS program keys. A merge tool checks incoming paths against ignored files first (a diverged merge can replace an ignored `.env`).
+- patch-sweep: MCP reference servers ship security releases about weekly, so take "fixed in" versions from the latest release table rather than one written into a skill.
+
+**Added**
+- agent-supply-chain-audit `references/mcp-reference-servers.md`: the threshold table, each GHSA by release, the two data leaks (`git_remote` credential, `repo_path` environment), and the full MS2 list. SKILL.md keeps the short version. Release tables checked against the v2.5.0 and v2.6.0 notes on 2026-11-29. No CVE ids; none reported exploited at source.
+
+Proposed by @coreyhaines31 in #339.
 
 ### 1.99.2 (2026-11-18)
 
