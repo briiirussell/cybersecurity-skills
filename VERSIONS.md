@@ -7,7 +7,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.3.0 | 2026-11-18 |
-| breach-patterns | 1.2.0 | 2026-11-18 |
+| breach-patterns | 1.3.0 | 2026-11-29 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
 | cicd-security | 1.3.1 | 2026-11-18 |
 | cloud-audit | 1.4.0 | 2026-11-18 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.117.0 (2026-11-29)
+
+breach-patterns adds a pattern for the simplest CI breach: one developer's GitHub account is enough to change what production runs and read CI/CD secrets (1Password, November 2026). breach-patterns 1.3.0.
+
+**Added**
+- Pattern 13, "One developer account ships to production". What happened, from 1Password's 2026-11-25 write-up; the audit question (could one stolen account or token get code into production, or read CI secrets, with nobody else approving?); and checks pointing to `cicd-security`, `iam-audit`, `log-watch`, `api-audit` and `incident-triage`: protected deploy branches and environments, scoped short-lived CI secrets, revocable PATs and OAuth grants, audit-log alerts, emailed one-time codes, and "rotate everything that account could reach".
+- A coverage-table row for it in the Output Format, and the incident in the description.
+
+Checked 2026-11-29 against 1Password's post. It says the investigation began on November 19, not that access started then, and it hasn't said how the account was compromised; the pattern says so. No CVE. The checks are our recommendations, not 1Password's.
+
+Numbered 13 because #313 takes 12.
+
+Proposed by @coreyhaines31 in #334.
 
 ### 1.99.2 (2026-11-18)
 
