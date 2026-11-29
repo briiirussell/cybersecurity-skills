@@ -166,6 +166,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
    or a broad claims-matching expression. Pin the subject to a repo plus a protected branch or environment.
 6. **Self-hosted runners (`self-hosted-runner`).** `runs-on: self-hosted` (or a custom label) on a public repo, or any
    repo where fork PRs run. A persistent runner keeps whatever the previous job left on disk and in its environment.
+   Then ask what the runner, a one-off dev environment, or an agent sandbox can reach that its jobs never use:
+   [references/checks.md](references/checks.md#runner-reach).
 7. **Secrets reaching untrusted code (`fork-secrets`).** Secrets in `pull_request_target` / `workflow_run` /
    comment-triggered jobs that run untrusted code, `secrets: inherit` into a reusable workflow that runs PR code,
    `toJSON(secrets)`, and on private repos the "send secrets to fork PR workflows" setting.

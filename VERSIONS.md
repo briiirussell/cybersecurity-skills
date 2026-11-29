@@ -9,8 +9,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | api-audit | 1.3.0 | 2026-11-18 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
-| cicd-security | 1.3.1 | 2026-11-18 |
-| cloud-audit | 1.4.0 | 2026-11-18 |
+| cicd-security | 1.4.0 | 2026-11-29 |
+| cloud-audit | 1.4.1 | 2026-11-29 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.1.2 | 2026-10-27 |
@@ -32,7 +32,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
-| prompt-injection | 1.2.1 | 2026-10-27 |
+| prompt-injection | 1.2.2 | 2026-11-29 |
 | recon | 1.0.1 | 2026-10-26 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
 | scanner-pipeline | 1.1.0 | 2026-10-30 |
@@ -48,6 +48,18 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.104.0 (2026-11-29)
+
+cicd-security asks what a CI runner, a forgotten dev environment and an agent sandbox can reach, not only who can run code on them (#319). cicd-security 1.4.0, cloud-audit 1.4.1, prompt-injection 1.2.2.
+
+**Added**
+- cicd-security `references/checks.md`, under check 6: a runner reach row (networks joined, standing secrets and roles, what its jobs use; finding when it reaches production data stores or admin planes its jobs never touch), a one-off environments row (Coder, Codespaces, previews and trials left running with production credentials, org-wide tokens or tailnet membership), and an agent sandbox row: harmless probes from inside (a denied host fails, an allowed host answers, env var names only) rerun on a schedule, so a sandbox checked once is needs_validation. Sources: Detail's self-test write-up (2026-11-19) and Cognition's SWE-2.1 post (2026-11-24), both companies' own reports.
+- One-line pointer from check 6 in cicd-security SKILL.md.
+
+**Changed**
+- cloud-audit DB7 points at the runner and one-off environment rows for the source side of an overlay ACL. Cross-reference only.
+- prompt-injection Step 5 sandboxing points at the probe row. Cross-reference only.
 
 ### 1.99.2 (2026-11-18)
 
