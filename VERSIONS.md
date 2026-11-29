@@ -6,7 +6,7 @@ Current versions of all skills. Agents can compare against local versions to che
 |-------|---------|--------------|
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.3.0 | 2026-11-18 |
+| api-audit | 1.4.0 | 2026-11-29 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
 | cicd-security | 1.3.1 | 2026-11-18 |
@@ -27,7 +27,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
@@ -48,6 +48,16 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.110.0 (2026-11-29)
+
+owasp-audit and api-audit read how OTP, magic-link and reset tokens are stored and redeemed, not just whether they can be brute-forced. owasp-audit 1.10.0, api-audit 1.4.0.
+
+**Added**
+- owasp-audit A07: plaintext token storage versus a keyed hash (Medium, High with a read path to the table), single-statement redemption so two requests can't redeem the same token (points at the A06 worker-queue claim), constant-time compare, attempt caps, short expiry, single use. Verified from the code path; demonstrating the race goes to `business-logic-testing` with a test account and the owner's go-ahead.
+- api-audit API2: a short version of the same check, pointing to owasp-audit A07.
+
+Proposed by @coreyhaines31 in #326, from the OWASP Forgot Password and Authentication cheat sheets. Idea only, no text copied.
 
 ### 1.99.2 (2026-11-18)
 
