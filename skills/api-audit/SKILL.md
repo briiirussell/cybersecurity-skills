@@ -218,7 +218,7 @@ The paired owner-vs-non-owner rule above does not change. When a model will see 
 2. **Keep stable identity markers**, such as `<identity-A-cookie>` and `<identity-B-cookie>` (and the same pair for bearer tokens). The model can still tell which principal a request used, and can still require the pair above, without seeing the secret.
 3. **Swap identities outside the model.** The model may name which captured request to replay as the other user. Replacing the stored A credential with the stored B credential is a deterministic step for the human or the tooling. The model does not invent a third cookie and does not paste a live JWT.
 
-HoneyWarden tracks the product-side version of this as [honeywarden#82](https://github.com/coreyhaines31/honeywarden/issues/82). That issue is an analogue, not a dependency. Do not copy unlicensed tooling, and do not treat any product's hit rate as measured here.
+HoneyWarden tracks the product-side version of this as honeywarden#82 (not public). That issue is an analogue, not a dependency. Do not copy unlicensed tooling, and do not treat any product's hit rate as measured here.
 
 ## Verify Every Finding (refutation pass — before the report)
 
