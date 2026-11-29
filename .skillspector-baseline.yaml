@@ -427,6 +427,10 @@ rules:
     path: "agent-supply-chain-audit/SKILL.md"
     message: "*'npx @modelcontextprotocol/inspector'*"
     reason: "Snapshot command is pinned as @<version>; the scanner does not read the placeholder"
+  - id: "E1"
+    path: "agent-supply-chain-audit/references/reputation-lookup.md"
+    message: "*api.osv.dev*"
+    reason: "Optional RL1 lookup (issue #333): public, keyless OSV query that sends one package name and version, never contents or secrets, and only after the owner agrees"
 
   # --- personal-opsec (the user's own machine and accounts) ------------------
   - id: "AS1"
