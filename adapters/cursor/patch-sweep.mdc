@@ -140,6 +140,8 @@ An app is affected only if all three line up: **vulnerable runtime or dependency
 
 **Kernel advisories:** compare the host's running kernel package with the distro tracker, never `uname -r` with upstream version numbers; Ubuntu, RHEL and Amazon backport fixes under their own versions. Installed-but-not-rebooted is still affected ([references/linux-hosts.md](references/linux-hosts.md#step-4--is-each-host-affected)).
 
+**Ghostscript (Upload2Shell, CVE-2026-125396, fixed in 10.08.0)** hits anything that renders uploads: ImageMagick, Pillow, libvips built with magick, PDF and mail thumbnailers, CUPS queues. Base images and Heroku stacks ship `gs` without anyone asking for it, and a `.png` name doesn't keep a file away from it. Find every copy, map the route in, and go by the distro's fixed build. Track, routes, interim denies and board: [references/ghostscript-upload2shell.md](references/ghostscript-upload2shell.md).
+
 **nginx and other front-proxy advisories** (nginx2root, 2026-11-18) hit host packages, container images and Kubernetes ingress controllers that bundle their own nginx. Trust the distro tracker over `nginx -v`, check the config precondition, and keep `host patched, image not rebuilt` separate from `patched (rebuilt image digest X)`. Inventory, per-CVE table, stopgaps and board: [references/web-servers.md](references/web-servers.md).
 
 **Chrome or Chromium advisories** also hit browsers that agents and test suites download: operator machines, repos that pin Playwright or Puppeteer, CI images, and production services that render HTML in a headless browser (the worst case: a renderer bug there is a server RCE). Inventory, affected test, patch table and a separate board are in [references/browser-runtimes.md](references/browser-runtimes.md). Flag `--no-sandbox` in launch args whatever the version.
@@ -262,6 +264,7 @@ This skill links to supporting files under `references/`. They are not inlined i
 - [references/better-auth-expo.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/patch-sweep/references/better-auth-expo.md)
 - [references/browser-runtimes.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/patch-sweep/references/browser-runtimes.md)
 - [references/enrich-advisories.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/patch-sweep/references/enrich-advisories.mjs)
+- [references/ghostscript-upload2shell.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/patch-sweep/references/ghostscript-upload2shell.md)
 - [references/linux-hosts.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/patch-sweep/references/linux-hosts.md)
 - [references/undici-nov-2026.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/patch-sweep/references/undici-nov-2026.md)
 - [references/validate-findings.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/patch-sweep/references/validate-findings.mjs)

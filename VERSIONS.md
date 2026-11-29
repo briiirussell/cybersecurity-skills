@@ -27,8 +27,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
+| patch-sweep | 1.10.0 | 2026-11-29 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.108.0 (2026-11-29)
+
+patch-sweep adds a Ghostscript renderer track for Upload2Shell (CVE-2026-125396), and owasp-audit flags uploads that reach Ghostscript on any stack (#324). patch-sweep 1.10.0, owasp-audit 1.10.0.
+
+**Added**
+- patch-sweep `references/ghostscript-upload2shell.md`: find every `gs` (host packages, images, Heroku base images that ship it with no Aptfile), compare against the distro's fixed build rather than `gs --version`, map the routes in (ImageMagick coders and the `gs` delegate, Pillow pixel operations, libvips `magickload` including Rails on `:vips`, PDF and mail thumbnailers, CUPS shared queues), and who can supply the file. Fix order is upgrade or remove `gs`, then rebuild and read the version back. Interim controls (policy denies and what they break, Pillow `formats=`, `VIPS_BLOCK_UNTRUSTED=1`, renderer confinement in observe mode first) never close the row. A board example.
+- patch-sweep Step 4 pointer, a line in the Linux hosts track, and a note in the Active Storage page that the gem's policy denies don't fix an old host `gs`.
+- owasp-audit A02: a bullet for uploads that reach Ghostscript on any stack, pointing at the patch-sweep track.
+- One patch-sweep trigger prompt.
+
+Checked 2026-11-29 against pwn.ai, cve.now (not on KEV, public PoC repos, EPSS 0.44%), Ubuntu USN-8949-1 and Heroku changelog item 3847. USN-8949-1 doesn't name CVE-2026-125396 by number, so the page says to confirm on Ubuntu's CVE page. NVD and CVE.org didn't load; their details are from the issue. No PoC files or payloads.
+
+Proposed by @coreyhaines31 in #324.
 
 ### 1.99.2 (2026-11-18)
 
