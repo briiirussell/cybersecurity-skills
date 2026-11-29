@@ -6,7 +6,7 @@ Current versions of all skills. Agents can compare against local versions to che
 |-------|---------|--------------|
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.3.0 | 2026-11-18 |
+| api-audit | 1.4.0 | 2026-11-29 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
 | cicd-security | 1.3.1 | 2026-11-18 |
@@ -48,6 +48,18 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.105.0 (2026-11-29)
+
+api-audit checks how a JWT verifier picks its algorithm and key. api-audit 1.4.0.
+
+**Added**
+- API2: a verify call with no algorithm allow-list (the RS256-public-key-as-HS256-secret swap), a key chosen from the token's `kid` / `jku` / `x5u` / `jwk` header with no allowlist, and missing `exp` / `iss` / `aud` checks. RFC 8725 §3.1 is cited for the allow-list.
+- API2: a token or reset-code compare against a column that defaults to empty or null and accepts an empty submitted value.
+- A "not a finding" line: an explicit single-algorithm list with a fixed key or fixed-URL JWKS.
+- Grep hints for `algorithms`, `kid`, `jku`, `x5u`, `createRemoteJWKSet`, key callbacks, `ignoreExpiration`, `verify_exp` and `verify_aud`.
+
+Proposed by @coreyhaines31 in #320, from Daniel San's api-security-audit agent and deepsec's algorithm-confusion matcher. Idea only, no text copied.
 
 ### 1.99.2 (2026-11-18)
 
