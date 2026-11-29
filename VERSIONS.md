@@ -27,7 +27,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
 | patch-sweep | 1.9.0 | 2026-11-18 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
@@ -48,6 +48,16 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.109.0 (2026-11-29)
+
+owasp-audit Next.js playbook: a layout is not an auth gate (#325). owasp-audit 1.10.0.
+
+**Added**
+- `references/frameworks/nextjs.md` check 5: an auth or role check that lives only in `layout.tsx` doesn't protect the pages, parallel-route slots, `generateMetadata` or loaders under it. The router renders those on its own and they still reach the RSC payload, and layouts don't re-render on navigation. Confirmed when a lower-trust caller gets the page's data with no check in the page or a server-only data access layer; rejected when the data access layer checks session and ownership on every read. High or Critical only when private data is reachable. Per the Next.js authentication docs ("Layouts and auth checks", Cache Components guide).
+
+**Changed**
+- The caching check is now 6 and version advisories are 7.
 
 ### 1.99.2 (2026-11-18)
 
