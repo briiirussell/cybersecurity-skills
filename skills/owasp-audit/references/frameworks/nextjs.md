@@ -249,5 +249,8 @@ Paraphrased, not copied:
   [NVD CVE-2026-96889](https://nvd.nist.gov/vuln/detail/CVE-2026-96889);
   [Vercel: Node.js Brotli advisory](https://vercel.com/kb/bulletin/node-js-security-advisory). Proposed by
   @coreyhaines31 in issue #233
+- [GHSA-2xp9-vwfh-vxw4](https://github.com/vercel/next.js/security/advisories/GHSA-2xp9-vwfh-vxw4) (AVIF / libheif)
+  and [Vercel's libheif write-up](https://vercel.com/blog/reproducing-disclosing-and-fixing-the-libheif-vulnerability-with-hacktron-and-the-maintainers).
+  Proposed by @coreyhaines31 in issue #328
 - Next.js docs: [Data security](https://nextjs.org/docs/app/guides/data-security),
   [Upgrading to version 16](https://nextjs.org/docs/app/guides/upgrading/version-16) (`middleware` → `proxy`)
