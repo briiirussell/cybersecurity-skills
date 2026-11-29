@@ -6,7 +6,8 @@
     "alert me if someone is credential stuffing our login",
     "cheap log monitoring for a three-person startup on Heroku and Sentry",
     "watch my Supabase auth logs for anything weird",
-    "we have no SIEM — page me if there's a CloudTrail denial burst or a GetSecretValue from a new IP"
+    "we have no SIEM — page me if there's a CloudTrail denial burst or a GetSecretValue from a new IP",
+    "page me when one IP hits a bunch of paths we never serve like /.env and /.git/config, even if they 404 — I think AI pentest agents are probing us"
   ],
   "near_miss": [
     {

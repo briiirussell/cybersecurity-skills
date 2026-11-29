@@ -167,6 +167,33 @@ query ($zone: String!, $since: Time!) {
 
 Severity: probes returning 4xx are background noise on the internet — low, digest only, unless one IP is persistent. **Any 2xx on `/.env` or `/.git/config` is critical**: something sensitive is being served.
 
+### D4b — Probe-path tripwire (breadth per source)
+
+The same paths, read a different way. No real user and no part of the app ever requests them, so each hit is a free tripwire, and a 404 counts as much as a 200: the request itself says someone is scanning. AI pentest agents (the FBI's FLASH on ARTEX, 2026-11-13) walk many of these in a short burst. What separates them from the old background scanners is breadth and pace from one source, not any one path.
+
+Count **distinct** probe paths per source per window, all statuses:
+
+```bash
+# Vercel (verify field names on one JSON line first)
+vercel logs --environment production --since 10m --limit 2000 --json \
+| jq -r 'select((.requestPath // .path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)|\\.(bak|sql|zip|tar\\.gz)$"))
+         | [(.clientIp // .ip), (.requestPath // .path)] | @tsv' \
+| sort -u | cut -f1 | sort | uniq -c | sort -rn | awk '$1 >= 8'
+
+# Generic combined access log ($1 = client IP, $7 = path)
+awk '$7 ~ /^\/(\.env|\.git|wp-admin|wp-login\.php|admin|api\/internal)|\.(bak|sql|zip|tar\.gz)$/ {print $1, $7}' access.log \
+| sort -u | cut -d' ' -f1 | sort | uniq -c | sort -rn | awk '$1 >= 8'
+```
+
+Run it by hand over a normal day first: count how many sources cross the line, and set the threshold above that. Starter: ≥8 distinct probe paths from one source in 10 minutes → medium, one page per source. Add the app's own never-served names to the pattern (an old admin path, a retired API version); those are the highest-signal tripwires because no generic scanner list has them. Dedupe key: `D4b:ip:<ip>`.
+
+Honest limits:
+- `/.env` and `/.git/config` hits are constant background noise from old scanners. A single hit is not an agent.
+- This tells you someone looked. It blocks nothing, and a capable agent that skips the obvious paths won't trip it.
+- Before tuning, rule out a real exposure: a 200 on any of these paths is D4 critical, and checking that the app doesn't serve `.env` or `.git` is `owasp-audit`.
+- If you put a decoy file at a probe path, it serves only made-up values. Never real ones, never a "rotated" old key.
+- Detection only. Don't serve content meant to steer an attacker's agent into acting against third parties, and don't hit back. The alert goes to a human.
+
 ## D5 — Webhook signature failures
 
 The provider doesn't know your verification failed; only your app does. Make the handler log a structured line (`event=webhook_sig_failed provider=stripe ip=…`) or a `security_events` row, then:

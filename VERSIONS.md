@@ -7,7 +7,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.3.0 | 2026-11-18 |
-| breach-patterns | 1.2.0 | 2026-11-18 |
+| breach-patterns | 1.3.0 | 2026-11-29 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
 | cicd-security | 1.3.1 | 2026-11-18 |
 | cloud-audit | 1.4.0 | 2026-11-18 |
@@ -22,7 +22,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.2.0 | 2026-10-27 |
 | incident-triage | 1.12.0 | 2026-11-18 |
-| log-watch | 1.1.0 | 2026-11-18 |
+| log-watch | 1.2.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
@@ -48,6 +48,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.103.0 (2026-11-29)
+
+Cheap tripwires for AI probing agents: a probe-path detection that counts breadth per source, and canary credentials, each with what they can't do. log-watch 1.2.0, breach-patterns 1.3.0.
+
+**Added**
+- log-watch D4b, probe-path tripwire. It reads the D4 paths a different way: distinct probe paths per source in 10 minutes, all statuses, because a 404 still means someone looked. Vercel CLI and generic access-log examples, run by hand on a normal day first. Add the app's own never-served names; no scanner list has those.
+- Honest limits next to it: `/.env` hits are constant background noise, a tripwire blocks nothing and a capable agent can skip it, rule out a real exposure with `owasp-audit` first, and a decoy serves only made-up values.
+- breach-patterns Pattern 8: a short "canary credentials" paragraph. A fake key that only works against an endpoint you control, so any use is a certain alert. It detects, it doesn't block.
+- log-watch boundary: tripwires don't fight back. No content aimed at steering an attacker's agent against third parties, no counter-scanning.
+- Two log-watch trigger phrases and one trigger prompt.
+
+D4 already covered these paths, so this extends it as D4b rather than adding a new number. No vendor text or benchmark figures used.
+
+Proposed by @coreyhaines31 in #318.
 
 ### 1.99.2 (2026-11-18)
 
