@@ -412,6 +412,7 @@ For CI/release trust handoffs (Step 5b), each row names the lower-trust actor, t
 - National Vulnerability Database (NVD)
 - GitHub Advisory Database
 - CISA KEV, FIRST EPSS, OSV API: [references/exploitation-signals.md](references/exploitation-signals.md)
+- npm known-malware lookup, release shape and cooldowns: [references/npm-release-shape.md](references/npm-release-shape.md)
 - Snyk Vulnerability Database
 - npm audit / pip-audit / bundler-audit documentation
 - SLSA (Supply-chain Levels for Software Artifacts) framework
