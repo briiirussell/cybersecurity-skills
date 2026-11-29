@@ -194,6 +194,27 @@ decoder RCE (CVE-2026-111497, which Next.js image optimization doesn't block whe
 
 The image optimizer's `remotePatterns` wildcard (SSRF) and `headers()` merging are already in the main checklist.
 
+### 7. Raw SQL through ORM escape hatches (A05)
+
+Drizzle and Prisma parameterize by default. Each also has a way to pass a raw string, and that string must never
+contain request data.
+
+**Look for:**
+- Drizzle: the `` sql`...` `` template turns `${value}` into a bound parameter. `sql.raw(str)` inserts `str` with no
+  escaping.
+- Prisma: `$queryRaw` and `$executeRaw` used as tagged templates are parameterized. `$queryRawUnsafe` and
+  `$executeRawUnsafe` take a plain string, and Prisma's docs say they risk SQL injection. `Prisma.raw()` inside a
+  tagged template is the same hole.
+- Identifiers (column, table, `ORDER BY` field, sort direction) can't be bound as parameters. A dynamic one needs an
+  allowlist, which is usually why someone reached for `sql.raw` in the first place.
+
+```bash
+rg -n 'sql\.raw\(|\$queryRawUnsafe|\$executeRawUnsafe|Prisma\.raw\(' src app lib -g '!node_modules'
+```
+
+**Verify:** confirmed with a trace from a request field (search param, body, server action argument) to the raw
+string. Rejected when the value is a constant or comes from a fixed allowlist, named by line.
+
 ## Worked examples
 
 **Confirmed (A01).** `app/actions/invoices.ts` starts with `'use server'` and exports
@@ -245,5 +266,8 @@ Paraphrased, not copied:
   [NVD CVE-2026-96889](https://nvd.nist.gov/vuln/detail/CVE-2026-96889);
   [Vercel: Node.js Brotli advisory](https://vercel.com/kb/bulletin/node-js-security-advisory). Proposed by
   @coreyhaines31 in issue #233
+- ORM docs: [Drizzle `sql` operator](https://orm.drizzle.team/docs/sql) (`sql.raw()` is not escaped), [Prisma raw
+  queries](https://www.prisma.io/docs/orm/prisma-client/using-raw-sql/raw-queries) (the `Unsafe` methods and
+  `Prisma.raw`). Proposed by @coreyhaines31 in issue #337
 - Next.js docs: [Data security](https://nextjs.org/docs/app/guides/data-security),
   [Upgrading to version 16](https://nextjs.org/docs/app/guides/upgrading/version-16) (`middleware` → `proxy`)
