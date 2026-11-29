@@ -1,6 +1,6 @@
 # breach-patterns
 
-> Learn from public breach disclosures — extract the audit question each one implies and turn it into a checklist for your own stack. Capital One IMDS abuse, LastPass vault exfiltration, Okta Lapsus$, Snowflake credential reuse, MOVEit, SolarWinds, Equifax, Target POS, Codecov, Uber, Twilio, Polymarket's compromised DebugBear script, the OPTIMJACK Optimizely snippet injection — what would you check now if your boss said 'could that happen to us?' Use when the user mentions 'breach analysis,' 'lessons learned,' 'security postmortem,' 'breach patterns,' 'breach lessons,' 'has this happened to us,' 'apply breach lessons,' 'preempt breaches,' 'security retrospective,' 'real-world security incidents,' 'Optimizely compromise,' 'tag manager hacked,' or wants to harden against known attacker playbooks.
+> Learn from public breach disclosures — extract the audit question each one implies and turn it into a checklist for your own stack. Capital One IMDS abuse, LastPass vault exfiltration, Okta Lapsus$, Snowflake credential reuse, MOVEit, SolarWinds, Equifax, Target POS, Codecov, Uber, Twilio, Polymarket's compromised DebugBear script, the OPTIMJACK Optimizely snippet injection, 1Password's stolen developer GitHub account — what would you check now if your boss said 'could that happen to us?' Use when the user mentions 'breach analysis,' 'lessons learned,' 'security postmortem,' 'breach patterns,' 'breach lessons,' 'has this happened to us,' 'apply breach lessons,' 'preempt breaches,' 'security retrospective,' 'real-world security incidents,' 'Optimizely compromise,' 'tag manager hacked,' or wants to harden against known attacker playbooks.
 
 # Breach Patterns — Preemptive Hardening from Public Breach Disclosures
 
@@ -187,6 +187,23 @@ On 2026-11-16 (OPTIMJACK) an attacker wrote code into the Project JavaScript of 
 
 These defenses are our recommendations, not claims the sources make.
 
+## Pattern 13 — One developer account ships to production (1Password, 2026)
+
+**What happened:** On 2026-11-19 1Password started investigating signs that an attacker had an employee's corporate GitHub account. With it the attacker copied private source code, got into the CI/CD system (which holds infrastructure secrets), and pushed malicious code to backend services, which then downloaded account records for a subset of customers: names, emails, account and user ids, timestamps, public keys, SRP parameters, and the tokens in invitation, provisioning and recovery emails. Vault contents were not affected. 1Password disabled the account, revoked the stolen token, rotated exposed credentials, and lengthened emailed codes from 6 digits to 10 characters. How the account was first compromised hasn't been disclosed; don't infer one.
+
+**Audit question:** If one engineer's GitHub account or token were stolen tonight, could the attacker get code running in production, or read CI/CD secrets, without anyone else approving?
+
+**Check:**
+- Deploy branches are protected: required review from someone other than the author, no admin bypass, force-push and deletion blocked, and rulesets cover the deploy path, not just `main` — see `cicd-security`
+- Deploys run from protected branches or environments with required reviewers, not from any branch one account can push
+- CI secrets are scoped per environment and job and short-lived (OIDC to the cloud, not stored keys), and production secrets aren't readable from PR or feature-branch workflows — see `cicd-security` (`compromised-writer`)
+- PATs and OAuth app grants are fine-grained, expiring and org-approved, and the org can list and revoke one account's in one place — see `iam-audit`
+- Alerts on the GitHub audit-log events that matter here: new PATs, SSH keys or OAuth grants; pushes or deploys from a new IP or at odd hours; many private repos cloned in a short window — see `log-watch` D3
+- Emailed one-time codes (invites, recovery, provisioning) are treated as sensitive at rest, expire fast, and are long enough not to be guessed — see `api-audit`
+- The incident playbook says "rotate every CI/CD secret that account could reach", not just "reset the user's password" — see `incident-triage`
+
+These defenses are our recommendations, not claims the source makes.
+
 ## Patterns to add (your job)
 
 This skill should grow with each major public breach. Process:
@@ -217,6 +234,7 @@ Good post-mortem sources:
 | IMDS abuse (Capital One) | SSRF-to-metadata reachable? | Clean | sec |
 | Supplier blast radius (SolarWinds) | CI/CD blast radius? | Gap — plan attached | platform |
 | Third-party script in session (Polymarket/DebugBear) | Can a swapped vendor script move money without user approval? | Gap — plan attached | web |
+| Developer account ships to prod (1Password) | Can one stolen GitHub account change production or read CI secrets? | Gap — plan attached | platform |
 | ... | | | |
 
 ### Gaps with plans
