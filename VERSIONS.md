@@ -28,7 +28,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
 | owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.9.0 | 2026-11-18 |
+| patch-sweep | 1.10.0 | 2026-11-29 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,19 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.101.0 (2026-11-29)
+
+patch-sweep gets a reference page for the Ruby 4.0.10 / 3.4.13 / 3.3.14 Regexp and String case-conversion batch (#314). patch-sweep 1.10.0.
+
+**Added**
+- patch-sweep `references/ruby-regexp-nov-2026.md`: affected and fixed ranges per line, the seven GHSA ids grouped by what each one needs (an attacker-written pattern, an attacker-crafted string through case conversion, or a read-only leak), how to read the Ruby the app actually runs, a reachability check (`Regexp.new` / `Regexp.union` / interpolated patterns, `upcase` and friends on untrusted strings) that sets the order but never skips the bump, and a note that PaaS stacks, Docker images and CI setup lag the release. Ruby 3.2 and older go to `Requires major migration`. CVE ids weren't assigned at publication, so `kev` and EPSS stay `not checked`. Checked against the ruby-lang.org advisory; no PoC inputs.
+- patch-sweep Step 4: a one-paragraph pointer to it.
+
+**Fixed**
+- patch-sweep output template: the Ruby 3.2 upgrade target now reads 3.3.14+ instead of 3.3.13+.
+
+Proposed by @coreyhaines31 in #314.
 
 ### 1.99.2 (2026-11-18)
 
