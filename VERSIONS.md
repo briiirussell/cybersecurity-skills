@@ -9,7 +9,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | api-audit | 1.3.0 | 2026-11-18 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
-| cicd-security | 1.3.1 | 2026-11-18 |
+| cicd-security | 1.4.0 | 2026-11-29 |
 | cloud-audit | 1.4.0 | 2026-11-18 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
@@ -48,6 +48,18 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.114.0 (2026-11-29)
+
+cicd-security treats AI security-review gates as agent steps whose policy can come from the PR they review, and says an estimated cost limit is not a hard cap (#331). cicd-security 1.4.0.
+
+**Added**
+- cicd-security `references/ai-agents-in-ci.md` section 4, security-review gates. `anthropics/claude-code-security-review` and `openai/codex-security` are in the inventory table and the `rg` patterns. New check: a gate that reads its scan, filter or `SECURITY.md` policy from the PR revision can be steered by that PR. It's confirmed when an untrusted contributor can change the file and be gated by the review, needs_validation when only collaborators can. Fix: load instruction files from the base ref, or put them under CODEOWNERS.
+- Next to it: both vendors scope these to trusted PRs, so wrapping them in `pull_request_target` is checks 1 and 7. The `@main` README example is check 4. `upload-results: true` publishes findings for unmerged code on public repos (hardening note). A passing review is not "no vulnerabilities".
+- An estimated cost limit is not a hard cap. codex-security's `max-cost` is an estimated stop threshold that in-flight requests can pass, so a budget that must hold also needs a provider-side spend cap.
+- One-line pointer from check 12 in SKILL.md.
+
+Sources read 2026-11-29 at the commits pinned in the issue.
 
 ### 1.99.2 (2026-11-18)
 

@@ -190,6 +190,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     `run:` step that evaluates it). The model is not a security boundary, and neither is the sandbox. A hosted
     runner also holds `ACTIONS_RUNTIME_TOKEN` (cache and artifact access) and the job's `GITHUB_TOKEN`, whatever
     the agent's tool allowlist says. Rate the step by the runner.
+    AI security-review gates (`claude-code-security-review`, `codex-security`) can read their policy from the PR
+    they review: [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md#4-security-review-gates).
     **Critical** when a lower-trust actor can trigger that agent and any release, publish, `contents: write`, or
     `id-token: write` workflow restores an Actions cache. Record one cross-workflow finding: class
     `agent-prompt-injection`, propagation carrier `actions-cache` (the cache the agent job can write and the
