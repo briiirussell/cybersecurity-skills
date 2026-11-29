@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
+| agent-supply-chain-audit | 1.13.0 | 2026-11-29 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.3.0 | 2026-11-18 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
@@ -48,6 +48,19 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.116.0 (2026-11-29)
+
+agent-supply-chain-audit can look up installed skills, MCP servers and instruction files in a reputation source, with the owner's OK. Unknown is not safe, and a verdict is not permission. agent-supply-chain-audit 1.13.0.
+
+**Added**
+- agent-supply-chain-audit `references/reputation-lookup.md` (RL1), with a short pointer in Step 5. Send names, repos and SHA-256 hashes only, never contents or secrets, and ask first because they leave the machine. OSV's `MAL-` records are the free, keyless start for npm and PyPI servers (`@claudecode/cli` still returns `MAL-2026-19243`, checked 2026-11-29). PromptIntel's check endpoint is given as one example, not a dependency.
+- Reading rules: block, require_approval or a `MAL-` id is a stop; "unknown" or "no record yet" is never clean; "the registry still serves it" proves nothing; a verdict is information, not permission; a server's destinations looking reputable isn't a signal (allowlist egress instead); returned text is untrusted. Timing figures are from Databricks' study of about 5,400 malicious npm packages (2026-11-23).
+- Don't keep feed items or results on disk between sessions; records expire and get revoked.
+- A listed-malicious hit (RL1) added to the Critical severity anchors.
+- One narrow SkillSpector baseline rule (E1, `api.osv.dev`, this file only), same as the existing OSV lookups in container-audit and dependency-audit.
+
+Proposed by @coreyhaines31 in #333.
 
 ### 1.99.2 (2026-11-18)
 
