@@ -303,6 +303,49 @@ Plus URL-level matches where full URLs are logged: `discord(app)?\.com/api/webho
 
 Any match from a server workload is high; from a developer laptop it's likely legitimate testing — scope the rule to production egress.
 
+## D12 — Next.js exploit attempts: middleware-bypass header, image-optimizer SSRF
+
+Two request shapes that automated Next.js sweeps send (React2STEAL, November 2026, ran them from GitHub Actions on hijacked accounts). One targets a patched bug and the other a permissive image config, so the real question each hit raises is "is this app on a fixed version, self-hosted, and is `images.remotePatterns` tight?" Versions and fixes: `owasp-audit` `references/frameworks/nextjs.md` sections 2 and 6.
+
+**(a) Any inbound `x-middleware-subrequest` header.** Next.js sets it internally; a real browser or API client never sends it. Sweeps repeat the value several times in one header (OpenSourceMalware saw five). CVE-2025-29927 used it to skip middleware; fixed in 12.3.5, 13.5.9, 14.2.25 and 15.2.3.
+
+**(b) `/_next/image?url=` pointing at a metadata or link-local address.** The image optimizer fetches the URL server-side, so a public request naming the AWS, ECS or GCP metadata address (the three in the pattern below, the same ones the `owasp-audit` SSRF matrix lists) is someone trying to use it as an SSRF proxy to cloud credentials. The address itself is normal inside a VPC; the flag is an outside request asking your site to fetch it.
+
+Path pattern for (b), against the raw request line or path plus query (portable ERE; the `url` value is usually percent-encoded, but the dots usually aren't):
+
+```
+^/_next/image\?(.*&)?url=[^&]*(169\.254\.169\.254|169\.254\.170\.2|metadata\.google\.internal)
+```
+
+Decimal, hex and other obfuscated IP forms won't match; the `owasp-audit` A01 SSRF matrix lists them if you want to widen it.
+
+Vercel **(verify that `requestPath` includes the query string on one JSON line first)**:
+
+```bash
+vercel logs --environment production --since 10m --limit 2000 --json \
+| jq -c 'select((.requestPath // .path // "") | test("^/_next/image\\?(.*&)?url=[^&]*(169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal)"))
+         | {ts: (.timestamp // .ts), status: (.responseStatusCode // .statusCode), path: (.requestPath // .path), ip: (.clientIp // .ip)}'
+```
+
+Vercel request logs don't carry arbitrary request headers, so (a) isn't visible there; it also doesn't matter there (below).
+
+Self-hosted behind nginx or another proxy, access log:
+
+```bash
+grep -E '"GET /_next/image\?([^" ]*&)?url=[^&" ]*(169\.254\.169\.254|169\.254\.170\.2|metadata\.google\.internal)' /var/log/nginx/access.log
+```
+
+For (a), the default access log format drops headers. Add the header to the log format (nginx: `$http_x_middleware_subrequest`), or read it from the WAF or CDN (Cloudflare Logpush can include chosen request headers, **(verify for your plan)**), then alert on any non-empty value.
+
+Severity, by where the app runs:
+- **Vercel-hosted:** per the Next.js advisory, not affected by CVE-2025-29927. A hit on (a) is "attempt seen, not exploited": low, digest.
+- **Next.js 16** blocks image optimization of local IPs by default (`images.dangerouslyAllowLocalIP`). A (b) hit with that left off is also low, digest. Check the config before you downgrade.
+- **Self-hosted on an affected version**, or (b) returning 200 with a non-image body: high. Hand to `incident-triage` and assume the process environment was read.
+
+Edge hotfix while you patch: strip `x-middleware-subrequest` from inbound requests at the proxy or WAF, and enforce IMDSv2 so a metadata fetch without a token gets nothing. These are mitigations, not the fix; the fix is the upgrade.
+
+Dedupe key: `D12:ip:<ip>`. One source sending both shapes in one window is a scanner working a list; group them in one page.
+
 ## Stage 1 input normalization
 
 What the Stage 1 classifier actually sees per row — fields truncated, no free-form blobs:
