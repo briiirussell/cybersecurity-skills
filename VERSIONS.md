@@ -32,7 +32,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
-| prompt-injection | 1.2.1 | 2026-10-27 |
+| prompt-injection | 1.3.0 | 2026-11-29 |
 | recon | 1.0.1 | 2026-10-26 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
 | scanner-pipeline | 1.1.0 | 2026-10-30 |
@@ -48,6 +48,14 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.107.0 (2026-11-29)
+
+prompt-injection rates agent severity per session with the Agents Rule of Two, and findings can carry OWASP Agentic (ASI) ids (#322). prompt-injection 1.3.0.
+
+**Added**
+- prompt-injection Step 5: the Agents Rule of Two as a per-session check. Untrusted input, reach into private data or sensitive systems, and the ability to change state or talk to the outside, all in one session with no approval step showing the exact action, is an `excessive-agency` finding rated by what the last two reach. Two of three is a note, and it says lower risk, not safe, following Simon Willison's point that input plus action can still do harm. A fresh session that drops one leg counts as a control; a system-prompt rule does not. Sources: Meta (2025-10-31) and Willison (2025-11-02), checked 2026-11-29.
+- `ext.owasp_agentic` next to `ext.owasp_llm` for OWASP Top 10 for Agentic Applications 2026 ids (ASI01 goal hijack, ASI02 tool misuse, ASI06 memory and context poisoning), shown in the report header line. The shared schema already accepts any flat `ext` key, so it needs no change.
 
 ### 1.99.2 (2026-11-18)
 
