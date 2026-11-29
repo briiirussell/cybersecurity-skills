@@ -38,6 +38,8 @@ curl -s "https://crt.sh/?q=%25.<domain>&output=json" | jq -r '.[].name_value' | 
 
 Additional sources: SecurityTrails, DNSDumpster, ipinfo.io, bgp.he.net, Wayback Machine, Shodan, Censys.
 
+**Found is not in scope.** For an assessment, write the authorized scope as a list of hosts (no scheme, port or path) before collecting, and repeat it in the report. If a rule won't normalize or reads two ways, ask; don't guess it into "allowed". Every host from CT, DNS, search, archives or JS files is a lead. Mark each one in scope or out of scope against that list, and treat CDN, shared-hosting and third-party SaaS hosts as out unless the authorization names them. Leads outside scope are reported, never handed to `recon` or `web-pentest` as targets.
+
 ### Organization OSINT
 
 - Company registrations, filings, SEC records (public companies)
@@ -82,6 +84,7 @@ Additional sources: SecurityTrails, DNSDumpster, ipinfo.io, bgp.he.net, Wayback 
 # OSINT Report
 ## Objective: [what we're investigating and why]
 ## Target: [entity/domain/person]
+## Scope: [normalized host list, for assessments]
 ## Date: [date]
 
 ### Collection Summary
@@ -110,6 +113,7 @@ Additional sources: SecurityTrails, DNSDumpster, ipinfo.io, bgp.he.net, Wayback 
 
 - Only use publicly available sources
 - Never attempt to access private or authenticated systems
+- A discovered host is a lead, not an authorization; only hosts that match the written scope move on to active testing
 - Do not aggregate PII beyond what is necessary for the stated objective
 - Attribute all findings to their source
 - Rate confidence levels honestly — do not overstate certainty
