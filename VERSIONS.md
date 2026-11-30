@@ -55,7 +55,7 @@ dependency-audit gets the npm side of the release-shape checks, a known-malware 
 
 **Added**
 - dependency-audit `references/npm-release-shape.md`, linked from SKILL.md References (a pointer inside Step 4 trips SkillSpector AE1; SKILL.md is at its limit):
-  - Known-malware lookup: any OSV `MAL-` record on a locked package is `confirmed`; remove it and treat every machine and runner that installed it as exposed.
+  - Known-malware lookup: any OSV `MAL-` record (or GitHub malware advisory, CWE-506) on a locked package is `confirmed`; remove it and treat every machine and runner that installed it as exposed.
   - Release shape on a bump, marked needs_validation: newly `hasInstallScript: true`, a different publisher from the previous version, a release only hours or days old, a locked version the registry no longer serves.
   - Cooldowns: npm `min-release-age` (days), pnpm `minimumReleaseAge` (minutes).
   - Why `--ignore-scripts` and trusted publishing are partial: about half the malicious packages ran on import or invocation instead, and most trusted-published ones were hijacked legitimate packages. pnpm `trustPolicy: no-downgrade` doesn't catch a publish through the real pipeline.

@@ -19,10 +19,17 @@ over the lockfile, or the OSV batch query in
 ids:
 
 ```bash
-osv-scanner scan source -L package-lock.json --format json | jq -r '.. | .id? // empty | select(startswith("MAL-"))' | sort -u
+osv-scanner scan source -L package-lock.json --format json \
+  | jq -r '.results[].packages[] | .package.name as $n | .vulnerabilities[]
+      | select((.id | startswith("MAL-")) or (.database_specific.cwe_ids // [] | index("CWE-506")))
+      | "\($n) \(.id)"' | sort -u
 ```
 
-- Any `MAL-` hit is `confirmed`. There is no fixed version to bump to.
+osv-scanner exits 1 when it finds anything, so don't chain on its exit code. Older GitHub malware advisories carry a
+`GHSA-` id with CWE-506 and no `MAL-` record (`crossenv` is one), which is why the filter takes both. Checked with
+osv-scanner 2.7.1 on 2026-11-29.
+
+- Any `MAL-` or CWE-506 hit is `confirmed`. There is no fixed version to bump to.
 - Remediation: remove the package, then treat every machine and CI runner that installed it as exposed. Rotate what
   that user, runner or container could read, from a clean machine. The lockfile history and CI logs show where it was
   installed. Incident handling goes to `incident-triage`.
