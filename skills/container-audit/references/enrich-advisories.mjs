@@ -14,8 +14,12 @@
 //   3. EPSS: GET https://api.first.org/data/v1/epss, 100 CVEs per call.
 //   4. Writes ext keys: advisory_ids, in_kev, kev_date_added, kev_due_date, kev_ransomware_use, epss,
 //      epss_percentile, epss_date. A lookup that fails sets in_kev / epss to "not checked"; it never guesses.
+//   5. Reports what changed since the last run, for records that already had in_kev / epss: newly KEV-listed, an
+//      EPSS rise of EPSS_RISE or more or into a higher likelihood band (EPSS_BANDS), and a signal that was
+//      "not checked" and now has a value. Printed to stderr
+//      under "Signals changed since last run" and returned as `changes`.
 // It never changes a verdict, severity or disposition. Signals change likelihood and the order of work only
-// (severity-calibration.md, "Exploitation signals").
+// (severity-calibration.md, "Exploitation signals"). A change is for a person to re-triage, not the script.
 //
 // Network: GET requests to api.osv.dev, www.cisa.gov and api.first.org. It sends advisory and CVE ids only,
 // never package names or code.
@@ -29,6 +33,21 @@ export const EPSS_URL = "https://api.first.org/data/v1/epss";
 export const OSV_URL = "https://api.osv.dev/v1/vulns/";
 const ID_RE = /^(CVE|GHSA|PYSEC|RUSTSEC|GO|OSV)-[A-Za-z0-9-]+$/;
 const NOT_CHECKED = "not checked";
+/** An EPSS rise this large (absolute, on the 0-1 scale) since the last run is reported. */
+export const EPSS_RISE = 0.1;
+/**
+ * EPSS likelihood bands from severity-calibration.md, "Exploitation signals": above 0.7 is High, 0.1 to 0.7 is
+ * Medium, below 0.1 falls back to CVSS exploitability. A test checks these against that file.
+ */
+export const EPSS_BANDS = { high: 0.7, medium: 0.1 };
+
+/** The likelihood band an EPSS score falls in: "High", "Medium", or null below 0.1 (use CVSS instead). */
+export function epssBand(score) {
+  if (score > EPSS_BANDS.high) return "High";
+  if (score >= EPSS_BANDS.medium) return "Medium";
+  return null;
+}
+const BAND_RANK = { High: 2, Medium: 1 };
 
 /** Advisory ids for a record: ext.advisory_ids, else the fingerprint's second segment when it looks like one. */
 export function advisoryIds(rec) {
@@ -38,6 +57,33 @@ export function advisoryIds(rec) {
   return ids.filter((id) => ID_RE.test(id));
 }
 
+/**
+ * What moved between a record's old ext and its new ext. Only a record that was enriched before counts: with no
+ * old in_kev / epss key it's a first run, and nothing is reported.
+ * An EPSS change counts when it rises by EPSS_RISE or more, or crosses up into a higher band; `band` is set to the
+ * new band when it crossed.
+ * @returns {{kind: "kev_listed"|"epss_rise"|"now_checked", signal?: string, from?: *, to?: *, band?: string, kev_date_added?: string}[]}
+ */
+export function signalChanges(oldExt = {}, newExt = {}) {
+  const out = [];
+  const had = (k) => Object.hasOwn(oldExt, k);
+  if (had("in_kev") && oldExt.in_kev !== true && newExt.in_kev === true)
+    out.push({ kind: "kev_listed", from: oldExt.in_kev, to: true, kev_date_added: newExt.kev_date_added });
+  if (typeof oldExt.epss === "number" && typeof newExt.epss === "number") {
+    // Round the difference: 0.5 - 0.4 is 0.0999... in floating point.
+    const rise = Math.round((newExt.epss - oldExt.epss) * 1e6) / 1e6;
+    const [b0, b1] = [epssBand(oldExt.epss), epssBand(newExt.epss)];
+    const crossed = (BAND_RANK[b1] ?? 0) > (BAND_RANK[b0] ?? 0);
+    if (rise >= EPSS_RISE || crossed)
+      out.push({ kind: "epss_rise", from: oldExt.epss, to: newExt.epss, ...(crossed ? { band: b1 } : {}) });
+  }
+  for (const k of ["in_kev", "epss"]) {
+    if (had(k) && oldExt[k] === NOT_CHECKED && newExt[k] !== undefined && newExt[k] !== NOT_CHECKED)
+      out.push({ kind: "now_checked", signal: k, to: newExt[k] });
+  }
+  return out;
+}
+
 async function getJson(fetchFn, url) {
   const res = await fetchFn(url, { headers: { accept: "application/json" } });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
@@ -45,8 +91,8 @@ async function getJson(fetchFn, url) {
 }
 
 /**
- * Enrich a valid findings array. Returns { findings, unchecked } where unchecked counts records with a
- * "not checked" signal.
+ * Enrich a valid findings array. Returns { findings, unchecked, changes } where unchecked counts records with a
+ * "not checked" signal and changes lists the signals that moved since the last run (see signalChanges).
  * @param {object[]} findings
  * @param {{fetch?: Function, kev?: object, offline?: boolean}} [opts]  kev: a parsed KEV catalog to use instead of downloading
  */
@@ -107,7 +153,9 @@ export async function enrich(findings, opts = {}) {
 
   // 4. Write ext keys.
   let unchecked = 0;
+  const changes = [];
   for (const { rec, ids, cves, failed } of targets) {
+    const before = rec.ext ?? {};
     const ext = { ...(rec.ext ?? {}) };
     ext.advisory_ids = [...new Set([...ids, ...cves])];
     if (cves.length === 0) {
@@ -139,9 +187,11 @@ export async function enrich(findings, opts = {}) {
       ext.epss_date = top.date;
     } else if (!epssOk) ext.epss = NOT_CHECKED;
     if (ext.in_kev === NOT_CHECKED || ext.epss === NOT_CHECKED || failed) unchecked++;
+    for (const c of signalChanges(before, ext))
+      changes.push({ fingerprint: rec.fingerprint, disposition: rec.disposition ?? null, ...c });
     rec.ext = ext;
   }
-  return { findings: out, unchecked };
+  return { findings: out, unchecked, changes };
 }
 
 async function main(argv) {
@@ -174,7 +224,7 @@ async function main(argv) {
     console.error(`\n${pos[0]}: INVALID, nothing written. Fix it first (node validate-findings.mjs ${pos[0]}).`);
     return 1;
   }
-  const { findings, unchecked } = await enrich(data, { kev, offline });
+  const { findings, unchecked, changes } = await enrich(data, { kev, offline });
   const after = validateFindings(findings);
   if (after.length) {
     for (const e of after) console.error(e);
@@ -184,11 +234,26 @@ async function main(argv) {
   const text = JSON.stringify(findings, null, 2) + "\n";
   if (out) writeFileSync(out, text);
   else process.stdout.write(text);
+  if (changes.length) console.error(formatChanges(changes));
   if (unchecked) {
     console.error(`${unchecked} record(s) have a "not checked" signal (offline or a lookup failed). Report them under "Signals not checked".`);
     return 1;
   }
   return 0;
+}
+
+/** The "Signals changed since last run" block. Deferred and Accepted Risk records are marked for re-triage. */
+export function formatChanges(changes) {
+  const lines = ["Signals changed since last run:"];
+  for (const c of changes) {
+    const what =
+      c.kind === "kev_listed" ? `newly on CISA KEV (added ${c.kev_date_added ?? "date unknown"})`
+      : c.kind === "epss_rise" ? `EPSS ${c.from} -> ${c.to}${c.band ? ` (now ${c.band} likelihood)` : ""}`
+      : `${c.signal} was not checked, now ${c.to}`;
+    const reopen = c.disposition === "Deferred" || c.disposition === "Accepted Risk" ? ` [${c.disposition}: re-triage]` : "";
+    lines.push(`  - ${c.fingerprint}: ${what}${reopen}`);
+  }
+  return lines.join("\n");
 }
 
 const invokedDirectly = (() => {

@@ -148,6 +148,8 @@ Mark each row `affected` / `not affected (reason)` / `unknown (what's needed)`. 
 
 **Exploitation signals, once for the whole advisory set.** When the affected rows are known, look up each advisory in CISA KEV (being exploited now) and EPSS (likely in the next 30 days) once, not once per repo. The commands are in `dependency-audit` Step 2b, or run `node references/enrich-advisories.mjs findings.json -o findings.json` on the sweep's findings. Put the result in the board header and the `kev` column. Offline, write `not checked`; never infer KEV status from memory. When one person is patching 30 repos, the KEV-listed rows go first.
 
+**Re-enrich before trusting an "as of" date.** A row marked "Not on KEV as of <date>" is only true on that date. On every re-run, read the script's "Signals changed since last run" list. A row that is now KEV-listed moves to the top of the board (the `kev` sort in Output Format) and needs the KEV mitigation entry in Step 5; update the "as of" note to the new date added.
+
 ## Step 5 — Mitigate before patching
 
 Patching 40 apps takes days. A platform or env-level compensating control can take minutes. Look for one per advisory and apply it first, on apps the user controls:
