@@ -25,7 +25,7 @@ Supabase's `auth.audit_log_entries` records auth events with a JSON `payload` (t
 
 ```bash
 vercel logs --help                      # current flags; they change between CLI versions
-vercel logs --since 15m --limit 5 --json # look at one JSON line before writing jq
+vercel logs requests --since 15m --limit 5 --json # one JSON line per record, fields under .data
 heroku logs -a APP -n 20 --dyno router   # confirm router line format
 ```
 
@@ -128,13 +128,14 @@ Path pattern (portable ERE):
 ^/(\.env(\..*)?|\.git(/.*)?|wp-admin(/.*)?|wp-login\.php|admin(/.*)?|api/internal(/.*)?|.*\.(bak|sql|zip|tar\.gz))$
 ```
 
-Vercel **(verify field names on one JSON line first)**:
+Vercel, from a log drain in NDJSON. The drain's `proxy.path` is the request path with the query string, next to `proxy.statusCode` and `proxy.clientIp`; the top-level `path` is the function or dynamic route, without it ([Vercel Log Drains reference](https://vercel.com/docs/drains/reference/logs), read 2026-11-29):
 
 ```bash
-vercel logs --environment production --since 10m --limit 2000 --json \
-| jq -c 'select((.requestPath // .path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)"))
-         | {ts: (.timestamp // .ts), status: (.responseStatusCode // .statusCode), path: (.requestPath // .path), ip: (.clientIp // .ip)}'
+jq -c 'select((.proxy.path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)"))
+       | {ts: .timestamp, status: .proxy.statusCode, path: .proxy.path, ip: .proxy.clientIp}' drain.ndjson
 ```
+
+For a quick look without a drain, `vercel logs requests --environment production --since 10m --limit 2000 --json` lists CDN request records; each line is `{"type":"request","data":{...}}`, so read `.data.requestPath` and `.data.httpStatus`. These records carry no client IP, and the CLI docs don't say whether `requestPath` keeps the query string, so look at one line before you rely on it.
 
 Heroku router lines (`path="…" status=404 fwd="1.2.3.4"`):
 
@@ -174,10 +175,11 @@ The same paths, read a different way. No real user and no part of the app ever r
 Count **distinct** probe paths per source per window, all statuses:
 
 ```bash
-# Vercel (verify field names on one JSON line first)
-vercel logs --environment production --since 10m --limit 2000 --json \
-| jq -r 'select((.requestPath // .path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)|\\.(bak|sql|zip|tar\\.gz)$"))
-         | [(.clientIp // .ip), (.requestPath // .path)] | @tsv' \
+# Vercel log drain (NDJSON). proxy.path carries the query string, so strip it before matching;
+# `vercel logs requests` has no client IP, so it can't do a per-source count
+jq -r '((.proxy.path // "") | sub("\\?.*$"; "")) as $p
+       | select($p | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)|\\.(bak|sql|zip|tar\\.gz)$"))
+       | [.proxy.clientIp, $p] | @tsv' drain.ndjson \
 | sort -u | cut -f1 | sort | uniq -c | sort -rn | awk '$1 >= 8'
 
 # Generic combined access log ($1 = client IP, $7 = path)
