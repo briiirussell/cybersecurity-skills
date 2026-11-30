@@ -56,7 +56,7 @@ Native libraries bundled inside prebuilt packages (sharp's libvips, wheels, base
 **Added**
 - dependency-audit `references/bundled-native-libraries.md`, with a one-line pointer in Step 1: where decoders hide (`@img/sharp-libvips-*`, `<pkg>.libs/` in wheels, base image packages), how to read their versions (`sharp.versions`, `ldd`, `dpkg -l`, an SBOM), and `undetermined` instead of clean when you can't. Distro backports mean the distro tracker beats the upstream number.
 - owasp-audit Next.js playbook: a GHSA-2xp9-vwfh-vxw4 row (critical, no CVE; AVIF in the Image Optimization API via libheif in sharp; fixed 15.5.24 and 16.3.3), plus a note to match on the GHSA id and check `images.formats` for `image/avif`. Affected ranges checked against the GitHub advisory API on 2026-11-29.
-- patch-sweep `references/libheif-aug-2026.md` and a Step 4 row: libheif CVE-2026-84383 (1.22.0 to 1.23.1, fixed 1.23.2, per Hacktron's advisory list), which copy gets patched how, and stopgaps (restrict formats, ImageMagick policy, `VIPS_BLOCK_UNTRUSTED` only if it covers the HEIF loader on your libvips, sandboxed image workers). Not in the 2026-11-27 CISA KEV catalog.
+- patch-sweep `references/libheif-aug-2026.md` and a Step 4 row: libheif CVE-2026-84383 (1.22.0 to 1.23.1, fixed 1.23.2, per Hacktron's advisory list), which copy gets patched how, and stopgaps (restrict formats, ImageMagick policy, `VIPS_BLOCK_UNTRUSTED` only on libvips ≥ 8.18.6 with an unpatched libheif, otherwise `sharp.block()` on the HEIF loader, sandboxed image workers). Not in the 2026-11-27 CISA KEV catalog.
 
 Proposed by @coreyhaines31 in #328.
 

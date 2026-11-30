@@ -10,7 +10,8 @@ are in `dependency-audit`'s `references/bundled-native-libraries.md`. This page 
 | [GHSA-2xp9-vwfh-vxw4](https://github.com/vercel/next.js/security/advisories/GHSA-2xp9-vwfh-vxw4) (critical, no CVE) | `next` Image Optimization API with AVIF, via `sharp` | `>= 10.0.0, < 15.5.24`; `< 16.3.3` on 16.x | **15.5.24** / **16.3.3** |
 
 Hacktron's research traced libheif and libde265 through Next.js, Discourse (via ImageMagick) and other products.
-Treat any service that decodes HEIF or AVIF uploads as in scope until you've read what it bundles.
+The libheif advisory (GHSA-g89c-p67h-r497) names no libde265 CVE; libde265 has its own advisories, tracked
+separately. Treat any service that decodes HEIF or AVIF uploads as in scope until you've read what it bundles.
 
 ## Per app
 
@@ -37,7 +38,11 @@ None of these closes the row.
 - **Restrict accepted image formats.** Reject HEIF/HEIC/AVIF uploads at the edge or in the upload handler, by content
   sniffing, not file extension. For Next.js, drop `image/avif` from `images.formats`.
 - **ImageMagick policy.** Deny the HEIC/HEIF/AVIF coders in `policy.xml` on hosts where ImageMagick processes uploads.
-- **`VIPS_BLOCK_UNTRUSTED=1`** blocks the loaders libvips marks untrusted (libvips ≥ 8.13). Confirm the HEIF loader is
-  one of them on the version you run before counting it as a mitigation.
+- **`VIPS_BLOCK_UNTRUSTED=1`** covers the HEIF loader only on libvips 8.18.6 or later built against libheif older than
+  1.23.2; that release tags `heifload` untrusted for exactly that case. On older libvips (Heroku-24's 8.15.1, for
+  one) `heifload` isn't untrusted and the variable doesn't stop HEIF or AVIF. To block it on any version, block the
+  operation by name: `vips_operation_block_set("VipsForeignLoadHeif", TRUE)` in C, or in Node
+  `sharp.block({ operation: ['VipsForeignLoadHeif'] })` (sharp ≥ 0.32.4). sharp also honours the environment
+  variable. sharp's prebuilt libvips builds libheif without libde265, so its exposure is AVIF.
 - **Sandbox image workers.** Run decoding in a separate process or container with no credentials, no outbound network
   and a read-only filesystem, so a decoder RCE lands somewhere with nothing to take.
