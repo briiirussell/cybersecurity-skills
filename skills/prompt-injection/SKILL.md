@@ -445,7 +445,7 @@ the JSON doesn't already say.
 ## References
 
 - OWASP Top 10 for LLM Applications 2025 (LLM01:2025 Prompt Injection, LLM05:2025 Improper Output Handling, LLM06:2025 Excessive Agency, LLM08:2025 Vector and Embedding Weaknesses). Older reports use the 2023 numbering, where Excessive Agency was LLM08. [genai.owasp.org/llm-top-10](https://genai.owasp.org/llm-top-10/)
-- OWASP Top 10 for Agentic Applications 2026 (December 2025; ASI01 Agent Goal Hijack through ASI10 Rogue Agents) — the `owasp_agentic` ids. [genai.owasp.org](https://genai.owasp.org/download/52117/)
+- OWASP Top 10 for Agentic Applications 2026 (December 2025; ASI01 Agent Goal Hijack through ASI10 Rogue Agents) — the `owasp_agentic` ids. [genai.owasp.org](https://genai.owasp.org/top-10-for-agentic-applications-2026/)
 - Meta, [Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) (2025-10-31), and Simon Willison's [caveat](https://simonwillison.net/2025/nov/2/new-prompt-injection-papers/) that untrusted input plus external action is lower risk, not safe
 - NIST AI Risk Management Framework (AI 100-1)
 - Anthropic prompt injection mitigations documentation
