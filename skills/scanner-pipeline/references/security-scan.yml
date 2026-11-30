@@ -90,6 +90,13 @@ jobs:
             ./
 
       # --- Code: diff-aware on PRs, full on schedule ---
+      # On a PR, custom rules come from the base commit, not the PR head: a PR can't delete or
+      # narrow (paths: exclude) the .semgrep/ rule that would catch it. Rule changes take effect
+      # after review and merge. --disable-nosem stops a nosemgrep comment added in the PR from
+      # hiding a new finding; added suppressions are also listed as a warning for the reviewer.
+      # p/default is fetched from the registry at run time, so the same commit can scan
+      # differently week to week. Fine for discovery; for a strict gate, vendor the rules you
+      # rely on into .semgrep/ so they change only by reviewed commit.
       - name: semgrep
         id: semgrep
         continue-on-error: true
@@ -97,14 +104,26 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           CONFIGS="--config p/default"
-          [ -d .semgrep ] && CONFIGS="$CONFIGS --config .semgrep/"
           BASELINE=""
+          NOSEM=""
+          mkdir -p "$RUNNER_TEMP/base-rules"
           if [ "$FULL_SCAN" != "true" ] && [ -n "$BASE_SHA" ]; then
+            if git cat-file -e "$BASE_SHA:.semgrep" 2>/dev/null; then
+              git archive "$BASE_SHA" .semgrep | tar -x -C "$RUNNER_TEMP/base-rules"
+              CONFIGS="$CONFIGS --config /base-rules/.semgrep/"
+            fi
             BASELINE="--baseline-commit $BASE_SHA"
+            NOSEM="--disable-nosem"
+            if ADDED=$(git diff -U0 "$BASE_SHA"...HEAD | grep -v '^+++' | grep -E '^\+.*nosem'); then
+              echo "::warning title=semgrep suppression added::This PR adds nosem/nosemgrep comments; review each one"
+              echo "$ADDED"
+            fi
+          elif [ -d .semgrep ]; then
+            CONFIGS="$CONFIGS --config .semgrep/"
           fi
-          docker run --rm -v "$PWD:/src" -w /src \
+          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/base-rules:/base-rules:ro" -w /src \
             semgrep/semgrep@sha256:4a34048c04fef049f71665047f074cffb00cc3d89482f965a5cd151d589237af \
-            semgrep scan $CONFIGS $BASELINE --metrics=off --error \
+            semgrep scan $CONFIGS $BASELINE $NOSEM --metrics=off --error \
             --sarif --output .security/out/semgrep.sarif
 
       # --- Results ---

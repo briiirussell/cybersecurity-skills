@@ -165,11 +165,17 @@ gh repo list <owner> --limit 1000 --source --no-archived --json nameWithOwner,de
 ## 6. CI and schedule
 
 Scaffold [references/security-scan.yml](references/security-scan.yml) into the repo as `.github/workflows/security-scan.yml`. It:
-- runs gitleaks, osv-scanner, and semgrep on every PR (gitleaks over the PR's commits; semgrep diff-aware against the base);
+- runs gitleaks, osv-scanner, and semgrep on every PR (gitleaks over the PR's commits; semgrep diff-aware against the base, with the base's custom rules);
 - runs a **weekly full scan** (full git history, all rules) and on `workflow_dispatch`;
 - can be called from other repos with `workflow_call`, so one copy serves a fleet;
 - uploads SARIF to GitHub code scanning when available (public repos, or private with GitHub Advanced Security) and always keeps SARIF as a workflow artifact otherwise;
 - pins every Action to a full commit SHA and every container image to a digest (`cicd-security`). The SHAs in the template were looked up from the upstream release tags on 2026-10-26; update them with Dependabot or Renovate, not by switching to tags.
+
+**Semgrep takes its policy from the base, not the PR.** A PR could otherwise delete or narrow (`paths: exclude`) the `.semgrep/` rule that would catch it, such as the RLS rule above, or add a `nosemgrep` comment on the line it adds. On `pull_request` the template:
+- extracts `.semgrep/` from the base commit (`git archive "$BASE_SHA" .semgrep`, into `$RUNNER_TEMP`) and passes that copy with `--config`, the same idea as reading `.betterleaks.toml` from the base. Rule changes take effect after review and merge;
+- passes `--disable-nosem`, so a suppression added in the PR doesn't hide a new finding (`--baseline-commit` already drops findings that were on the base), and prints any added `nosem` lines as a warning for the reviewer.
+
+`p/default` is fetched from the registry at run time, so the same commit can scan differently from week to week. That's fine for discovery. For a gate you rely on, vendor the rules into `.semgrep/` so they change only by reviewed commit.
 
 **Betterleaks in CI** (optional, once v2 is stable). Add a job next to gitleaks:
 - Pin the image by digest, as with the others. Don't use `:latest` or a moving `:v2` tag.
@@ -185,7 +191,7 @@ When code scanning isn't available, open or update one issue per fingerprint (ti
 1. **Triage first.** Every `needs_validation` record goes to `finding-triage` for verdict, severity, and disposition. P0 verified secrets skip the queue to rotation.
 2. **One finding per fix agent.** Give it the merged record: fingerprint, every tool's evidence, the exact re-run command, and the owning layer skill to consult. Not the whole board.
 3. **Confirm by re-running the specific tool** on the fix branch — the same command, same config — and record the before/after. The finding closes only when that tool no longer reports the fingerprint.
-4. **Never edit scanner config to make a finding disappear.** No deleting rules, no narrowing paths, no adding a suppression from inside a fix agent. A fix agent that thinks a finding is a false positive reports it back for a suppression the user approves.
+4. **Never edit scanner config to make a finding disappear.** No deleting rules, no narrowing paths, no adding a suppression (`nosemgrep`, `gitleaks:allow`) from inside a fix agent. The PR scan reads rules from the base and ignores `nosemgrep` (section 6), so it wouldn't work anyway. A fix agent that thinks a finding is a false positive reports it back for a suppression the user approves.
 
 ## Output Format
 
