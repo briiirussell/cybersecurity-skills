@@ -45,9 +45,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
-| web-pentest | 1.4.0 | 2026-11-18 |
+| web-pentest | 1.5.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.119.0 (2026-11-29)
+
+web-pentest: blind and injection findings need an effect you planted in the owner's own environment, not just a delay or an error. web-pentest 1.5.0.
+
+**Added**
+- web-pentest "Prove the effect with a planted marker", under the paired-evidence rule. Before testing, plant a marker row the test identity can't read, a listener you control on the allowed network (with a per-run token), or a marker file path, in the owner's test or staging environment. `reproduced: true` for injection, SSRF and file-operation findings needs the effect in the evidence file: the marker value returned, the listener hit with the token, or the file changed. A delay or an error alone stays `reproduced: false` at `confidence: medium` at most, and is `confirmed` only with a source trace; otherwise `needs_validation`, with planting the marker as the plan.
+- Never point a callback at a third-party collector, and never plant markers in production.
+
+The idea is from WebExploitBench's canary verifiers (`_common/canaries/`, Apache-2.0); nothing copied.
+
+Proposed by @coreyhaines31 in #336.
 
 ### 1.99.2 (2026-11-18)
 
