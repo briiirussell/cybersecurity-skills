@@ -25,7 +25,7 @@ Supabase's `auth.audit_log_entries` records auth events with a JSON `payload` (t
 
 ```bash
 vercel logs --help                      # current flags; they change between CLI versions
-vercel logs --since 15m --limit 5 --json # look at one JSON line before writing jq
+vercel logs requests --since 15m --limit 5 --json # one JSON line per record, fields under .data
 heroku logs -a APP -n 20 --dyno router   # confirm router line format
 ```
 
@@ -128,13 +128,14 @@ Path pattern (portable ERE):
 ^/(\.env(\..*)?|\.git(/.*)?|wp-admin(/.*)?|wp-login\.php|admin(/.*)?|api/internal(/.*)?|.*\.(bak|sql|zip|tar\.gz))$
 ```
 
-Vercel **(verify field names on one JSON line first)**:
+Vercel, from a log drain in NDJSON. The drain's `proxy.path` is the request path with the query string, next to `proxy.statusCode` and `proxy.clientIp`; the top-level `path` is the function or dynamic route, without it ([Vercel Log Drains reference](https://vercel.com/docs/drains/reference/logs), read 2026-11-29):
 
 ```bash
-vercel logs --environment production --since 10m --limit 2000 --json \
-| jq -c 'select((.requestPath // .path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)"))
-         | {ts: (.timestamp // .ts), status: (.responseStatusCode // .statusCode), path: (.requestPath // .path), ip: (.clientIp // .ip)}'
+jq -c 'select((.proxy.path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)"))
+       | {ts: .timestamp, status: .proxy.statusCode, path: .proxy.path, ip: .proxy.clientIp}' drain.ndjson
 ```
+
+For a quick look without a drain, `vercel logs requests --environment production --since 10m --limit 2000 --json` lists CDN request records; each line is `{"type":"request","data":{...}}`, so read `.data.requestPath` and `.data.httpStatus`. These records carry no client IP, and the CLI docs don't say whether `requestPath` keeps the query string, so look at one line before you rely on it.
 
 Heroku router lines (`path="…" status=404 fwd="1.2.3.4"`):
 
@@ -166,6 +167,34 @@ query ($zone: String!, $since: Time!) {
 ```
 
 Severity: probes returning 4xx are background noise on the internet — low, digest only, unless one IP is persistent. **Any 2xx on `/.env` or `/.git/config` is critical**: something sensitive is being served.
+
+### D4b — Probe-path tripwire (breadth per source)
+
+The same paths, read a different way. No real user and no part of the app ever requests them, so each hit is a free tripwire, and a 404 counts as much as a 200: the request itself says someone is scanning. AI pentest agents walk many of these in a short burst: the FBI's FLASH on ARTEX (FLASH-20261113-001, 2026-11-13) lists web-directory fuzzing across 500+ requests and "compressed bursts of activity". What separates them from the old background scanners is breadth and pace from one source, not any one path.
+
+Count **distinct** probe paths per source per window, all statuses:
+
+```bash
+# Vercel log drain (NDJSON). proxy.path carries the query string, so strip it before matching;
+# `vercel logs requests` has no client IP, so it can't do a per-source count
+jq -r '((.proxy.path // "") | sub("\\?.*$"; "")) as $p
+       | select($p | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)|\\.(bak|sql|zip|tar\\.gz)$"))
+       | [.proxy.clientIp, $p] | @tsv' drain.ndjson \
+| sort -u | cut -f1 | sort | uniq -c | sort -rn | awk '$1 >= 8'
+
+# Generic combined access log ($1 = client IP, $7 = path)
+awk '$7 ~ /^\/(\.env|\.git|wp-admin|wp-login\.php|admin|api\/internal)|\.(bak|sql|zip|tar\.gz)$/ {print $1, $7}' access.log \
+| sort -u | cut -d' ' -f1 | sort | uniq -c | sort -rn | awk '$1 >= 8'
+```
+
+Run it by hand over a normal day first: count how many sources cross the line, and set the threshold above that. Starter: ≥8 distinct probe paths from one source in 10 minutes → medium, one page per source. Add the app's own never-served names to the pattern (an old admin path, a retired API version); those are the highest-signal tripwires because no generic scanner list has them. Dedupe key: `D4b:ip:<ip>`.
+
+Honest limits:
+- `/.env` and `/.git/config` hits are constant background noise from old scanners. A single hit is not an agent.
+- This tells you someone looked. It blocks nothing, and a capable agent that skips the obvious paths won't trip it.
+- Before tuning, rule out a real exposure: a 200 on any of these paths is D4 critical, and checking that the app doesn't serve `.env` or `.git` is `owasp-audit`.
+- If you put a decoy file at a probe path, it serves only made-up values. Never real ones, never a "rotated" old key.
+- Detection only. Don't serve content meant to steer an attacker's agent into acting against third parties, and don't hit back. The alert goes to a human.
 
 ## D5 — Webhook signature failures
 

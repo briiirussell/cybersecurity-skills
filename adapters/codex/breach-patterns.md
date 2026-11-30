@@ -140,6 +140,8 @@ The output is a "breach-pattern coverage" document — not a fixed report, an ev
 - Quarterly review of who has admin tool access — see `iam-audit`
 - Honeypot accounts that alert on access
 
+**Canary credentials.** The same idea for keys: a fake credential, planted where a thief or a probing agent would look (an admin tool's config, a decoy `.env`, a wiki page), that only works against an endpoint you control. Nobody legitimate ever uses it, so any use is a certain alert, with the source address attached. Pair it with the `log-watch` D4b probe-path tripwire. What it is not: it detects, it doesn't block, and a careful attacker or a capable agent can leave it alone. It must never be a real or once-real key, and never point at a third party's service.
+
 ## Pattern 9 — Long-standing breach undetected (Equifax, 2017)
 
 **What happened:** Attackers exploited unpatched Apache Struts CVE-2017-5638 (a known vulnerability with a 2-month-old patch available). They were inside for 76 days before detection, exfiltrating 147M credit records. Patch had been available; vulnerability scanning didn't find it because scan target lists were stale.
