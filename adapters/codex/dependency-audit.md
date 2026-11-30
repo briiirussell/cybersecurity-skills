@@ -410,6 +410,7 @@ For CI/release trust handoffs (Step 5b), each row names the lower-trust actor, t
 - National Vulnerability Database (NVD)
 - GitHub Advisory Database
 - CISA KEV, FIRST EPSS, OSV API: [references/exploitation-signals.md](references/exploitation-signals.md)
+- npm known-malware lookup, release shape and cooldowns: [references/npm-release-shape.md](references/npm-release-shape.md)
 - Snyk Vulnerability Database
 - npm audit / pip-audit / bundler-audit documentation
 - SLSA (Supply-chain Levels for Software Artifacts) framework
@@ -429,6 +430,7 @@ This skill links to supporting files under `references/`. They are not inlined i
 - [references/findings-format.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/findings-format.md)
 - [references/findings.schema.json](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/findings.schema.json)
 - [references/fixing-safely.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/fixing-safely.md)
+- [references/npm-release-shape.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/npm-release-shape.md)
 - [references/python-startup-hooks.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/python-startup-hooks.md)
 - [references/runtime-exposure.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/runtime-exposure.md)
 - [references/severity-calibration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/severity-calibration.md)

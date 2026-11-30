@@ -74,7 +74,7 @@ For dependency changes (`dependency-audit`), the same rules apply to `package-lo
 - **Out of scope:** pre-existing vulnerable versions the diff doesn't touch. Note them, don't file them.
 
 ```bash
-git diff origin/main...HEAD -- '*lock*' '*.sum' | grep -E '^\+.*(resolved|integrity|"version"|registry)' | head -50
+git diff origin/main...HEAD -- '*lock*' '*.sum' | grep -E '^\+.*(resolved|integrity|"version"|registry|hasInstallScript)' | head -50
 ```
 
 ## CI recipe (optional)

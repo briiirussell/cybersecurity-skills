@@ -15,7 +15,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.1.2 | 2026-10-27 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.8.0 | 2026-11-18 |
+| dependency-audit | 1.9.0 | 2026-11-29 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.4.0 | 2026-11-18 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.123.0 (2026-11-29)
+
+dependency-audit gets the npm side of the release-shape checks, a known-malware lookup, and cooldowns, from Databricks' study of about 5,400 malicious npm packages (2026-11-23). dependency-audit 1.9.0.
+
+**Added**
+- dependency-audit `references/npm-release-shape.md`, linked from SKILL.md References (a pointer inside Step 4 trips SkillSpector AE1; SKILL.md is at its limit):
+  - Known-malware lookup: any OSV `MAL-` record (or GitHub malware advisory, CWE-506) on a locked package is `confirmed`; remove it and treat every machine and runner that installed it as exposed.
+  - Release shape on a bump, marked needs_validation: newly `hasInstallScript: true`, a different publisher from the previous version, a release only hours or days old, a locked version the registry no longer serves.
+  - Cooldowns: npm `min-release-age` (days), pnpm `minimumReleaseAge` (minutes).
+  - Why `--ignore-scripts` and trusted publishing are partial: about half the malicious packages ran on import or invocation instead, and most trusted-published ones were hijacked legitimate packages. pnpm `trustPolicy: no-downgrade` doesn't catch a publish through the real pipeline.
+  - Databricks percentages checked against the post, npm and pnpm settings against their docs, on 2026-11-29.
+
+**Changed**
+- `diff-review.md`: the lockfile-diff grep also matches `hasInstallScript`.
+
+Proposed by @coreyhaines31 in #340.
 
 ### 1.99.2 (2026-11-18)
 
