@@ -169,7 +169,7 @@ Severity: probes returning 4xx are background noise on the internet — low, dig
 
 ### D4b — Probe-path tripwire (breadth per source)
 
-The same paths, read a different way. No real user and no part of the app ever requests them, so each hit is a free tripwire, and a 404 counts as much as a 200: the request itself says someone is scanning. AI pentest agents (the FBI's FLASH on ARTEX, 2026-11-13) walk many of these in a short burst. What separates them from the old background scanners is breadth and pace from one source, not any one path.
+The same paths, read a different way. No real user and no part of the app ever requests them, so each hit is a free tripwire, and a 404 counts as much as a 200: the request itself says someone is scanning. AI pentest agents walk many of these in a short burst: the FBI's FLASH on ARTEX (FLASH-20261113-001, 2026-11-13) lists web-directory fuzzing across 500+ requests and "compressed bursts of activity". What separates them from the old background scanners is breadth and pace from one source, not any one path.
 
 Count **distinct** probe paths per source per window, all statuses:
 
