@@ -239,6 +239,14 @@ Check for autonomous agent patterns (agent loops, multi-agent orchestration, age
     `agent-supply-chain-audit`.
 - **Code execution sandboxing:** If the agent can run code, is it sandboxed? Check for container isolation, filesystem restrictions, network access limits, and execution timeouts.
 
+**Agents Rule of Two (one rule per session):** For each agent run, mark which of these it has in the same context
+window: **[A]** it processes untrusted input (user text from someone else, web, email, tickets, RAG, tool output),
+**[B]** it can reach private data or sensitive systems, **[C]** it can change state or communicate externally (write
+tools, send, fetch a URL, render a link or image). All three in one session, with no human approval step that shows
+the exact action before it runs, is an agent-level finding (`excessive-agency`), rated by what B and C actually reach.
+Two of three is a hardening note, and call it lower risk, not safe: A plus C alone can still do harm without private
+data. Splitting the work into a fresh session that drops A or B counts as a control; a system-prompt rule does not.
+
 ### Step 6: Check for Prompt Leaking
 
 Test whether the system prompt can be extracted:
@@ -361,6 +369,7 @@ it is a hardening note; one that holds an API key is `confirmed` (hand the key t
    | `ext` key | Value | Example |
    |---|---|---|
    | `owasp_llm` | OWASP Top 10 for LLM Applications id | `"LLM01:2025"`, `"LLM06:2025"` |
+   | `owasp_agentic` | OWASP Top 10 for Agentic Applications 2026 id, when the finding is about an agent | `"ASI01"` (goal hijack), `"ASI02"` (tool misuse), `"ASI06"` (memory and context poisoning) |
    | `category` | The report category (Direct Injection, Cross-Privilege Injection, Insecure Output, ...) | `"Hidden Instruction / Tool Poisoning"` |
    | `untrusted_source` | Where the attacker's text enters | `"user_input"`, `"rag"`, `"tool_output"`, `"web"`, `"email"`, `"shared_record"`, `"tool_definition"` |
 
@@ -391,7 +400,7 @@ the JSON doesn't already say.
 
 ### Confirmed findings
 #### [SEVERITY] [Title]  `fingerprint`
-**Location:** `path:line`   **Category:** [ext.category]   **OWASP LLM:** [ext.owasp_llm]   **CWE:** [cwe]
+**Location:** `path:line`   **Category:** [ext.category]   **OWASP LLM:** [ext.owasp_llm]   **OWASP Agentic:** [ext.owasp_agentic, if set]   **CWE:** [cwe]
 **Confidence:** [medium | high (reproduced)]
 **Trace:** [where the attacker's text enters → how it reaches the prompt → the sink the model reaches]
 **Impact:** [what a steered model does, and to whom]
@@ -434,6 +443,8 @@ the JSON doesn't already say.
 ## References
 
 - OWASP Top 10 for LLM Applications 2025 (LLM01:2025 Prompt Injection, LLM05:2025 Improper Output Handling, LLM06:2025 Excessive Agency, LLM08:2025 Vector and Embedding Weaknesses). Older reports use the 2023 numbering, where Excessive Agency was LLM08. [genai.owasp.org/llm-top-10](https://genai.owasp.org/llm-top-10/)
+- OWASP Top 10 for Agentic Applications 2026 (December 2025; ASI01 Agent Goal Hijack through ASI10 Rogue Agents) — the `owasp_agentic` ids. [genai.owasp.org](https://genai.owasp.org/top-10-for-agentic-applications-2026/)
+- Meta, [Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) (2025-10-31), and Simon Willison's [caveat](https://simonwillison.net/2025/nov/2/new-prompt-injection-papers/) that untrusted input plus external action is lower risk, not safe
 - NIST AI Risk Management Framework (AI 100-1)
 - Anthropic prompt injection mitigations documentation
 - Simon Willison's prompt injection research
