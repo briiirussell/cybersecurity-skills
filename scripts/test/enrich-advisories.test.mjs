@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import { enrich, advisoryIds, signalChanges, formatChanges, KEV_URL, EPSS_URL, OSV_URL } from "../../shared/enrich-advisories.mjs";
+import { enrich, advisoryIds, signalChanges, formatChanges, epssBand, EPSS_BANDS, KEV_URL, EPSS_URL, OSV_URL } from "../../shared/enrich-advisories.mjs";
 import { validateFindings } from "../../shared/validate-findings.mjs";
 import { toSarif } from "../../shared/to-sarif.mjs";
 
@@ -101,13 +101,37 @@ test("signalChanges reports newly KEV-listed, a big EPSS rise, and lookups that 
     { kind: "kev_listed", from: false, to: true, kev_date_added: "2026-11-24" },
   ]);
   assert.deepEqual(signalChanges({ in_kev: false, epss: 0.01 }, { in_kev: false, epss: 0.2 }), [
-    { kind: "epss_rise", from: 0.01, to: 0.2 },
+    { kind: "epss_rise", from: 0.01, to: 0.2, band: "Medium" },
   ]);
   assert.deepEqual(signalChanges({ in_kev: false, epss: 0.5 }, { in_kev: false, epss: 0.3 }), [], "a drop is not reported");
   assert.deepEqual(signalChanges({ in_kev: "not checked", epss: "not checked" }, { in_kev: false, epss: 0.003 }), [
     { kind: "now_checked", signal: "in_kev", to: false },
     { kind: "now_checked", signal: "epss", to: 0.003 },
   ]);
+});
+
+test("EPSS: a rise of 0.1 or more, or an upward band crossing, is reported", () => {
+  const epss = (from, to) => signalChanges({ epss: from }, { epss: to });
+  assert.deepEqual(epss(0.08, 0.12), [{ kind: "epss_rise", from: 0.08, to: 0.12, band: "Medium" }], "crosses into Medium");
+  assert.deepEqual(epss(0.12, 0.22), [{ kind: "epss_rise", from: 0.12, to: 0.22 }], "rise of 0.1, same band");
+  assert.deepEqual(epss(0.4, 0.5), [{ kind: "epss_rise", from: 0.4, to: 0.5 }], "0.5 - 0.4 is 0.0999... in floats");
+  assert.deepEqual(epss(0.12, 0.21), [], "rise of 0.09, same band");
+  assert.deepEqual(epss(0.3, 0.35), [], "small rise, same band");
+  assert.deepEqual(epss(0.65, 0.72), [{ kind: "epss_rise", from: 0.65, to: 0.72, band: "High" }], "crosses into High");
+  assert.deepEqual(epss(0.7, 0.7), [], "0.7 is still Medium");
+  assert.deepEqual(epss(0.72, 0.65), [], "a drop across a band is not reported");
+  assert.match(formatChanges([{ fingerprint: "f", kind: "epss_rise", from: 0.65, to: 0.72, band: "High" }]), /EPSS 0\.65 -> 0\.72 \(now High likelihood\)/);
+});
+
+test("EPSS bands match severity-calibration.md", () => {
+  const md = readFileSync(join(HERE, "..", "..", "shared", "severity-calibration.md"), "utf8");
+  const m = md.match(/above ([0-9.]+), likelihood is \*\*High\*\*;\s+([0-9.]+) to ([0-9.]+), \*\*Medium\*\*/);
+  assert.ok(m, "EPSS band sentence not found in severity-calibration.md");
+  assert.deepEqual([Number(m[1]), Number(m[2]), Number(m[3])], [EPSS_BANDS.high, EPSS_BANDS.medium, EPSS_BANDS.high]);
+  assert.equal(epssBand(0.0999), null);
+  assert.equal(epssBand(0.1), "Medium");
+  assert.equal(epssBand(0.7), "Medium");
+  assert.equal(epssBand(0.7001), "High");
 });
 
 test("re-enrich reports changes, marks Deferred / Accepted Risk for re-triage, and leaves dispositions alone", async () => {

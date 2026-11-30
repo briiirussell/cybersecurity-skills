@@ -54,7 +54,7 @@ Current versions of all skills. Agents can compare against local versions to che
 A CVE that gets added to CISA KEV after triage now comes back up instead of sitting in Deferred or Accepted Risk. finding-triage 1.5.0, dependency-audit 1.9.0, patch-sweep 1.10.0.
 
 **Added**
-- `enrich-advisories.mjs` compares old and new signals on a re-run and prints "Signals changed since last run": newly on KEV (with date added), an EPSS rise of 0.1 or more, and lookups that were `not checked` and now return data. Deferred and Accepted Risk records in the list are marked `re-triage`. It still only reports; verdicts, severities and dispositions are untouched. Tests cover each change kind and the first-run case.
+- `enrich-advisories.mjs` compares old and new signals on a re-run and prints "Signals changed since last run": newly on KEV (with date added), an EPSS rise of 0.1 or more or a move up into a higher likelihood band (past 0.1 or 0.7, the severity-calibration cut points), and lookups that were `not checked` and now return data. Deferred and Accepted Risk records in the list are marked `re-triage`. It still only reports; verdicts, severities and dispositions are untouched. Tests cover each change kind and the first-run case.
 - finding-triage Step 4: "added to CISA KEV or gets a public exploit" is a default re-evaluation trigger for Defer and Accept Risk on CVE-backed findings. Re-triage from Step 2, keep the history. Other exploitation lists (VulnCheck KEV, say) get their own `ext` key and never go into `in_kev`.
 - patch-sweep Step 4: a "Not on KEV as of <date>" row that is now listed moves to the top of the board and needs the KEV mitigation entry.
 - dependency-audit `references/exploitation-signals.md`: what the re-run list means.

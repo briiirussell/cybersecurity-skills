@@ -15,7 +15,8 @@
 //   4. Writes ext keys: advisory_ids, in_kev, kev_date_added, kev_due_date, kev_ransomware_use, epss,
 //      epss_percentile, epss_date. A lookup that fails sets in_kev / epss to "not checked"; it never guesses.
 //   5. Reports what changed since the last run, for records that already had in_kev / epss: newly KEV-listed, an
-//      EPSS rise of EPSS_RISE or more, and a signal that was "not checked" and now has a value. Printed to stderr
+//      EPSS rise of EPSS_RISE or more or into a higher likelihood band (EPSS_BANDS), and a signal that was
+//      "not checked" and now has a value. Printed to stderr
 //      under "Signals changed since last run" and returned as `changes`.
 // It never changes a verdict, severity or disposition. Signals change likelihood and the order of work only
 // (severity-calibration.md, "Exploitation signals"). A change is for a person to re-triage, not the script.
@@ -34,6 +35,19 @@ const ID_RE = /^(CVE|GHSA|PYSEC|RUSTSEC|GO|OSV)-[A-Za-z0-9-]+$/;
 const NOT_CHECKED = "not checked";
 /** An EPSS rise this large (absolute, on the 0-1 scale) since the last run is reported. */
 export const EPSS_RISE = 0.1;
+/**
+ * EPSS likelihood bands from severity-calibration.md, "Exploitation signals": above 0.7 is High, 0.1 to 0.7 is
+ * Medium, below 0.1 falls back to CVSS exploitability. A test checks these against that file.
+ */
+export const EPSS_BANDS = { high: 0.7, medium: 0.1 };
+
+/** The likelihood band an EPSS score falls in: "High", "Medium", or null below 0.1 (use CVSS instead). */
+export function epssBand(score) {
+  if (score > EPSS_BANDS.high) return "High";
+  if (score >= EPSS_BANDS.medium) return "Medium";
+  return null;
+}
+const BAND_RANK = { High: 2, Medium: 1 };
 
 /** Advisory ids for a record: ext.advisory_ids, else the fingerprint's second segment when it looks like one. */
 export function advisoryIds(rec) {
@@ -46,15 +60,23 @@ export function advisoryIds(rec) {
 /**
  * What moved between a record's old ext and its new ext. Only a record that was enriched before counts: with no
  * old in_kev / epss key it's a first run, and nothing is reported.
- * @returns {{kind: "kev_listed"|"epss_rise"|"now_checked", signal?: string, from?: *, to?: *, kev_date_added?: string}[]}
+ * An EPSS change counts when it rises by EPSS_RISE or more, or crosses up into a higher band; `band` is set to the
+ * new band when it crossed.
+ * @returns {{kind: "kev_listed"|"epss_rise"|"now_checked", signal?: string, from?: *, to?: *, band?: string, kev_date_added?: string}[]}
  */
 export function signalChanges(oldExt = {}, newExt = {}) {
   const out = [];
   const had = (k) => Object.hasOwn(oldExt, k);
   if (had("in_kev") && oldExt.in_kev !== true && newExt.in_kev === true)
     out.push({ kind: "kev_listed", from: oldExt.in_kev, to: true, kev_date_added: newExt.kev_date_added });
-  if (typeof oldExt.epss === "number" && typeof newExt.epss === "number" && newExt.epss - oldExt.epss >= EPSS_RISE)
-    out.push({ kind: "epss_rise", from: oldExt.epss, to: newExt.epss });
+  if (typeof oldExt.epss === "number" && typeof newExt.epss === "number") {
+    // Round the difference: 0.5 - 0.4 is 0.0999... in floating point.
+    const rise = Math.round((newExt.epss - oldExt.epss) * 1e6) / 1e6;
+    const [b0, b1] = [epssBand(oldExt.epss), epssBand(newExt.epss)];
+    const crossed = (BAND_RANK[b1] ?? 0) > (BAND_RANK[b0] ?? 0);
+    if (rise >= EPSS_RISE || crossed)
+      out.push({ kind: "epss_rise", from: oldExt.epss, to: newExt.epss, ...(crossed ? { band: b1 } : {}) });
+  }
   for (const k of ["in_kev", "epss"]) {
     if (had(k) && oldExt[k] === NOT_CHECKED && newExt[k] !== undefined && newExt[k] !== NOT_CHECKED)
       out.push({ kind: "now_checked", signal: k, to: newExt[k] });
@@ -226,7 +248,7 @@ export function formatChanges(changes) {
   for (const c of changes) {
     const what =
       c.kind === "kev_listed" ? `newly on CISA KEV (added ${c.kev_date_added ?? "date unknown"})`
-      : c.kind === "epss_rise" ? `EPSS ${c.from} -> ${c.to}`
+      : c.kind === "epss_rise" ? `EPSS ${c.from} -> ${c.to}${c.band ? ` (now ${c.band} likelihood)` : ""}`
       : `${c.signal} was not checked, now ${c.to}`;
     const reopen = c.disposition === "Deferred" || c.disposition === "Accepted Risk" ? ` [${c.disposition}: re-triage]` : "";
     lines.push(`  - ${c.fingerprint}: ${what}${reopen}`);
