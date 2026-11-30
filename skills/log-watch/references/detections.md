@@ -319,13 +319,14 @@ Path pattern for (b), against the raw request line or path plus query (portable 
 
 Decimal, hex and other obfuscated IP forms won't match; the `owasp-audit` A01 SSRF matrix lists them if you want to widen it.
 
-Vercel **(verify that `requestPath` includes the query string on one JSON line first)**:
+Vercel, from a log drain in NDJSON. The drain's `proxy.path` is the request path with the query string; the top-level `path` is the function or dynamic route, without it ([Vercel Log Drains reference](https://vercel.com/docs/drains/reference/logs), read 2026-11-29):
 
 ```bash
-vercel logs --environment production --since 10m --limit 2000 --json \
-| jq -c 'select((.requestPath // .path // "") | test("^/_next/image\\?(.*&)?url=[^&]*(169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal)"))
-         | {ts: (.timestamp // .ts), status: (.responseStatusCode // .statusCode), path: (.requestPath // .path), ip: (.clientIp // .ip)}'
+jq -c 'select((.proxy.path // "") | test("^/_next/image\\?(.*&)?url=[^&]*(169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal)"))
+       | {ts: .timestamp, status: .proxy.statusCode, path: .proxy.path, ip: .proxy.clientIp}' drain.ndjson
 ```
+
+For a quick look without a drain, `vercel logs requests --environment production --since 1h --json --query 'requestPath:*_next/image*'` lists CDN request records; each line is `{"type":"request","data":{...}}`, so read `.data.requestPath` and `.data.httpStatus`. These records carry no client IP, and the CLI docs don't say whether `requestPath` keeps the query string, so look at one line before you rely on it.
 
 Vercel request logs don't carry arbitrary request headers, so (a) isn't visible there; it also doesn't matter there (below).
 
@@ -335,7 +336,7 @@ Self-hosted behind nginx or another proxy, access log:
 grep -E '"GET /_next/image\?([^" ]*&)?url=[^&" ]*(169\.254\.169\.254|169\.254\.170\.2|metadata\.google\.internal)' /var/log/nginx/access.log
 ```
 
-For (a), the default access log format drops headers. Add the header to the log format (nginx: `$http_x_middleware_subrequest`), or read it from the WAF or CDN (Cloudflare Logpush can include chosen request headers, **(verify for your plan)**), then alert on any non-empty value.
+For (a), the default access log format drops headers. Add the header to the log format (nginx: `$http_x_middleware_subrequest`), or read it from the WAF or CDN (Cloudflare Logpush: add `x-middleware-subrequest` as a request-header [custom field](https://developers.cloudflare.com/logs/logpush/logpush-job/custom-fields/) on the zone, then put `RequestHeaders` in the HTTP requests job's fields; use `ClientRequestURI` for path plus query, since `ClientRequestPath` drops the query), then alert on any non-empty value.
 
 Severity, by where the app runs:
 - **Vercel-hosted:** per the Next.js advisory, not affected by CVE-2025-29927. A hit on (a) is "attempt seen, not exploited": low, digest.
