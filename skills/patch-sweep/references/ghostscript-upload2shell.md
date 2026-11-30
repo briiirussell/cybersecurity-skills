@@ -11,17 +11,19 @@ and Rails apps whose host `gs` is still old.
 
 | Item | Value |
 |---|---|
-| Affected | Ghostscript (ghostpdl) before **10.08.0** (Artifex released 10.08.0 on 2026-09-08, per pwn.ai) |
+| Affected | Ghostscript (ghostpdl) before **10.08.0** (CVE record). Fix commit 1484854 is in the 10.08.0 tag, released 2026-09-08 |
 | Severity | CVSS 4.0 8.5 (CNA, local vector with user interaction; the researchers reached it remotely through upload paths) |
 | KEV | not listed (checked 2026-11-29). Re-check on every sweep; never infer it from memory |
 | Exploits | Public PoC repos on GitHub since 2026-11-22 (cve.now). EPSS 0.44% on 2026-11-29 |
 | Ubuntu | USN-8949-1 (2026-10-21) builds: 26.10 `10.07.1~dfsg-1ubuntu2.1`, 26.04 `10.06.0~dfsg-3ubuntu1.2`, 24.04 `10.02.1~dfsg1-0ubuntu7.10`, 22.04 `9.55.0~dfsg1-0ubuntu5.15` (packages `libgs10` / `libgs9`) |
 | Debian | 13: `10.05.1~dfsg-1+deb13u2` or later (`+deb13u3` current, per pwn.ai). 12 was still listed vulnerable on 2026-11-12 (pwn.ai) |
-| Downstream app CVEs | WordPress core upload path CVE-2026-65640 (fixed in 7.0.4 / 6.9.7 per pwn.ai), Roundcube attachment thumbnails CVE-2026-114727 |
+| Downstream app CVEs | WordPress core upload path CVE-2026-65640 (fixed in 7.0.4 and backported to older branches back to 4.7), Roundcube image resize CVE-2026-114727 (fixed in 1.6.20 / 1.7.5) |
 
-USN-8949-1 names CVE-2026-101258, CVE-2026-103226 and a font-loading issue without a CVE id, not CVE-2026-125396 by
-number. pwn.ai and Heroku treat these builds as the fix. Confirm on the Ubuntu CVE page for CVE-2026-125396 before
-closing a row on the strength of the USN alone.
+USN-8949-1 doesn't name CVE-2026-125396. It lists CVE-2026-101258, CVE-2026-103226 and a font-loader operand check
+with no CVE id, credited to Paulos Yibelo, which matches the upstream fix. pwn.ai treats these builds as the fix.
+Ubuntu's own CVE page still shows every release as "Needs evaluation" with no fixed version (checked 2026-11-29). So
+on Ubuntu (and Heroku) a row on these builds is "fixed per USN-8949-1, CVE page pending"; re-check the CVE page on
+each sweep.
 
 ## Step 1 — Find every Ghostscript
 
@@ -45,9 +47,10 @@ upstream number.
 heroku run --no-tty "gs --version; dpkg -l libgs10 libgs9 2>/dev/null | tail -2" -a <app>
 ```
 
-Heroku shipped the USN-8949-1 builds effective 2026-10-22: heroku-24 `10.02.1~dfsg1-0ubuntu7.10`, heroku-22
-`9.55.0~dfsg1-0ubuntu5.15`, heroku-26 `10.06.0~dfsg-3ubuntu1.2`. Buildpack apps get them when a dyno starts. Apps
-on the `container` stack keep the old build until the image is rebuilt and redeployed.
+Heroku shipped the USN-8949-1 builds effective 2026-10-22 (changelog item 3847 lists the package bumps, no CVE
+ids): heroku-24 `10.02.1~dfsg1-0ubuntu7.10`, heroku-22 `9.55.0~dfsg1-0ubuntu5.15`, heroku-26
+`10.06.0~dfsg-3ubuntu1.2`. Buildpack apps get them when a dyno starts. Apps on the `container` stack keep the old
+build until the image is rebuilt and redeployed.
 
 ## Step 2 — Map the routes into the renderer
 
@@ -97,11 +100,12 @@ Each interim control gets the usual verify line, persist line and removal date (
 | host / app | where gs comes from | gs package | fixed build? | route in | who uploads | disposition | next |
 |---|---|---|---|---|---|---|---|
 | worker-1 | Debian 13 image | `10.05.1~dfsg-1+deb13u1` | no | Pillow `thumbnail()` on avatars | any account | Mitigated (platform/config): `formats=` allow-list | rebuild on deb13u3 |
-| acme-rails | heroku-24 base | `10.02.1~dfsg1-0ubuntu7.10` | yes (USN-8949-1) | `:vips` + magickload | anonymous | Fixed | confirm Ubuntu CVE page |
+| acme-rails | heroku-24 base | `10.02.1~dfsg1-0ubuntu7.10` | yes, per USN-8949-1 | `:vips` + magickload | anonymous | Fixed | re-check Ubuntu CVE page |
 | print-01 | host package | — | — | CUPS shared queue | anonymous IPP | unknown (needs `dpkg -l` on host) | owner to run Step 1 |
 
 `kev` for the advisory row: `not listed (checked <date>)`, and note that public PoCs exist.
 
 **Sources:** NVD and CVE.org records for CVE-2026-125396; Artifex bug 709684 and fix commit 1484854; VulnCheck
-advisory; pwn.ai Upload2Shell write-up and research notes; oss-security 2026-11-22; Ubuntu USN-8949-1; Heroku
+advisory; pwn.ai Upload2Shell write-up and research notes; oss-security 2026-11-22; Ubuntu USN-8949-1 and the
+Ubuntu CVE page; CVE.org records for CVE-2026-65640 and CVE-2026-114727; Heroku
 changelog item 3847; cve.now; libvips `block_untrusted` docs. No PoC files, payloads or exploit steps here.

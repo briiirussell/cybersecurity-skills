@@ -59,7 +59,7 @@ patch-sweep adds a Ghostscript renderer track for Upload2Shell (CVE-2026-125396)
 - owasp-audit A02: a bullet for uploads that reach Ghostscript on any stack, pointing at the patch-sweep track.
 - One patch-sweep trigger prompt.
 
-Checked 2026-11-29 against pwn.ai, cve.now (not on KEV, public PoC repos, EPSS 0.44%), Ubuntu USN-8949-1 and Heroku changelog item 3847. USN-8949-1 doesn't name CVE-2026-125396 by number, so the page says to confirm on Ubuntu's CVE page. NVD and CVE.org didn't load; their details are from the issue. No PoC files or payloads.
+Checked 2026-11-29 against the CVE.org record (before 10.08.0, fix commit 1484854, in the 10.08.0 tag released 2026-09-08), pwn.ai, cve.now (not on KEV, public PoC repos, EPSS 0.44%), Ubuntu USN-8949-1, Ubuntu's CVE page and Heroku changelog item 3847. USN-8949-1 doesn't name CVE-2026-125396 and Ubuntu's CVE page still says "Needs evaluation", so Ubuntu rows read "fixed per USN-8949-1, CVE page pending". No PoC files or payloads.
 
 Proposed by @coreyhaines31 in #324.
 
