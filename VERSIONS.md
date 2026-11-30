@@ -55,7 +55,7 @@ owasp-audit and dependency-audit catch "safe" deserializers that still rebuild s
 
 **Added**
 - owasp-audit A08 item and `references/decoded-tokens.md`: greps for decode sites (Erlang `binary_to_term`, .NET formatters, pickle/YAML/Marshal and friends); rate it higher when the decode runs before auth, when a "safe" flag still lets structs through (Erlang `[:safe]` only blocks new atoms), or when there's no HMAC check first. Also covers the sinks that turn a decoded struct into impact (`inspect` in loggers and error reporters, method-override middleware, MFA/callback options) and the fixes (sign and verify first, decode into primitive allow-lists, move parsers behind auth, redact before `inspect`).
-- dependency-audit `references/deserializer-advisories-nov-2026.md`, with a one-line pointer in Step 3: rows for hexpm (CVE-2026-129514, service patched 2026-11-23), `ash` 3.38.0 (CVE-2026-124283), `flop` 0.26.7 / 0.27.3 / 0.28.1 / 0.29.2 (CVE-2026-130411) and `Idunno.AntiCsrf` (CVE-2026-131914, on KEV since 2026-11-24, no fix: replace it). Ranges checked against the GitHub advisory API and OSV; KEV against the 2026-11-27 catalog.
+- dependency-audit `references/deserializer-advisories-nov-2026.md`, with a one-line pointer in Step 3: rows for hexpm (CVE-2026-129514, service patched 2026-11-23), `ash` 3.38.0 (CVE-2026-124283), `flop` 0.26.7 / 0.27.3 / 0.28.1 / 0.29.2 (CVE-2026-130411) and `Idunno.AntiCsrf` (CVE-2026-131914, on KEV since 2026-11-24, no fix: replace it; a CodePlex DLL, not on NuGet). Ranges checked against the GitHub advisory API and OSV; KEV against the 2026-11-27 catalog; Idunno details against Mandiant MNDT-2026-0048.
 
 Proposed by @coreyhaines31 in #330.
 
