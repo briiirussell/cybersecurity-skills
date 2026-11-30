@@ -15,7 +15,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.1.2 | 2026-10-27 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.8.0 | 2026-11-18 |
+| dependency-audit | 1.9.0 | 2026-11-29 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.4.0 | 2026-11-18 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
@@ -27,8 +27,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
+| patch-sweep | 1.10.0 | 2026-11-29 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,17 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.111.0 (2026-11-29)
+
+Native libraries bundled inside prebuilt packages (sharp's libvips, wheels, base images) now get their own inventory row, with the August 2026 libheif bug as the example. A lockfile scan can't see them. dependency-audit 1.9.0, owasp-audit 1.10.0, patch-sweep 1.10.0.
+
+**Added**
+- dependency-audit `references/bundled-native-libraries.md`, with a one-line pointer in Step 1: where decoders hide (`@img/sharp-libvips-*`, `<pkg>.libs/` in wheels, base image packages), how to read their versions (`sharp.versions`, `ldd`, `dpkg -l`, an SBOM), and `undetermined` instead of clean when you can't. Distro backports mean the distro tracker beats the upstream number.
+- owasp-audit Next.js playbook: a GHSA-2xp9-vwfh-vxw4 row (critical, no CVE; AVIF in the Image Optimization API via libheif in sharp; fixed 15.5.24 and 16.3.3), plus a note to match on the GHSA id and check `images.formats` for `image/avif`. Affected ranges checked against the GitHub advisory API on 2026-11-29.
+- patch-sweep `references/libheif-aug-2026.md` and a Step 4 row: libheif CVE-2026-84383 (1.22.0 to 1.23.1, fixed 1.23.2, per Hacktron's advisory list), which copy gets patched how, and stopgaps (restrict formats, ImageMagick policy, `VIPS_BLOCK_UNTRUSTED` only on libvips ≥ 8.18.6 with an unpatched libheif, otherwise `sharp.block()` on the HEIF loader, sandboxed image workers). Not in the 2026-11-27 CISA KEV catalog.
+
+Proposed by @coreyhaines31 in #328.
 
 ### 1.99.2 (2026-11-18)
 

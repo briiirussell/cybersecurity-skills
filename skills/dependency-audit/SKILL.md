@@ -65,6 +65,8 @@ PHP:        composer.json, composer.lock
 - Monorepos: read every `packages/*/package.json` and `apps/*/package.json`, not just the root
 - `engines` field — older-than-LTS Node makes other audits moot
 
+**Bundled native libraries** (decoders inside prebuilt packages, wheels and base images, which no lockfile lists): [references/bundled-native-libraries.md](references/bundled-native-libraries.md). Unreadable version = `undetermined`, never clean.
+
 ### Step 2: Run Automated Audit Tools
 
 Run the appropriate audit command for the project:
