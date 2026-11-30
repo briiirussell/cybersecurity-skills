@@ -7,7 +7,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.3.0 | 2026-11-18 |
-| breach-patterns | 1.2.0 | 2026-11-18 |
+| breach-patterns | 1.3.0 | 2026-11-29 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
 | cicd-security | 1.3.1 | 2026-11-18 |
 | cloud-audit | 1.4.0 | 2026-11-18 |
@@ -21,8 +21,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.2.0 | 2026-10-27 |
-| incident-triage | 1.12.0 | 2026-11-18 |
-| log-watch | 1.1.0 | 2026-11-18 |
+| incident-triage | 1.13.0 | 2026-11-29 |
+| log-watch | 1.2.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.100.0 (2026-11-29)
+
+React2STEAL: detections, account-side indicators and a breach pattern for the Next.js exploit-and-steal scanner run from hijacked GitHub accounts. log-watch 1.2.0, incident-triage 1.13.0, breach-patterns 1.3.0.
+
+**Added**
+- log-watch D12, Next.js exploit attempts: any inbound `x-middleware-subrequest` header, and `/_next/image?url=` pointing at a metadata address. Vercel log drain, nginx and WAF examples in `references/detections.md`. A hit on a Vercel-hosted app, or on Next.js 16 with the default image config, is "attempt seen, not exploited"; self-hosted on an affected version is high. Edge hotfix: strip the header, enforce IMDSv2.
+- incident-triage `references/dev-tool-compromise.md`: a React2STEAL section for both sides. Victim: rotate everything the Node process could read. Account owner: search by content (`ci-wk-<n>` repos, `scan.yml`, the three `bin/` scripts, `w <w@w>` commits, the unattributed `ci-sync-<6>` branch), treat the account as compromised when a `wfx-docs` probe is also there, and rotate as well as delete, since forks and clones keep the loot.
+- breach-patterns Pattern 12: a patched framework CVE swept by automated scanners within weeks. Time-to-patch, knowing which apps are self-hosted, and what to assume lost.
+- Two log-watch trigger phrases and one trigger prompt.
+
+Indicators checked 2026-11-29 against OpenSourceMalware's post, and the "not a supply-chain attack" line and counts against Chainguard's. Vercel drain and Cloudflare Logpush field names checked against their docs the same day. No payloads or request bodies copied.
+
+Proposed by @coreyhaines31 in #313.
 
 ### 1.99.2 (2026-11-18)
 
