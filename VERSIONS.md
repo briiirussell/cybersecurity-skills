@@ -35,7 +35,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | prompt-injection | 1.2.1 | 2026-10-27 |
 | recon | 1.0.1 | 2026-10-26 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
-| scanner-pipeline | 1.1.0 | 2026-10-30 |
+| scanner-pipeline | 1.2.0 | 2026-11-29 |
 | secrets-audit | 1.9.0 | 2026-11-18 |
 | security-comms | 1.0.3 | 2026-10-26 |
 | security-start | 1.0.0 | 2026-10-27 |
@@ -48,6 +48,16 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.4.0 | 2026-11-18 |
 
 ## Recent Changes
+
+### 1.125.0 (2026-11-29)
+
+scanner-pipeline's semgrep step no longer takes its policy from the PR it is checking. scanner-pipeline 1.2.0.
+
+**Changed**
+- `security-scan.yml`: on `pull_request`, custom rules come from the base commit's `.semgrep/` (extracted with `git archive` into `$RUNNER_TEMP`), not the PR head, so a PR can't delete or narrow the rule that would catch it. PR scans run with `--disable-nosem`, and any `nosem` comment the diff adds is printed as a warning. A template comment notes that `p/default` is fetched at run time and drifts.
+- SKILL.md section 6 explains this next to the Betterleaks base-branch config rule; section 7 step 4 points at it.
+
+From @coreyhaines31's comment on #331.
 
 ### 1.99.2 (2026-11-18)
 
