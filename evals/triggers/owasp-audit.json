@@ -11,7 +11,8 @@
     "do a security review of this repo. package.json has \"dev\": \"vite --host 0.0.0.0\" and the devcontainer publishes 5173. Is that an OWASP finding or just build tooling?",
     "do a security review of this export code. We quote every value, but the PDF options come straight from the request:\n```js\nwkhtmltopdf(html, req.body.options).pipe(res);\n```\nIs that an injection finding?",
     "do a security review of this file upload code. We give the browser a presigned PUT URL for our MinIO server:\n```js\nreturn getSignedUrl(s3, new PutObjectCommand({ Bucket, Key }));\n```\nIs it an OWASP access control finding if someone can read other users' files with it?",
-    "do a security review of this Next.js app. The admin role check is only in proxy.ts and there's no CVE for our version:\n```ts\nif (req.nextUrl.pathname.startsWith('/admin') && !isAdmin(req)) return NextResponse.redirect(new URL('/login', req.url));\n```\nIs that an access control finding?"
+    "do a security review of this Next.js app. The admin role check is only in proxy.ts and there's no CVE for our version:\n```ts\nif (req.nextUrl.pathname.startsWith('/admin') && !isAdmin(req)) return NextResponse.redirect(new URL('/login', req.url));\n```\nIs that an access control finding?",
+    "do a security review of this Flask webhook code. The root logger uses LogfireLoggingHandler:\n```python\npayload = request.get_json()\nlogger.info('webhook received', payload)\n```\nIs logging a user's dict like that an injection finding?"
   ],
   "near_miss": [
     {
