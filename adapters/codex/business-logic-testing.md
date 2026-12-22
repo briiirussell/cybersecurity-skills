@@ -16,6 +16,7 @@ Concurrency and logic testing mutates real state. Before sending anything:
 2. **Prefer a staging or test-mode environment.** Use payment test mode (e.g. Stripe test keys), seeded test tenants, and disposable accounts you own. Never exercise a production money flow, inventory ledger, or third-party billing API unless the written scope explicitly names it.
 3. A **request-count cap** agreed in advance. Concurrency proofs need tens of parallel requests, not thousands — name the ceiling and stay under it.
 4. Accounts you control for every role and tenant you will test (owner, non-owner, admin, two tenants).
+5. A test-object log (`web-pentest` "Test-object log"), seeded with those accounts. Log every object the test creates, and change or delete only objects on it.
 
 If any of these is missing, stop and ask. See **Boundaries** below.
 
@@ -42,9 +43,27 @@ Enumerate the grid and look for the cells the app forgot:
 
 Fill each cell with the expected outcome (allow / deny), then test the deny cells and the state-sensitive allow cells. The interesting failures: a non-owner reaching an owner action (overlaps IDOR/BOLA — see `web-pentest` Phase 4), an actor performing an action valid only in a different state, or the same actor performing a once-only action twice.
 
+## Before Step 3 — Rebuild the state machine from the code
+
+When you have the source, write down the machine the code actually implements before attacking the one the docs or UI describe. In a real app it is spread across status columns, booleans, timestamps and deletes, written by handlers, webhooks, crons and workers, and the bugs sit in combinations nobody named. This step is reading only (`Read, Grep, Glob`); running tests or a model checker is the human's step.
+
+1. **Inventory the state.** Every field that says where a record is in its life: status enums, booleans, nullable timestamps where null means "not yet", start and end dates, hard deletes, and third-party copies of the same state (the payment provider's subscription status). Time is state: when an expiry passes, who acts on it — a cron, a read-time check, or nothing? Deletion is state: what can still reach a deleted record — queued jobs, webhooks, in-flight work?
+2. **Table every writer.** One row per code path that writes a state field:
+
+   | Writer (`file:line`) | Trigger | From-state guard, as the code checks it | Writes | Atomic? |
+   |---|---|---|---|---|
+   | `billing/webhook.ts:88` | webhook | none | `status='active'` | no: read, then `UPDATE` without `WHERE status` |
+
+   Trigger is user, webhook, cron, worker, admin or migration. Answer "atomic?" from the storage code: a compare-and-set `UPDATE ... WHERE`, a row lock, a unique constraint, the isolation level. A writer into a state with a missing or weaker guard than its siblings is a lead (`owasp-audit` A06 sister-route audit).
+3. **Run every state against a fixed event list:** double submit, cancel mid-flow, a late reply after a timeout, a webhook delivered twice or out of order, a crash between two writes, two workers or two overlapping cron runs, sign-out or a role change mid-flow, delete mid-flow. An event with no defined handling in a state is a hole.
+4. **Stop when the table settles it.** Writing the table often answers the question. Take only the open holes to Step 3 and Step 6 to prove durable state change.
+5. **Optional, for flows with many writers:** model the non-atomic steps in TLA+ and have the human run the TLC model checker. A counterexample is a hypothesis until a failing test reproduces it in the real code, and a clean run only counts if a deliberately broken control model fails. Skip it for a single race a targeted test can answer.
+
+A hole from the table alone is `needs_validation`. It becomes `confirmed` with a full `file:line` trace plus either a failing test or the Step 6 proof.
+
 ## Step 3 — State-machine abuse
 
-Draw the intended state graph (cart -> checkout -> paid -> shipped; draft -> submitted -> approved). Then attack the edges:
+Draw the intended state graph (cart -> checkout -> paid -> shipped; draft -> submitted -> approved), plus the holes from the writer table if you built one. Then attack the edges:
 
 - **Skip a step.** Call the step-4 endpoint directly without completing step 2. Can you reach `paid` without a charge, or `approved` without a reviewer?
 - **Reorder steps.** Apply a discount after the total is locked; change the shipping address after payment authorization but before capture.
@@ -125,6 +144,9 @@ Report with the shared findings vocabulary; see [references/findings-format.md](
 ### Invariant register
 | Invariant | Family | Enforced where | Violation proof |
 
+### State writer table (if built)
+| Writer (`file:line`) | Trigger | From-state guard | Writes | Atomic? |
+
 ### Findings
 #### [verdict] [Title]
 **Invariant violated:** [conservation / uniqueness / monotonicity / exclusivity]
@@ -137,6 +159,9 @@ Report with the shared findings vocabulary; see [references/findings-format.md](
 
 ### Hardening notes (not findings)
 [Visual-only glitches, defense-in-depth gaps with no traced durable impact]
+
+### Left on target
+[Every test-object log entry (identifier, kind, creating request, time), and anything created that couldn't be logged]
 ```
 
 ## Boundaries

@@ -115,12 +115,26 @@ Do this:
   each hop, and why nothing on the way stops it.
 - `confidence` is honest. **A static-only trace caps at `medium`.** `high` needs a reproduced PoC, a failing test, or
   equivalent runtime evidence, recorded as `"reproduced": true` (the validator rejects `high` without it). Missing deployment evidence lowers confidence; it does not lower the severity floor of
-  what the code demonstrably does.
+  what the code demonstrably does. See [What counts as reproduced](#what-counts-as-reproduced).
 - Severity follows [severity-calibration.md](severity-calibration.md): likelihood × impact, and `overall ≤ impact`. If you can't state the
   concrete damage, the severity is lower than it feels.
 - Record `conditions[]` that limit exploitation (`authentication_level`, `authorization_role`, `user_interaction`,
   `system_configuration`, `network_routing`, `environmental_dependency`, `data_state`, `timing_dependency`,
   `third_party_dependency`).
+
+#### What counts as reproduced
+
+A PoC or test is easy to fake without meaning to. The agent edits the code until its exploit lands, or writes a test
+that only proves a dangerous function is dangerous. Before setting `reproduced: true`:
+
+- **Unmodified checkout.** The PoC or test runs against the code as it was. `git diff` shows changes only in new test or
+  PoC files, never in the code under test.
+- **It crosses the boundary.** The test goes in as the lower-trust principal, through the entrypoint, past (or around)
+  the control named in the trace. A test that calls the sink directly, or asserts that `exec()` executes, is not
+  reproduction.
+- **It runs somewhere safe.** Running a PoC runs target code. Do it only in a sandbox with no outbound network, no real
+  secrets in the environment, resource limits, and writes confined to a scratch path. Without one, don't run it: record
+  `needs_validation` with the PoC as the `validation_plan`.
 
 ### needs_validation
 
@@ -289,3 +303,6 @@ Paraphrased and adapted, not copied:
   (hard exclusion rules first, then a model-based filter per finding). This repo excludes by location only, not by bug class
 - This repo's decision on live probing (issue #78): kept, when authorized, and recorded as needs_validation unless run.
   This deliberately departs from Cloudflare's no-live-probing rule.
+- Cloudflare, [Build your own vulnerability harness](https://blog.cloudflare.com/build-your-own-vulnerability-harness)
+  (2026-06-18) and [security-audit-skill README at c1c8a8c](https://github.com/cloudflare/security-audit-skill/blob/c1c8a8c1471069fb0e188eeaff69b8e8db6564a8/README.md):
+  PoCs against the untouched code, tautological tests, sandboxed test runs or `needs_validation`
