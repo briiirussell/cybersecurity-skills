@@ -13,7 +13,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | cloud-audit | 1.4.1 | 2026-11-29 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
-| crypto-audit | 1.2.0 | 2026-11-29 |
+| crypto-audit | 1.3.0 | 2026-12-21 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
 | dependency-audit | 1.12.0 | 2026-11-29 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
@@ -28,7 +28,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
 | owasp-audit | 1.18.0 | 2026-12-21 |
-| patch-sweep | 1.16.0 | 2026-12-21 |
+| patch-sweep | 1.17.0 | 2026-12-21 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.127.0 (2026-12-21)
+
+Two Node.js announcements in one row: the 2026-12-09 security releases, and a critical `JSON.parse()` bug that makes 26.15.1 the floor for 26.x. patch-sweep 1.17.0, crypto-audit 1.3.0.
+
+**Added**
+- patch-sweep Step 4: a Node.js row with floors 22.24.0, 24.24.0 and 26.15.1. Node 26 below 26.15.1 is an emergency where it parses attacker-supplied JSON (CVE-2026-143945, critical, CVSS 9.8; 22.x and 24.x not affected). The 17 CVEs of 2026-12-09 are normal cadence unless an exposure pattern is present. Vercel defaults new projects to 26.x, so confirm its rollout for build and function runtime.
+- patch-sweep `references/node-dec-2026.md`: floors, how to find the Node that actually runs, what raises or lowers the priority of the JSON bug, and an exposure table with greps for the app-level TLS, crypto, HTTP/2 and permission-model patterns.
+- patch-sweep Step 4: re-check the runtime's security blog before closing a sweep. A regular release can be reclassified as a security release days later.
+- crypto-audit: two Node rules. Untrusted PEM is checked for encryption headers or parsed off the request path until the runtime is patched (CVE-2026-143948), and `socket.authorized` is not an identity check by itself (CVE-2026-143942).
+- Trigger prompts for both skills.
+
+Advisory details are from issue #382, which checked them on 2026-12-09 and 2026-12-17: 26.15.1 shipped on 2026-12-12 as a regular release and was announced as the CVE-2026-143945 fix on 2026-12-17. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #382.
 
 ### 1.126.0 (2026-12-21)
 

@@ -13,7 +13,9 @@
     "patch sweep: server-filesystem switched from date versions to semver, so latest is not the fixed release. Which apps still resolve the old pin?",
     "nginx2root just dropped. Which of our hosts, Docker images and ingress controllers still run a vulnerable nginx with HTTP/2 on? Patch them all",
     "Ghostscript Upload2Shell is out. Which of our servers, Docker images and Heroku apps still have an old gs that uploads can reach through ImageMagick or Pillow?",
-    "Vite dev server CVE is being exploited. Which of our repos and developer machines run a vulnerable Vite with --host? Patch them all and tell me what to rotate"
+    "Vite dev server CVE is being exploited. Which of our repos and developer machines run a vulnerable Vite with --host? Patch them all and tell me what to rotate",
+    "Node 26.15.1 turned out to be a critical JSON.parse fix. Which of our apps, containers and Vercel projects still run Node 26.15.0 or older? Patch them all",
+    "Node.js December security release is out: sweep all our repos for anything below 22.24.0 / 24.24.0 and flag the ones doing mTLS with rejectUnauthorized: false"
   ],
   "near_miss": [
     {
