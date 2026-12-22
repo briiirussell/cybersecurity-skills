@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.16.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.17.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -15,7 +15,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.3.0 | 2026-12-21 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.12.0 | 2026-11-29 |
+| dependency-audit | 1.13.0 | 2026-12-22 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
@@ -48,6 +48,22 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.136.0 (2026-12-22)
+
+A harmless skill can still tell your agent to install something nobody owns. Bloom Security found 10,185 skills with at least one dead reference, and 2,692 of the missing names could be registered by anyone with a free account. Both skills now check install targets for this. agent-supply-chain-audit 1.17.0, dependency-audit 1.13.0.
+
+**Added**
+- agent-supply-chain-audit SK4, with `references/rotsquatting.md`: finds install and fetch targets in skills, instruction files and MCP configs that vanished, were renamed, are internal or repo-local but written as public installs, or were invented (`@anthropic/` instead of `@anthropic-ai/`). Covers package installs and runners, GitHub and Homebrew, containers, CDNs and domains, with `rg` and portable greps, metadata-only lookups that need the owner's OK, and a verdict table. Whether a name is available stays `needs_validation` until a lookup and separate evidence show it can be claimed; a 404 alone is not enough. The exception is a wrong publisher or scope established from the vendor's own docs (`@anthropic/` for `@anthropic-ai/`): that is confirmed High without a lookup.
+- dependency-audit `references/source-redirection.md` §4, linked from Step 1:
+  - Bare-name installs in skills and docs for packages that live in the repo or on a private registry, with the correct form for pip, uv, npm and workspaces. Checks the effective registry config before classifying, and requires that private names can't fall back to a public index.
+  - The 404 retry loop: agents often answer a failed install by trying similar names. Pin what skills install, and treat an unexpected 404 as stop and verify. Includes wording to paste into agent instructions.
+- Two trigger prompts for each skill.
+
+**Changed**
+- agent-supply-chain-audit severity anchors list SK4 under Critical and High.
+
+Figures are Bloom Security's, as supplied with issue #394 (reporting [Skill Rotsquatting](https://bloom.security/blog/skill-rotsquatting), 2026-12-15). The verdict rules are this repo's.
 
 ### 1.135.0 (2026-12-22)
 

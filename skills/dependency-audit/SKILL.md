@@ -57,6 +57,7 @@ PHP:        composer.json, composer.lock
 - Installed skills and agent rules: `SKILL.md` folders, `.claude/agents/`, `.claude/commands/`, `.cursor/rules/*.mdc`, `AGENTS.md`
 - Plugin marketplaces and enabled plugins: `extraKnownMarketplaces`, `enabledPlugins`, `enableAllProjectMcpServers` in `.claude/settings*.json`
 - Inventory and pinning only here. Defer review of what the extension tells the agent to do to `agent-supply-chain-audit`. Greps: [references/source-redirection.md](references/source-redirection.md) §2.
+- Install lines in skills and repo docs: flag a bare-name install of a package that lives in this repo (use a path or workspace install) or in a private registry (name the registry explicitly). Agents often answer a 404 by trying similar names, so skill instructions need pinned versions or digests and a rule that an unexpected 404 means stop and verify, never auto-retry. Checks and wording: [references/source-redirection.md](references/source-redirection.md) §4.
 
 **Edge cases in package manifests:**
 - `optionalDependencies` — installed but not audited by default

@@ -10,7 +10,9 @@
     "npm audit shows better-auth and @better-auth/expo under 1.7.16. Is that Expo CVE actually reachable in this lockfile, and which version do we upgrade to?",
     "is @claudecode/cli the real Claude Code? check package.json for a lookalike Claude Code package",
     "we had agent-framework>=1.26 in requirements.txt. Did our CI pick up the bad 1.26.1 or 1.26.2 release, and how do I check the venv for a dropped .pth file?",
-    "a dependency bump added a new .pth file to site-packages and the release is wheel-only with no git tag. Is that a supply chain red flag?"
+    "a dependency bump added a new .pth file to site-packages and the release is wheel-only with no git tag. Is that a supply chain red flag?",
+    "our README and docs say pip install acme-utils, but that package is local to this repo and the rest are on a private registry. Is that a dependency confusion risk?",
+    "npm install hit a 404 and the coding agent kept retrying similar package names until one installed. Is this package safe, and how do we stop that supply chain risk?"
   ],
   "near_miss": [
     {
