@@ -77,6 +77,16 @@ When the org runs Active Directory or a hybrid Entra tenant, list the Tier 0 ass
 - ABAC where the access decision depends on resource attributes (record owner, tenant, status) — ReBAC tools (Cerbos, OpenFGA, Oso, SpiceDB) when role explosion threatens
 - Permission checks logged for the audit trail
 
+### OAuth client registration and machine grants
+
+When the app runs its own OAuth 2.0 / 2.1 authorization server (remote MCP servers often do), read the registration, client-store and token handlers together:
+
+- **Public clients get no secret.** `/oauth/register` (Dynamic Client Registration, RFC 7591) never generates, stores or returns a `client_secret` when `token_endpoint_auth_method` is `none`, and never hashes an empty string into a stored secret.
+- **`client_credentials` checks the stored client twice.** The grant is in its registered `grant_types`, **and** it is confidential: method not `none`, and authenticated with the method it registered. Secret-based methods (`client_secret_basic`, `client_secret_post`, `client_secret_jwt`) need a non-empty provisioned secret. `private_key_jwt`, `tls_client_auth` and `self_signed_tls_client_auth` need a valid assertion or certificate, not a secret.
+- **Open registration can't hand out machine access.** Self-registering a `client_credentials` client needs admin approval or a registration key.
+
+Example: `mcp-memory-service` >= 10.20.0, < 11.8.2 (CVE-2026-157275 / GHSA-5p27-64mv-pr73, critical). Checks, evidence and verdict rules: [references/oauth-client-registration.md](references/oauth-client-registration.md).
+
 ### Common audit findings
 
 - **Role explosion** — every new requirement spawned a new role; nobody knows what they all do; nobody dares delete one
@@ -173,7 +183,7 @@ iam-audit/mfa-not-enforced/okta/acme.okta.com/policy/default-sign-on
 iam-audit/tenant-role-isolation/src/auth/can.ts/can
 ```
 
-Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`. Add a new one when none fits.
+Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`, `open-client-registration`, `client-grant-not-enforced`. Add a new one when none fits.
 
 **6. Domain fields go under `ext`:**
 
@@ -255,6 +265,7 @@ Write `findings.json` first (Audit mode). The report is rendered from it and nev
 - GCP IAM Best Practices
 - Microsoft Entra ID — privileged access strategy
 - Active Directory tiering and AD CS hardening: see [references/ad-tier0-paths.md](references/ad-tier0-paths.md) for its sources
+- OAuth client registration (RFC 7591, RFC 6749): see [references/oauth-client-registration.md](references/oauth-client-registration.md) for its sources
 - NIST SP 800-63 (Digital Identity Guidelines)
 - NIST SP 800-207 (Zero Trust Architecture)
 - OWASP Authentication Cheat Sheet
@@ -271,6 +282,7 @@ This skill links to supporting files under `references/`. They are not inlined i
 - [references/ad-tier0-paths.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/ad-tier0-paths.md)
 - [references/findings-format.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/findings-format.md)
 - [references/findings.schema.json](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/findings.schema.json)
+- [references/oauth-client-registration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/oauth-client-registration.md)
 - [references/severity-calibration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/severity-calibration.md)
 - [references/to-sarif.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/to-sarif.mjs)
 - [references/validate-findings.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/validate-findings.mjs)

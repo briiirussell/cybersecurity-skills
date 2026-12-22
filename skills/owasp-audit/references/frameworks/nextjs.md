@@ -140,7 +140,7 @@ the same file weren't, and for both routers serving the same resource with diffe
 **Find candidates:**
 
 ```bash
-rg -n "^export (async )?function (DELETE|GET|POST|PUT|PATCH)|^export const (DELETE|GET|POST|PUT|PATCH)" -g '**/route.{ts,js}'
+rg -n '^export (async )?(function|const) (GET|POST|PUT|PATCH|DELETE)\b' -g '**/route.{ts,js}'
 ```
 
 **Verify:** same bar as the main A01 checklist. Rejected only by a guard that runs for that method on every path.
