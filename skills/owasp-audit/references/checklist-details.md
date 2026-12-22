@@ -114,6 +114,58 @@ logger.info('webhook received', body=payload)  # Loguru, structlog: one fixed ke
 safe = {k: v for k, v in payload.items() if not k.startswith('logfire.')}
 ```
 
+## A05: Runtime remote vendor content
+
+Spans A05 (the sink) and A08 (the trust in the feed). A product fetches vendor content at runtime (announcements, "what's
+new" banners, promo notices, changelog popups, remote config) and renders it inside an authenticated or admin UI. That
+content never passes through code review, a lockfile, package signing or file-integrity monitoring. Rendering it does not
+by itself run script. Script runs when the content reaches an unsafe sink (unescaped HTML) or passes through a sanitizer
+whose allowlist is too permissive. Where that happens, whoever controls the feed can run script in every customer's admin
+session without changing a file. The class applies to WordPress plugins, SaaS admin panels, Electron apps, browser
+extensions and self-hosted dashboards alike.
+
+Two cases reported by Wordfence, no CVE assigned as of 2026-12-14:
+
+| Case | How the feed became script | Fix |
+|---|---|---|
+| [ExtendThemes](https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) (2026-12-06): Kubio AI Page Builder and 7 sibling plugins, ~225k active installs | No escaping: `echo wpautop( $params['message'] );`. Four legacy plugins also fetched the feed over plain HTTP | Kubio 2.9.5.1 escapes the message |
+| [Popup Maker](https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/) (2026-12-13): Core 1.17.1 to 1.24.0, 600k+ active installs | Sanitized with `wp_kses()`, but the custom allowlist permitted `<script>` | Core 1.25.0 removes the remote notice request |
+
+Find candidates. For WordPress, run these over the installed plugins and themes too, not only your own code:
+
+```bash
+# 1. remote fetches; follow each result to where it is rendered
+rg -n -g '*.{php,js,jsx,ts,tsx,vue,svelte}' -g '!node_modules' \
+  -e 'wp_(safe_)?remote_(get|post|request)\s*\(' -e 'file_get_contents\s*\(' \
+  -e '\bfetch\s*\(' -e 'axios\.get\s*\(' .
+# 2. HTML sinks
+rg -n -g '*.{php,js,jsx,ts,tsx,vue,svelte,html}' -g '!node_modules' \
+  -e 'dangerouslySetInnerHTML|innerHTML|v-html|\{@html' -e 'echo\s+wpautop\s*\(' -e 'echo\s+\$[a-z_]+\[["\x27]message' .
+# 3. custom sanitizer allowlists, then entries that permit script, iframe or event handlers (keys quoted or not)
+rg -n -g '*.{php,js,jsx,ts,tsx,vue,svelte}' -g '!node_modules' \
+  -e 'wp_kses(_allowed_html)?\b' -e '\b(ADD_TAGS|ADD_ATTR|allowedTags|allowedAttributes)\b' .
+rg -n -g '*.{php,js,jsx,ts,tsx,vue,svelte}' -g '!node_modules' \
+  -e '["\x27](script|iframe|on[a-z]+)["\x27]\s*(=>|,|\]|:)' -e '\b(script|iframe)\s*:' .
+# 4. plain-HTTP feed endpoints
+rg -n -g '!node_modules' -e 'http://[^"\x27\s]+/(wp-json|api|feed|notifications?)([/?#\s"\x27\x60]|$)' .
+```
+
+The greps find lines to read. A finding needs a trace from the fetch, through any cache (transient, option, `localStorage`),
+to the sink. A sanitizer call on that path doesn't clear it until you have read the allowlist it was given.
+
+1. **Treat any remote feed as untrusted input,** even when the vendor is your own company or parent company. Escape it as
+   plain text, or sanitize with a strict allowlist: no `<script>`, no `<iframe>`, no event handlers, no `javascript:` URLs.
+2. **Fetch over HTTPS only.** Reject plain HTTP: anyone on the network path can replace the content. HTTPS doesn't help
+   when the feed itself is poisoned, so rule 1 still applies.
+3. **In privileged UIs (admin, billing, settings), prefer a static structured shape** (title, URL, date) over HTML. Flag
+   fetched content that references hosts other than the vendor's own domain, especially look-alikes such as
+   `wpopupmakerr[.]com` for `wppopupmaker.com`.
+4. **Rate by what the rendering session can do.** Stored XSS running in an admin session is a takeover path, not Medium.
+   See the anchors in [severity-calibration.md](severity-calibration.md#severity-anchors).
+
+Judge the code path, not today's feed: clean content now doesn't make an unescaped sink safe. If the feed is already serving
+script, stop and switch to `incident-triage`.
+
 ## A06: Configured-but-not-loaded check
 
 Before declaring a security middleware (rate-limit, auth, CSRF, throttle) "already configured," verify the package is

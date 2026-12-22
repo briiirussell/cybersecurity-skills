@@ -7,7 +7,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | agent-supply-chain-audit | 1.25.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
-| breach-patterns | 1.5.0 | 2026-11-29 |
+| breach-patterns | 1.6.0 | 2026-12-22 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
 | cicd-security | 1.10.0 | 2026-12-22 |
 | cloud-audit | 1.6.0 | 2026-12-22 |
@@ -21,13 +21,13 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.21.0 | 2026-12-22 |
+| incident-triage | 1.22.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.24.0 | 2026-12-22 |
+| owasp-audit | 1.25.0 | 2026-12-22 |
 | patch-sweep | 1.25.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.5.0 | 2026-12-22 |
@@ -48,6 +48,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.150.0 (2026-12-22)
+
+Wordfence described two poisoned WordPress vendor feeds: ExtendThemes (2026-12-06, Kubio AI Page Builder and 7 sibling plugins, ~225k active installs) and Popup Maker (2026-12-13, Core 1.17.1 to 1.24.0, 600k+ active installs). The plugins rendered fetched notices inside wp-admin, so a poisoned feed ran script in admin sessions. ExtendThemes didn't escape the message. Popup Maker sanitized it, but with a `wp_kses()` allowlist that permitted `<script>`, and its plugin files still matched the upstream checksums. No CVE as of 2026-12-14. owasp-audit 1.25.0, breach-patterns 1.6.0, incident-triage 1.22.0.
+
+**Added**
+- owasp-audit A05: runtime vendor content rendered in privileged UIs. `references/checklist-details.md` has the framework-neutral class, read-only greps for fetches, HTML sinks, sanitizer allowlists and plain-HTTP feeds, and four audit rules, including a look-alike domain check.
+- breach-patterns Pattern 14: a vendor notification feed poisoned to run script in customers' admin sessions, with hardening checks, detection notes and a coverage-table row.
+- incident-triage `references/vendor-breach-notice.md`: "Poisoned vendor content and admin-notice feeds". Investigate without opening the admin UI, purge every cached copy, and check for rogue admins and fake plugins, with indicators for both cases. WP-CLI's `--skip-plugins` still loads must-use plugins, so the section inspects `mu-plugins` before running it, then compares the admin list with the database.
+- One trigger prompt each for owasp-audit and breach-patterns.
+
+**Changed**
+- incident-triage "Vendor breach": points to the new section.
+
+Sources: Wordfence, [ExtendThemes](https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) (2026-12-06) and [Popup Maker](https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/) (2026-12-13). The generalization beyond WordPress, the severity guidance and the hardening checks are this repo's.
 
 ### 1.149.0 (2026-12-22)
 
