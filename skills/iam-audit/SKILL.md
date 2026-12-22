@@ -87,6 +87,16 @@ When the app runs its own OAuth 2.0 / 2.1 authorization server (remote MCP serve
 
 Example: `mcp-memory-service` >= 10.20.0, < 11.8.2 (CVE-2026-157275 / GHSA-5p27-64mv-pr73, critical). Checks, evidence and verdict rules: [references/oauth-client-registration.md](references/oauth-client-registration.md).
 
+### Multi-mode authentication and SSO-only apps
+
+When an app supports both a local login and SSO, OIDC, JWT or proxy auth, check what happens once the local credential is gone:
+
+- **SSO-only still means auth is on.** The app's `authDisabled` or `signInRequired` decision covers every mode, not just the static or Basic credentials, and the SSO exchange always verifies signature and issuer.
+- **An unset local credential never matches.** The local login refuses everyone when nothing is configured, rather than accepting an empty username and password.
+- **No auth is an explicit choice.** Running unauthenticated needs its own setting, and startup fails when an enabled mode is incomplete.
+
+Example: `redis-commander` >= 0.7.0, < 1.0.2 (CVE-2026-157031 / GHSA-ffqj-cp2f-gx9w / GHSA-59pm-w6r9-r9qm). Checks, evidence, verdict rules and the migration test: [references/multi-mode-auth.md](references/multi-mode-auth.md).
+
 ### Common audit findings
 
 - **Role explosion** — every new requirement spawned a new role; nobody knows what they all do; nobody dares delete one
@@ -144,7 +154,7 @@ For a new project, design these in this order:
 3. **Set up the target in parallel.** New IdP / IAM Identity Center / etc. lives alongside the current setup. No cutover yet.
 4. **Pilot with a small group.** 5-10 people use the new path, find friction, fix it.
 5. **Migrate in waves.** By team or by app, not big bang. Each wave has a rollback procedure.
-6. **Deprecate the old path with a deadline.** Set a "by X date, the old IAM users are disabled" — and enforce it. Migrations without deadlines never finish.
+6. **Deprecate the old path with a deadline.** Set a "by X date, the old IAM users are disabled" — and enforce it. Migrations without deadlines never finish. After removing an app's local login, confirm that a request with no session is still refused ([references/multi-mode-auth.md](references/multi-mode-auth.md#during-an-sso-migration)).
 7. **Audit-trail the cutover.** Document who moved, when, what they had, what they got, who approved.
 
 ## Verify, then record
@@ -183,7 +193,7 @@ iam-audit/mfa-not-enforced/okta/acme.okta.com/policy/default-sign-on
 iam-audit/tenant-role-isolation/src/auth/can.ts/can
 ```
 
-Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`, `open-client-registration`, `client-grant-not-enforced`. Add a new one when none fits.
+Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`, `open-client-registration`, `client-grant-not-enforced`, `auth-mode-fail-open`, `empty-local-credential`. Add a new one when none fits.
 
 **6. Domain fields go under `ext`:**
 
@@ -266,6 +276,7 @@ Write `findings.json` first (Audit mode). The report is rendered from it and nev
 - Microsoft Entra ID — privileged access strategy
 - Active Directory tiering and AD CS hardening: see [references/ad-tier0-paths.md](references/ad-tier0-paths.md) for its sources
 - OAuth client registration (RFC 7591, RFC 6749): see [references/oauth-client-registration.md](references/oauth-client-registration.md) for its sources
+- Multi-mode authentication and SSO-only apps: see [references/multi-mode-auth.md](references/multi-mode-auth.md) for its sources
 - NIST SP 800-63 (Digital Identity Guidelines)
 - NIST SP 800-207 (Zero Trust Architecture)
 - OWASP Authentication Cheat Sheet

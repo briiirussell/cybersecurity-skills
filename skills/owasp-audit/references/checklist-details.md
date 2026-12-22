@@ -189,6 +189,83 @@ Test that a `none` client gets no secret at registration, and that the grant is 
 `authorization_code`-only client and for an empty secret. The identity-side review is `iam-audit`'s
 `references/oauth-client-registration.md`.
 
+## A07: Multi-mode auth that fails open
+
+Applies when an app supports more than one way to sign in (static or Basic credentials, SSO, OIDC, JWT, a trusted proxy) and
+has one flag that turns auth off. The flag is often older than the newer modes and only knows about the first one. Find the
+flag, everything that reads it, and the local login:
+
+```bash
+# the global switch: read what it is computed from, then follow every use
+rg -n -i -g '!node_modules' -e 'auth_?disabled' -e '(auth|sign_?in|login)_?required' -e 'allow_?(anonymous|unauthenticated)' .
+# the modes it should know about, and the token-exchange routes
+rg -n -i -g '!node_modules' -e '(sso|oidc|saml|jwt|proxy_?auth)[._]?enabled' -e 'auth/(sso|callback)' .
+# local login: what happens when nothing is configured?
+rg -n -i -g '!node_modules' -e '(check|verify|validate)_?credentials' -e '(compare|verify|check)_?passwords?' .
+# resolved version of the known-affected package
+npm ls redis-commander --all
+```
+
+The greps find code to read. Answer these from the code:
+
+1. Does the flag account for **every** mode the app supports? `!username || !password` alone turns auth off in an SSO-only
+   deployment.
+2. Does the SSO or JWT exchange always verify signature, issuer and claims, whatever the flag says? An early return on
+   `authDisabled` hands a session to anyone who calls it.
+3. Does the local login refuse when local credentials aren't configured? Comparing an empty submission with an empty setting
+   (`"" === ""`) succeeds, and so does a constant-time compare of two empty strings.
+4. Is running without auth something the operator asks for by name, or just what happens when settings are missing?
+
+Check 3 even when 1 is correct. Once the flag is fixed, the local login becomes the way in.
+
+CVE-2026-157031 ([GHSA-ffqj-cp2f-gx9w](https://github.com/joeferner/redis-commander/security/advisories/GHSA-ffqj-cp2f-gx9w),
+GHSA-59pm-w6r9-r9qm; CVSS 3.1 8.1, CVSS 4.0 9.3) fails all four in `redis-commander` >= 0.7.0, < 1.0.2. With
+`SSO_ENABLED=true` and no nonempty `HTTP_USER` plus nonempty `HTTP_PASSWORD` or `HTTP_PASSWORD_HASH`, `httpAuthDisabled` is true.
+Callers with no login can then read, change and delete Redis keys (`READ_ONLY` limits this to reads), and `POST /api/v3/auth/sso`
+issues session tokens for a JWT it never verified. Correcting only the flag leaves `checkCredentials()` accepting an empty
+username and password.
+
+- **`confirmed`:** a trace from the flag's computation to a protected handler, or from the token exchange or the local login to a
+  wrongly issued session, in a setup the app supports. One broken invariant is enough. Cite the deployed config. For a
+  product that others deploy, cite the docs or config schema that allow SSO-only and record it as a condition.
+- **`needs_validation`:** the code fails open, but which modes are on in production isn't in the repo. The plan is for the owner to
+  report each enablement flag (`SSO_ENABLED`, `sso.enabled`) as `true`, `false` or unset, and each credential (username, password,
+  password hash, signing key or secret) as nonempty, empty or unset, without the value. Also use this when any invariant below
+  lacks evidence.
+- **`rejected`:** only with separate evidence, cited by line, for **all three** independent invariants:
+  - (a) **Global gate:** it stays enabled whenever any auth mode (SSO, OIDC, JWT, proxy) is on.
+  - (b) **Token exchange:** every SSO/JWT exchange endpoint always verifies signature, issuer and claims (audience, expiry),
+    whatever the flag says.
+  - (c) **Local login:** the credential check explicitly rejects login when the configured local credentials are empty or unset. A
+    password-hash verifier that returns false for an empty stored hash counts.
+
+  A correct flag or startup validation alone never rejects the finding: neither shows what the exchange or the local check does. If
+  the exchange or the local login doesn't exist or isn't mounted, cite the line that shows it.
+- **Hardening note:** no login by default when no mode is configured, if the docs say so and nothing shows it exposed.
+
+An affected package version whose settings rule the bug out is still an A03 upgrade.
+
+**Fix:** upgrade `redis-commander` to 1.0.2 or later. In your own code, work out the modes once, stop at startup when one is
+incomplete, and make unauthenticated mode an explicit choice:
+
+```js
+const basicOn = Boolean(cfg.basicUser || cfg.basicPasswordHash);
+const basicReady = Boolean(cfg.basicUser && cfg.basicPasswordHash);
+const ssoReady = Boolean(cfg.ssoEnabled && cfg.ssoIssuer && cfg.ssoVerifyKey);
+if (basicOn && !basicReady) throw new Error('Basic auth is only partly configured');
+if (cfg.ssoEnabled && !ssoReady) throw new Error('SSO is on but only partly configured');
+// a parsed boolean, not a raw env string: "false" is truthy
+if (!basicReady && !ssoReady && cfg.allowUnauthenticated !== true) throw new Error('No auth mode configured');
+const authDisabled = !basicReady && !ssoReady;
+
+// first line of the local credential check
+if (!basicReady || !submitted.username || !submitted.password) return false;
+```
+
+Add a test per mode, SSO-only included: a request with no session gets 401, the exchange refuses a JWT with a bad signature or
+the wrong issuer, and the local login refuses empty and missing fields. The identity-side review is `iam-audit`'s
+`references/multi-mode-auth.md`.
+
 ## A02: Security header baseline (for fixes and hardening notes)
 
 Missing headers are **hardening notes** unless you trace an impact (see SKILL.md A02). When recommending values,
