@@ -16,6 +16,15 @@ Before running any commands, confirm:
 
 If authorization is unclear, ask before proceeding. Never assume authorization.
 
+### Scope gate
+
+Recon finds hosts nobody authorized. Keep the scope check mechanical:
+
+1. **Write the scope down first.** Normalize each rule to a host or host pattern (no scheme, port or path; `https://app.example.com:443/api` becomes `app.example.com`) and print the list before Phase 1. Re-print it in the report. If a rule can't be normalized or reads two ways (`*.example.com` with or without the apex, an IP range with no CIDR, "the main site"), stop and ask. Never guess, and never treat a rule you can't parse as "allowed".
+2. **Discovered is not authorized.** Hosts from certificate transparency, DNS, search results, JS files or archives go on a leads list. Only leads that match the written scope get Phase 2 traffic. Report the rest as out of scope, unscanned.
+3. **Check every hop.** For a redirect, CNAME or API base URL, check the next host against scope before following it, one hop at a time, and stop at the first host outside scope.
+4. **Shared and third-party hosts are out by default.** CDN edges, shared hosting, and SaaS hosts (a `status.`, `help.` or `mail.` CNAME to a vendor) are out of scope unless the authorization names them.
+
 ## Methodology
 
 ### Phase 1: Passive Recon
@@ -41,6 +50,8 @@ Gather information without touching the target directly.
 **Historical data:** Check the Wayback Machine for old endpoints, removed pages, and configuration files.
 
 ### Phase 2: Active Recon (explicit authorization only)
+
+Run every command here only against hosts that passed the Scope gate. Content discovery and vhost enumeration follow redirects, so check each hop the same way.
 
 **Port scanning:**
 ```bash
@@ -71,7 +82,7 @@ Produce a structured recon report:
 ```markdown
 # Recon Report
 ## Target: [target]
-## Scope: [confirmed scope]
+## Scope: [normalized scope list, as printed before Phase 1]
 ## Date: [date]
 
 ### Passive Findings
@@ -79,7 +90,8 @@ Produce a structured recon report:
 |---------|---------|-----------|
 
 ### Subdomains Discovered
-- [list]
+- In scope (probed): [list]
+- Leads, out of scope (not scanned): [host — why: no matching rule, third-party/CDN, redirect target]
 
 ### Technologies Detected
 - [list with versions where identified]
@@ -97,7 +109,7 @@ Produce a structured recon report:
 
 ## Boundaries
 
-- Stay within the defined scope — never scan adjacent or out-of-scope systems
+- Stay within the defined scope — never scan adjacent or out-of-scope systems. A host recon found is a lead, not a target (see "Scope gate")
 - Rate-limit aggressive scans to avoid disruption
 - Log all commands run for the engagement record
 - If you discover evidence of active compromise by a third party, alert the user immediately
