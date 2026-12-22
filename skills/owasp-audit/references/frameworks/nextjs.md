@@ -140,7 +140,7 @@ the same file weren't, and for both routers serving the same resource with diffe
 **Find candidates:**
 
 ```bash
-rg -n "^export (async )?function (GET|POST|PUT|PATCH|DELETE)|^export const (GET|POST|PUT|PATCH|DELETE)" -g '**/route.{ts,js}'
+rg -n "^export (async )?function (DELETE|GET|POST|PUT|PATCH)|^export const (DELETE|GET|POST|PUT|PATCH)" -g '**/route.{ts,js}'
 ```
 
 **Verify:** same bar as the main A01 checklist. Rejected only by a guard that runs for that method on every path.
@@ -350,7 +350,7 @@ Paraphrased, not copied:
 - [GHSA-2xp9-vwfh-vxw4](https://github.com/vercel/next.js/security/advisories/GHSA-2xp9-vwfh-vxw4) (AVIF / libheif)
   and [Vercel's libheif write-up](https://vercel.com/blog/reproducing-disclosing-and-fixing-the-libheif-vulnerability-with-hacktron-and-the-maintainers).
   Proposed by @coreyhaines31 in issue #328
-- [Next.js December 2026 security release](https://nextjs.org/blog/december-2026-security-release) (Proxy bypass policy,
+- [Next.js December 2026 security release](https://nextjs.org/blog/december-2026-security-release) (Proxy authorization-boundary policy,
   16.5.2 / 15.5.31). Checked with the GitHub Advisories API on 2026-12-21:
   [GHSA-4f2j-f7g9-g3gf](https://github.com/vercel/next.js/security/advisories/GHSA-4f2j-f7g9-g3gf) (repository advisory),
   [GHSA-vc7v-qv4w-wrv8](https://github.com/advisories/GHSA-vc7v-qv4w-wrv8) and
