@@ -208,7 +208,8 @@ Exceptional Conditions is new.
 - Flag dependencies with critical CVEs
 - Run `npm audit --omit=dev` alongside `npm audit` and triage by reachability:
   - Runtime-reachable (in `dependencies`) — must fix
-  - Build-time-only (Vite, esbuild via drizzle-kit, postcss) — usually defer
+  - Dev server exposed to a network (Vite `--host` / `server.host`, webpack-dev-server, `next dev -H 0.0.0.0`, or a devcontainer, compose file or cloud dev box that publishes the port) — must fix. It is a live server running as the developer, next to `.env`, SSH keys and AI tool logins. Affected by CVE-2026-140097 (GHSA-p4f5-76q4-ffq7, remote code execution, exploited in the wild): `vite` >= 4.0.0 < 6.4.6, >= 7.0.0 < 7.3.8, >= 8.0.0 < 8.1.7, >= 8.2.0 < 8.2.5 and >= 8.3.0 < 8.3.7; `vite-plus` < 1.5.1. If the repo doesn't show whether a network can reach the server, record it as `needs_validation`. Greps: [references/checklist-details.md](references/checklist-details.md#a03-exposed-dev-server); clean-up: `patch-sweep`'s `references/vite-dev-server.md`
+  - Build-time-only (Vite with the dev server on loopback and no tunnel or proxy in front, esbuild via drizzle-kit, postcss) — usually defer
   - Dev-only (linters, test libs) — defer
 - For the full CVE picture and triage by reachability, invoke `dependency-audit`. Known-CVE versions are a one-line sanity check here.
 - Missing integrity checks on CI/CD pipelines
