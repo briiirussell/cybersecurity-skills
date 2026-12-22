@@ -93,6 +93,15 @@ Output: one JSON object, nothing else (shape below).
 The coordinator merges `units` into `coverage.json`, sends each candidate to its own verifier ([verification.md](verification.md)), adds
 `uncovered` items as new `planned` units, and appends `hardening` to `hardening-notes.md`.
 
+**A failed hunter is not a finished one.** An API error can come back as ordinary text, and to the coordinator it looks
+like a hunter that finished clean. If a result isn't valid JSON or has no `units`, merge nothing from it: its units stay
+`planned` and go to a new hunter once. If the retry fails too, mark them `blocked` with the error in `unresolved[]`, and
+the report says partial. A hunter that returns zero candidates and only the minimum checks is a critic target ("Thin
+covered units" in [recon-and-coverage.md](recon-and-coverage.md)).
+
+Where the platform lets you choose, run the per-finding verifier on a different model from the hunters, so one model's
+blind spots don't grade themselves.
+
 ### Special hunters (`deep`, optional in `standard`)
 
 - **Wildcard.** Gets the architecture and the whole surface list but **no attack-class assignment**. Asked: "What would
@@ -150,3 +159,5 @@ Paraphrased and adapted, not copied:
   (operating modes, run profiles, cost budget, coverage and prior runs), [HUNTING.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/HUNTING.md)
   (hunter prompt, structured hunter result), [ATTACK-CLASSES.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/ATTACK-CLASSES.md)
   (Wildcard and Obvious-things hunters), [README](https://github.com/cloudflare/security-audit-skill) (single run vs repeated runs)
+- Cloudflare, [Build your own vulnerability harness](https://blog.cloudflare.com/build-your-own-vulnerability-harness)
+  (2026-06-18): errors that read as a clean finish, re-running shallow hunters, a different model for validation
