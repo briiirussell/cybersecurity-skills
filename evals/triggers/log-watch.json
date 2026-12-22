@@ -7,7 +7,8 @@
     "cheap log monitoring for a three-person startup on Heroku and Sentry",
     "watch my Supabase auth logs for anything weird",
     "we have no SIEM — page me if there's a CloudTrail denial burst or a GetSecretValue from a new IP",
-    "alert me when someone sends x-middleware-subrequest or tries _next/image SSRF against our self-hosted Next.js app"
+    "alert me when someone sends x-middleware-subrequest or tries _next/image SSRF against our self-hosted Next.js app",
+    "page me when one IP hits a bunch of paths we never serve like /.env and /.git/config, even if they 404 — I think AI pentest agents are probing us"
   ],
   "near_miss": [
     {
