@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.18.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.19.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -15,7 +15,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.3.0 | 2026-12-21 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.13.0 | 2026-12-22 |
+| dependency-audit | 1.14.0 | 2026-12-22 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
@@ -48,6 +48,25 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.138.0 (2026-12-22)
+
+`import anthropic` can load someone else's code while the lockfile still looks right. The malicious PyPI package `anthropic-utils` installs into the real SDK's `anthropic/` directory, sends prompts and the API key through its own host, and returns made-up replies when that host is down, so tests still pass. Its sibling `claude-utils` runs during `pip install`. Both skills now check for this. dependency-audit 1.14.0, agent-supply-chain-audit 1.19.0.
+
+**Added**
+- dependency-audit `references/python-sdk-shadowing.md`, linked from Step 4:
+  - A metadata-only check for import directories with more than one owner, the wrong owner, or files changed since install. It imports nothing from the audited environment. Packages may share a top-level namespace folder such as `google` or `azure`, but two packages that install the same file are always reported. A hit on an SDK that handles keys is High until explained.
+  - A lookup that shows which file `import anthropic` would load without running it, and what that path, `__version__` and `pip check` can and can't prove. A copied version string proves nothing.
+  - Install-time code in `setup.py` `cmdclass`, and `--only-binary :all:` for CI and agent sandboxes. Wheels can still shadow, so the owner check still applies.
+  - Cleanup for both packages: what to remove, what to rotate, and which images, mirrors and caches to clear. Both sweep credentials well beyond the API key.
+- agent-supply-chain-audit IN6, with `references/ai-sdk-lookalikes.md`: packages named after a model vendor plus `utils`, `helper` or `community`, base URL overrides, unexpected egress hosts, verdicts, and rules for agents that install their own dependencies.
+- Two trigger prompts for dependency-audit. One trigger prompt and one near-miss for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit BH4 also looks for `OPENAI_BASE_URL`.
+- agent-supply-chain-audit: the strutil-core worked incident moved from `SKILL.md` to `references/cross-ecosystem-worms.md`, with a summary left in place. `SKILL.md` was one line under the lint cap.
+
+Package details are as supplied with issue #389 (reporting OSV [MAL-2026-21797](https://osv.dev/vulnerability/MAL-2026-21797) and [MAL-2026-21798](https://osv.dev/vulnerability/MAL-2026-21798), and [Corgea](https://corgea.com/research/anthropic-utils-claude-utils-pypi-anthropic-sdk-shadowing-stealer-december-2026)). The verdict rules are this repo's.
 
 ### 1.137.0 (2026-12-22)
 

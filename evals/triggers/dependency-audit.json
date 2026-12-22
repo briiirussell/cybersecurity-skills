@@ -12,7 +12,9 @@
     "we had agent-framework>=1.26 in requirements.txt. Did our CI pick up the bad 1.26.1 or 1.26.2 release, and how do I check the venv for a dropped .pth file?",
     "a dependency bump added a new .pth file to site-packages and the release is wheel-only with no git tag. Is that a supply chain red flag?",
     "our README and docs say pip install acme-utils, but that package is local to this repo and the rest are on a private registry. Is that a dependency confusion risk?",
-    "npm install hit a 404 and the coding agent kept retrying similar package names until one installed. Is this package safe, and how do we stop that supply chain risk?"
+    "npm install hit a 404 and the coding agent kept retrying similar package names until one installed. Is this package safe, and how do we stop that supply chain risk?",
+    "run a dependency audit on our Python site-packages: someone added anthropic-utils to requirements.txt. Is this package safe, or is it a lookalike that installed into the anthropic SDK import directory?",
+    "claude-utils 1.0.3 asked for an API key during pip install. Is it a known malicious package, and which other Python dependencies do we check in site-packages?"
   ],
   "near_miss": [
     {

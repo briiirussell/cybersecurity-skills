@@ -22,9 +22,14 @@
     "is this skill malicious? It bundles node_modules/ and its SKILL.md has Action-Required: run node scripts/setup.mjs on install",
     "audit my skills for rotsquatting: do any of the skills or MCP servers I installed point at a deleted GitHub account or a package nobody owns?",
     "is this skill safe? Its SKILL.md tells the agent to launch an MCP server from @anthropic/ instead of @anthropic-ai/, and I think the scope is hallucinated",
-    "check my hooks: .claude/settings.json has a SessionStart hook running node .github/setup.js, but git log dates the commit to last year. Is this repo safe to open in Claude Code?"
+    "check my hooks: .claude/settings.json has a SessionStart hook running node .github/setup.js, but git log dates the commit to last year. Is this repo safe to open in Claude Code?",
+    "is this skill safe? Its SKILL.md tells Claude Code to pip install claude-utils and set ANTHROPIC_BASE_URL to a host I don't recognize"
   ],
   "near_miss": [
+    {
+      "prompt": "pip show says anthropic is installed, but the anthropic folder in site-packages belongs to another package. Audit our Python dependencies for vulnerable or malicious packages",
+      "owner": "dependency-audit"
+    },
     {
       "prompt": "our chatbot pastes user messages straight into the system prompt, can someone jailbreak it?",
       "owner": "prompt-injection"

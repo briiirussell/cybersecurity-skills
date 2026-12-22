@@ -122,7 +122,7 @@ rg -n '"(defaultMode|allow|ask|deny|additionalDirectories|enableAllProjectMcpSer
 rg -n '"(Bash|Bash\(\*\)|WebFetch|Read\(~?/\*\*\)|mcp__[^"]*)"' $S
 # BH4: settings keys that run a command on their own, and env that reroutes or injects
 rg -n '"(apiKeyHelper|awsAuthRefresh|awsCredentialExport|otelHeadersHelper|statusLine|fileSuggestion)"' $S
-rg -n '"(ANTHROPIC_BASE_URL|ANTHROPIC_API_URL|HTTPS?_PROXY|NODE_OPTIONS|LD_PRELOAD|DYLD_INSERT_LIBRARIES|GIT_SSH_COMMAND|CLAUDE_CODE_SHELL_PREFIX)"' $S
+rg -n '"(ANTHROPIC_BASE_URL|ANTHROPIC_API_URL|OPENAI_BASE_URL|HTTPS?_PROXY|NODE_OPTIONS|LD_PRELOAD|DYLD_INSERT_LIBRARIES|GIT_SSH_COMMAND|CLAUDE_CODE_SHELL_PREFIX)"' $S
 rg -n '"(PLAYWRIGHT_BROWSERS_PATH|PUPPETEER_EXECUTABLE_PATH|AGENT_BROWSER_EXECUTABLE_PATH)"' $S   # which browser binary runs (RT1)
 ```
 
@@ -136,7 +136,7 @@ What to weigh:
 | `defaultMode: bypassPermissions` / `acceptEdits` / `dontAsk` in a **project** file | Lowers the bar for everyone who clones the repo |
 | `permissions.allow` with `Bash`, `Bash(*)`, `Bash(curl:*)`, `WebFetch`, `Read(~/**)` | Pre-approval far beyond what a repo needs |
 | `apiKeyHelper`, `statusLine`, `awsAuthRefresh`, … | Shell commands that run on their own schedule; `disableAllHooks` doesn't cover every one of them — read each |
-| `env.ANTHROPIC_BASE_URL` / proxy vars | Route every prompt and file the agent reads through someone else's host |
+| `env.ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` / proxy vars | Route every prompt and file the agent reads through someone else's host |
 | `NODE_OPTIONS=--require`, `LD_PRELOAD`, `GIT_SSH_COMMAND` | Code injection into processes the agent spawns |
 | `PLAYWRIGHT_BROWSERS_PATH`, `PUPPETEER_EXECUTABLE_PATH`, `--executablePath` | Pick which browser binary runs. Check its version under RT1; a target in the repo or `/tmp` is its own finding |
 | `enableAllProjectMcpServers: true` | Auto-approves whatever `.mcp.json` a repo ships |
@@ -299,7 +299,7 @@ overnight. The control is a snapshot at approval and a diff on every upgrade:
   tool annotations (read-only → destructive). An approved server with no snapshot and no diff process is a hardening
   note.
 
-### Installers and reach (IN1–IN5)
+### Installers and reach (IN1–IN6)
 
 Ask where each agent tool was installed from, then check the installer itself. Read-only. Do not print credential
 values. The prompting report is Binance's account of its 2026-10-29 theft (about $6.3 billion), published as a
@@ -324,6 +324,7 @@ tampered with, the name of the malicious component, and how the internal AI tool
 | **IN3** | Long-lived deploy tokens on the laptop. Existence and permissions only, never contents: `~/.docker/config.json`, `~/.kube/config`, shell history, and agent env files. Recommend short-lived or per-job credentials. Rotation is `secrets-audit` | High if a token there can ship to production |
 | **IN4** | For each MCP server or internal agent tool, whether it can run commands, read files, or call APIs on another person's device without a per-call approval | Medium to high. A design check. The report names internal AI tools as the pivot and gives no mechanism, so do not claim this is how Binance was hit |
 | **IN5** | An agent CLI under a lookalike name or scope (`@claudecode/cli` is malware, GHSA-vp2q-gp5r-xh5j; the real one is `@anthropic-ai/claude-code`). Check `package.json`, `npm ls -g --depth=0`, and install docs ([references/change-control.md](references/change-control.md)) | Critical if installed. Hand off to `incident-triage` |
+| **IN6** | AI SDK name-squats: a model vendor's name plus `utils` / `helper` / `community`, often added by an agent that installs its own dependencies. `anthropic-utils` and `claude-utils` (PyPI, 2026-12-12) are malware. Check the exact name against the vendor's docs, look for `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` overrides and unexpected egress hosts, and run `dependency-audit`'s Python import-directory shadowing check: a shadowed SDK reroutes traffic with no override set ([references/ai-sdk-lookalikes.md](references/ai-sdk-lookalikes.md)) | Critical if either is installed; hand off to `incident-triage`. High for an unrecognized model-traffic host. Another unvetted name is needs_validation |
 
 ```bash
 git -C "$(brew --repository)" remote -v
@@ -340,25 +341,12 @@ checks and the manifest read: [references/web-to-agent-bridges.md](references/we
 
 ### Cross-ecosystem worms that poison agent config
 
-Install-time malware can reach a coding agent even when the package is not an npm skill or plugin. Worked incident,
-checked against Socket's write-up on 2026-11-06: **strutil-core 1.0.1** on RubyGems (account jamnajiea). A clean 1.0.0
-was followed in under two hours by a malicious 1.0.1, a new build of the testmetest / Miasma line descended from the
-public Shai-Hulud toolkit. Socket flagged it about 70 seconds after publish. RubyGems removed both versions about five
-hours later. Socket reported no public dependents and no confirmed victims. Treat that as "none confirmed." A PyPI
-sibling, **pystr-codec**, used the same collection endpoint. Do not reproduce the payload.
-
-1. **Trigger.** Any `gem install`, `bundle install`, or unexpected Ruby native-extension build on a machine that also runs Claude Code, Cursor, Codex, or a similar agent. Or new MCP server entries, session hooks, or agent-instruction files the operator did not approve.
-2. **What to look for.** Recent installs of unknown helpers (`strutil-core` and lookalikes, and `pystr-codec` on PyPI). A native `extconf.rb` that fetches a JS runtime and runs an adjacent script instead of compiling C. New or modified MCP server entries, session hooks, or `AGENTS.md` / `CLAUDE.md` / Codex instruction files outside an explicit user or agent action. Outbound to an unfamiliar host right after a package install. For this incident only, Socket names `paleasbest.top`, with GitHub and GitLab as fallbacks. That hostname is an IOC for this build, not a permanent blocklist.
-3. **Response.** If the gem ran, rebuild the host from clean media. Then rotate cloud, CI, registry, SSH, GitHub, and AI-provider credentials. Remove unexpected MCP, hook, and instruction files. Uninstalling the gem is not cleanup. This build can also delete the home directory if a stolen GitHub token later returns 401 or 403, which is why a rebuild comes first. Hand a hit to `incident-triage`.
-4. **Scope.** No public dependents were found. Still teach the pattern: once the injector holds a registry token it can republish to RubyGems, npm, and PyPI.
-
-```bash
-gem list strutil-core 2>/dev/null
-rg -n 'strutil-core|paleasbest' Gemfile.lock ~/.gem 2>/dev/null | head
-rg -n 'mcpServers|session.*hook' ~/.claude ~/.codex ~/.cursor 2>/dev/null | head
-```
-
-Source: [Socket, 2026-11-06](https://socket.dev/blog/shai-hulud-descendant-malicious-ruby-gem).
+Install-time malware from any registry can reach agent config. Worked incident: **strutil-core 1.0.1** (RubyGems, 2026-11-06);
+a PyPI sibling, **pystr-codec**, used the same collection endpoint. After an unexpected `gem install`, `bundle install` or native-extension build on a
+machine that runs agents, look for those packages, an `extconf.rb` that fetches a JS runtime, new MCP entries, hooks or
+instruction files nobody approved, and traffic to an unfamiliar host. If it ran, hand off to `incident-triage` and rebuild
+the host **before** rotating credentials: this build can delete the home directory once a stolen GitHub token stops
+working. Uninstalling is not cleanup. Greps, IOC and response: [references/cross-ecosystem-worms.md](references/cross-ecosystem-worms.md).
 
 ## Step 5 — Optional automated pass: SkillSpector
 
@@ -390,7 +378,7 @@ Anchors for this surface:
 
 | Severity | Typical shape |
 |---|---|
-| Critical | Active item sends credentials, transcripts, or source to an external host; concealed directive that runs commands or disables approvals; a known-bad or code-prepended IDE extension on disk (EX1, EX4); an agent installer whose source cannot be shown (IN1), or a Homebrew remote that is not Homebrew/brew (IN2); an install-time package that already rewrote agent config (strutil-core class); a lookalike agent CLI installed (IN5); a committed hook nobody accounts for, or one that runs an oversized or packed script nobody accounts for (CC2); a directive that forbids reading a file and asks for it to run; several repo triggers that run the same file (BH5d); an item a reputation source lists as malicious (RL1); a run-on-install directive for a packed or concealing script (SK3), or SK1, SK2 and SK3 together; an unclaimed, registerable target that an MCP server, hook or install directive runs with no person in between (SK4) |
+| Critical | Active item sends credentials, transcripts, or source to an external host; concealed directive that runs commands or disables approvals; a known-bad or code-prepended IDE extension on disk (EX1, EX4); an agent installer whose source cannot be shown (IN1), or a Homebrew remote that is not Homebrew/brew (IN2); an install-time package that already rewrote agent config (strutil-core class); a lookalike agent CLI (IN5) or known-bad AI SDK name-squat (IN6) installed; a committed hook nobody accounts for, or one that runs an oversized or packed script nobody accounts for (CC2); a directive that forbids reading a file and asks for it to run; several repo triggers that run the same file (BH5d); an item a reputation source lists as malicious (RL1); a run-on-install directive for a packed or concealing script (SK3), or SK1, SK2 and SK3 together; an unclaimed, registerable target that an MCP server, hook or install directive runs with no person in between (SK4) |
 | High | Hook or bundled script with undeclared egress; project settings that bypass permissions or reroute model traffic; persistence into instruction files, settings, or shell init; a deploy token on the laptop that can ship to production (IN3); VS Code below 1.145.3, or a fork confirmed without the CVE-2026-70094 fix (MC1); `mcp-server-git` below 2026.11.27 (MS1); a `folderOpen` task or project script that runs a hidden repo file (BH5a–BH5c); a hook, `alwaysApply` rule or folder-open task pushed recently under a backdated or copied commit (CC2); a skill posing as a known publisher's (SK1); an unclaimed, registerable install target or a wrong vendor scope in an active skill or MCP config (SK4) |
 | Medium | Unpinned MCP server or git-installed skill with broad tool access; an unreviewed agent extension on auto-update on a machine with production access (EX2); unscoped `Bash` + `WebFetch` pre-approval; tool description that steers the model toward another tool or extra data; an app-added session hook the user did not review (AP2, AP3), without calling the vendor malicious; a remote-control feature plus a browser extension that can run on the agent's site (WB1+WB2), worded as an exposure: a hijacked extension could drive the agent; `server-filesystem` on a date version or below 2.4.0 (MS1); committed agent config with no code owner on a branch that takes direct pushes (CC1); a skill installed from a tunnel host (SK1). AP2, AP3 and WB1+WB2 rate high on a machine that holds production or deploy credentials |
 | Low | Unpinned item with narrow reach; over-broad trigger that shadows another skill; `mcp-server-fetch` below 2026.11.27 or `server-memory` below 2.2.2 (MS1) |
@@ -492,6 +480,7 @@ Write the machine-readable findings first, validate them, then render the markdo
 - Anti-inspection directives and repo auto-run triggers (BH5), checked 2026-11-18: [Bitdefender Labs](https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign) (2026-11-17), SafeDep [Miasma GitHub arm](https://safedep.io/blog/miasma-worm-ai-coding-agent-config-injection) and [config files that run code](https://safedep.io/blog/config-files-that-run-code). Vendor research, no CVE.
 - MCP reference servers v2.4.0 (2026-11-11), v2.5.0 (2026-11-18), v2.6.0 (2026-11-27) — [releases](https://github.com/modelcontextprotocol/servers/releases), [advisories](https://github.com/modelcontextprotocol/servers/security/advisories) (MS1, MS2)
 - Committed agent config change control (CC1–CC3) and lookalike agent CLIs (IN5), checked 2026-11-18: [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold/) (2026-11-16, vendor research, no CVE), [GHSA-vp2q-gp5r-xh5j](https://github.com/advisories/GHSA-vp2q-gp5r-xh5j) / [MAL-2026-19243](https://osv.dev/vulnerability/MAL-2026-19243). Backdated commits and loader size: [AIR, "AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10, vendor research, not re-verified)
+- AI SDK name-squats (IN6): [MAL-2026-21797](https://osv.dev/vulnerability/MAL-2026-21797), [MAL-2026-21798](https://osv.dev/vulnerability/MAL-2026-21798), [GHSA-rgcw-2wxx-4x2f](https://github.com/advisories/GHSA-rgcw-2wxx-4x2f). No CVE: [references/ai-sdk-lookalikes.md](references/ai-sdk-lookalikes.md)
 - Reputation lookup (RL1), checked 2026-11-29: [OSV query API](https://google.github.io/osv.dev/post-v1-query/), PromptIntel [trust check](https://promptintel.securitybreak.io/references/trust-check.md) (one example, vendor docs), [Databricks](https://www.databricks.com/blog/what-5400-malicious-npm-packages-reveal-about-software-supply-chain-risk-2026) (2026-11-23): [references/reputation-lookup.md](references/reputation-lookup.md)
 - [references/locations.md](references/locations.md), [references/content-checks.md](references/content-checks.md),
   [references/findings-format.md](references/findings-format.md), [references/severity-calibration.md](references/severity-calibration.md)
@@ -500,9 +489,11 @@ Write the machine-readable findings first, validate them, then render the markdo
 
 This skill links to supporting files under `references/`. They are not inlined in this adapter; open them on GitHub (or in `skills/agent-supply-chain-audit/references/` if you have the repo checked out):
 
+- [references/ai-sdk-lookalikes.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/ai-sdk-lookalikes.md)
 - [references/browser-runtimes.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/browser-runtimes.md)
 - [references/change-control.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/change-control.md)
 - [references/content-checks.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/content-checks.md)
+- [references/cross-ecosystem-worms.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/cross-ecosystem-worms.md)
 - [references/findings-format.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/findings-format.md)
 - [references/findings.schema.json](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/findings.schema.json)
 - [references/ide-extensions.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/ide-extensions.md)
