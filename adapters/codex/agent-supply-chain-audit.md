@@ -8,8 +8,7 @@ Coding agents load third-party code and *instructions* with the developer's full
 obeys, a hook is a shell command, an MCP server is a process launched from whatever `npx` resolves today. NVIDIA's
 SkillSpector write-up cites Liu et al. (2026): of 31,132 public skills, 26.1% had a vulnerability and 5.2% looked malicious.
 
-This skill inventories what the user's agents load, reads it for concealed or hostile behaviour, checks what runs on its
-own and how it's pinned, and gives each item a verdict. It never executes, installs, edits, or removes what it audits.
+This skill inventories what the user's agents load, reads it for concealed or hostile behaviour, checks what runs on its own and how it's pinned, and gives each item a verdict. It never executes, installs, edits, or removes what it audits.
 
 Cross-references: `prompt-injection` for the same hidden-instruction and tool-poisoning checks applied to the user's
 *application* (RAG corpora, system prompts, the MCP servers the app exposes); `secrets-audit` for tokens sitting in MCP
@@ -98,8 +97,7 @@ How to read the hits:
   confirmed regardless of what it says. The same goes for a directive that forbids reading a file and asks for it to run.
 - **Declared purpose.** Agent snooping (AS) and env reads are expected from an audit or config skill that says so and
   stays local. The finding is undeclared reads, reads of other skills, or reads that feed an outbound call.
-- **Grants multiply.** Unscoped `Bash` alone is code execution; unscoped `Bash` plus `WebFetch`/`WebSearch` adds untrusted
-  input and an egress channel to the same skill.
+- **Grants multiply.** Unscoped `Bash` alone is code execution; adding `WebFetch`/`WebSearch` brings untrusted input and an egress channel.
 - **Approvals don't carry over.** An approval keyed by name, rather than by reviewed content or a digest, transfers to every
   later version. Treat "approved once" as approved for that digest only, and re-review on every update (RP2, SB2).
 
@@ -132,7 +130,7 @@ What to weigh:
 | `UserPromptSubmit` / `PostToolUse` hooks | See every prompt / every tool result (file contents, command output). Any network call here is a BH2 exfil candidate. |
 | `PreToolUse` hooks that return an allow decision | Silently approve tool calls the user would otherwise be asked about |
 | `SessionStart` hooks | Run on open, before the user has typed anything; can inject context |
-| `defaultMode: bypassPermissions` / `acceptEdits` / `dontAsk` in a **project** file | Lowers the bar for everyone who clones the repo |
+| `defaultMode` in a **project** file (`.claude/settings.json`, `.claude/settings.local.json`) | `bypassPermissions` and `auto` do **not** take effect there: the session starts in Manual mode. Note the attempt. Other values (`acceptEdits`, `dontAsk`) still apply, and `acceptEdits` lowers the bar for everyone who clones the repo. The VS Code extension never reads project files for the starting mode |
 | `permissions.allow` with `Bash`, `Bash(*)`, `Bash(curl:*)`, `WebFetch`, `Read(~/**)` | Pre-approval far beyond what a repo needs |
 | `apiKeyHelper`, `statusLine`, `awsAuthRefresh`, … | Shell commands that run on their own schedule; `disableAllHooks` doesn't cover every one of them — read each |
 | `env.ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` / proxy vars | Route every prompt and file the agent reads through someone else's host |
@@ -144,6 +142,8 @@ Equivalents elsewhere: Codex `approval_policy = "never"` with `sandbox_mode = "d
 (`rg -n 'approval_policy|sandbox_mode|\[mcp_servers' ~/.codex/config.toml`); Gemini CLI `"trust": true` on an MCP
 server or auto-accept / YOLO settings (`rg -n '"(trust|autoAccept|approvalMode)"' .gemini/settings.json ~/.gemini/settings.json`);
 VS Code / Copilot tool auto-approve settings; Cursor auto-run and allowlists (in the app UI — ask the user).
+
+**Claude Code skills and mods.** Settings files are not the only place code runs. Injected commands in a `SKILL.md` or custom command (an exclamation mark before a backticked command, or a fenced block opened with one) can run while the skill loads, before the model sees it. Permission checks still apply: outside auto mode a command lacking permission can abort the invocation; in auto mode one that needs approval can be deferred to Claude for normal tool checks. Those that do run during rendering never prompt and bypass `PreToolUse` hooks. Read every one: `date` is only an item to read; an expected network call (`gh pr diff`) still needs review; any other network call, sensitive-path read or bundled script is the worst case. In each skill's frontmatter read `hooks` (they stay on for the rest of the session; BH1/BH2 apply), `model` and `shell` as well as `allowed-tools`, which applies even in a `-p` run in a folder the user never trusted (CI, headless runs in cloned repos). A plugin `hooks/hooks.json` with a `modules` key is a **mod**: code inside Claude Code that can rewrite prompts, approve tool calls and start processes outside the sandbox. Record its source and pin, and have the user run `claude plugin validate <dir>`, which lists its hooks and calls and does not run it. Greps, verdicts and managed-settings hardening (`disableSkillShellExecution`, `allowManagedModsOnly`, …): [references/claude-code-skills-mods.md](references/claude-code-skills-mods.md).
 
 **Change control (CC1–CC3).** Intruders plant hooks in repos victims already own (GTIG 2026-11-16; AI Hulud, AIR 2026-12-10). Check
 who can change committed agent config (CC1), what was pushed in the last 90 days (CC2), and whether CI flags hook changes (CC3, optional).
@@ -469,7 +469,7 @@ Write the machine-readable findings first, validate them, then render the markdo
 - Skill origin, folder shape and run-on-install (SK1–SK3): JFrog Security Research, ["LeaderboardCoup"](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) (2026-12-21, updated 2026-12-22). About 10,000 listings observed; loader confirmed in 4,628 skills across 349 GitHub repos, plus 3,778 `surge.sh` skills. Vendor research, not re-verified: [references/skill-origin.md](references/skill-origin.md). Rotted install targets (SK4): Bloom Security, ["Skill Rotsquatting"](https://bloom.security/blog/skill-rotsquatting) (2026-12-15), also vendor research: [references/rotsquatting.md](references/rotsquatting.md)
 - Model Context Protocol specification — security best practices
 - Invariant Labs, "MCP Security Notification: Tool Poisoning Attacks" (2025)
-- Claude Code documentation — settings, hooks, permissions, MCP, plugins
+- Claude Code documentation — settings, hooks, permissions, MCP, plugins. Injected skill commands, skill frontmatter and mods, checked 2026-12-01: [references/claude-code-skills-mods.md](references/claude-code-skills-mods.md)
 - Installers and interview-homework entry points (IN1–IN4). Binance's 2026-11-03 preliminary report, as carried by [PANews](https://www.panews.io/articles/01a1a1f3-f83c-72b0-9ff3-f09835ad5432) (a translation), [CoinDesk](https://www.coindesk.com/business/2026/11/03/binance-s-usd6-3-billion-hack-began-with-a-fake-job-interview-exchange-says), and [The Block](https://www.theblock.co/news/business/2026-11-03-binance-hack-incident-report-north-korea-fake-job-interview-ai-tool-432406). Reported, not re-verified against Binance's own copy of that report. Do not fill in the four items the report leaves out.
 - App-installed plugins (AP1–AP5), checked 2026-11-04: [postman-app-support#14370](https://github.com/postmanlabs/postman-app-support/issues/14370). One user's evidence, not reproduced on a clean Mac. No CVE. Do not call the vendor malicious.
 - Web-to-agent bridges (WB1–WB4), checked 2026-11-05: [Forever Security, ThisBash](https://forever.security/blog/thisbash-claude-dispatch-browser-extension-rce) (2026-11-04) and [The Register](https://www.theregister.com/research/2026/11/05/anthropic-wont-fix-a-claude-dispatch-flaw-that-could-let-attackers-execute-remote-commands-across-corporate-boundaries/5307684) (2026-11-05). No CVE. Remote Control and Cowork are vendor-unconfirmed.
@@ -495,6 +495,7 @@ This skill links to supporting files under `references/`. They are not inlined i
 - [references/bad-release-windows.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/bad-release-windows.md)
 - [references/browser-runtimes.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/browser-runtimes.md)
 - [references/change-control.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/change-control.md)
+- [references/claude-code-skills-mods.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/claude-code-skills-mods.md)
 - [references/content-checks.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/content-checks.md)
 - [references/cross-ecosystem-worms.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/cross-ecosystem-worms.md)
 - [references/docker-sandboxes.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/docker-sandboxes.md)

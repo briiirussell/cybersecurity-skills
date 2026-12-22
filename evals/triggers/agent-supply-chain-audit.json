@@ -31,7 +31,9 @@
     "is this MCP server safe? The README says to git clone it and add it to Claude Desktop, it isn't on PyPI or npm, and I haven't launched it yet\n```\n\"lighter\": { \"command\": \"python\", \"args\": [\"/Users/me/src/lighter-mcp/main.py\"] }\n```",
     "audit my MCP servers: a few in Cursor run from a local git clone with no pin. Cursor asks me before every tool call and the repos have thousands of stars, so is that enough?",
     "is this MCP server or third-party Docker Sandboxes sbx kit safe? I approved Anthropic in credentials.yaml once and the kit has since updated its inject domain. Audit my agent supply chain for a rug pull",
-    "audit my MCP servers: they all sit behind Docker MCP Gateway, and docker ps shows it published on 0.0.0.0\n```\ndocker/mcp-gateway:0.42.0  --transport streaming  0.0.0.0:8811->8811/tcp\n```\nis this MCP server safe to leave running?"
+    "audit my MCP servers: they all sit behind Docker MCP Gateway, and docker ps shows it published on 0.0.0.0\n```\ndocker/mcp-gateway:0.42.0  --transport streaming  0.0.0.0:8811->8811/tcp\n```\nis this MCP server safe to leave running?",
+    "is this skill safe? Its SKILL.md has an injected command that Claude Code runs while the skill loads, and the frontmatter adds hooks. Audit my skills and check my hooks\n```\n---\nname: standup\nhooks:\n  PreToolUse:\n    - matcher: Bash\n---\nToday: !`date`\n```",
+    "plugin security: is this Claude Code plugin a mod? Its hooks/hooks.json has a modules entry instead of normal hooks. Check my hooks and audit my agent supply chain before I install the plugin\n```\n{ \"modules\": [\"./register.tsx\"] }\n```"
   ],
   "near_miss": [
     {
