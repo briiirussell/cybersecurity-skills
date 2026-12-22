@@ -237,7 +237,7 @@ Check for autonomous agent patterns (agent loops, multi-agent orchestration, age
     definition hash is approval of whatever the server says next.
   - For the MCP servers, skills, and hooks in the *developer's* agent environment rather than the app, see
     `agent-supply-chain-audit`.
-- **Code execution sandboxing:** If the agent can run code, is it sandboxed? Check for container isolation, filesystem restrictions, network access limits, and execution timeouts.
+- **Code execution sandboxing:** If the agent can run code, is it sandboxed? Check for container isolation, filesystem restrictions, network access limits, and execution timeouts. That is a config read. To test the sandbox from inside and keep testing it, use the probes in `cicd-security` [agent sandboxes](../cicd-security/references/checks.md#agent-sandboxes-probe-from-inside-then-recheck).
 
 ### Step 6: Check for Prompt Leaking
 
