@@ -9,19 +9,19 @@ Current versions of all skills. Agents can compare against local versions to che
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
-| cicd-security | 1.9.0 | 2026-12-22 |
-| cloud-audit | 1.5.0 | 2026-12-21 |
+| cicd-security | 1.10.0 | 2026-12-22 |
+| cloud-audit | 1.6.0 | 2026-12-22 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.3.0 | 2026-12-21 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.15.0 | 2026-12-22 |
+| dependency-audit | 1.16.0 | 2026-12-22 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.19.0 | 2026-12-22 |
+| incident-triage | 1.20.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -48,6 +48,24 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.148.0 (2026-12-22)
+
+On 2026-12-05 two HashiCorp bot accounts pushed branches to 12 `hashicorp` repos, and credentials left the CI of at least six. They used new workflows on new branches, same-repo PRs that ran planted tests, a `workflow_dispatch` job that ran a branch script, and a Vercel preview build. Base64 and hex copies of secrets got past GitHub's log masking. HashiCorp's Dec 8 update reported no evidence that the Signore signing key was exfiltrated. cicd-security 1.10.0, cloud-audit 1.6.0, incident-triage 1.20.0, dependency-audit 1.16.0.
+
+**Added**
+- cicd-security check 13 (`compromised-writer`): `workflow_dispatch` jobs that run a branch script with writer-set inputs, and release-signing or publish credentials in the same repo-level pool as test jobs (Critical). The HashiCorp case is in `references/checks.md` section 13.
+- cicd-security Step 5: list repo-level and environment secret names, and read each environment's `deployment_branch_policy`.
+- cloud-audit PaaS check 5: preview builds run a pushed branch's `next.config.*` and build scripts with Preview-scope env vars, so any writer can reach those secrets.
+- incident-triage `references/ci-bot-compromise.md` (new file): a dated HashiCorp bot accounts section with indicators, how to find PRs closed within seconds and short-lived artifacts, and what to do about encoded secrets in logs.
+- dependency-audit "Signing key reported stolen": hold update bots for the vendor until it confirms remediation and any needed key rotation, then also require a matching tag, changelog and announcement for a new release. Releases the vendor has explicitly verified are exempt from the hold. The Fivetran and HashiCorp examples, Terraform/Go commands and sources are now in `references/ci-release.md`.
+- One trigger prompt each for cicd-security, cloud-audit and incident-triage.
+
+**Changed**
+- cicd-security check 13: branch filters on existing workflows no longer count as limiting reach. Secrets need an environment with required reviewers and a deployment-branch policy. This replaces the "`on: push` with no `branches:` filter" bullet.
+- cicd-security check 13: the init-time code bullet now also covers same-repo PRs that run existing test jobs with secrets. Log masking is named as not a control.
+
+Sources: [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) (2026-12-07), [The Register](https://www.theregister.com/security/2026/12/07/hashicorps-keys-to-the-kingdom-allegedly-nicked-in-github-raid/5314969) (2026-12-07), [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844) and GitHub Docs, [using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). The ratings and response steps are this repo's.
 
 ### 1.147.0 (2026-12-22)
 

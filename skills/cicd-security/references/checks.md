@@ -612,15 +612,19 @@ rg -n '\.sh\b' $WF
 # platform reads, which prompt:
 gh api repos/OWNER/REPO/rulesets --jq '.[] | {id, name, enforcement}'
 gh api repos/OWNER/REPO/rulesets/ID --jq '{name, enforcement, bypass_actors}'
-gh api repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules}'
+gh api --paginate repos/OWNER/REPO/actions/secrets --jq '.secrets[].name'   # repo-level: reachable from any branch
+gh api --paginate repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules, deployment_branch_policy}'
+gh api --paginate repos/OWNER/REPO/environments/ENV/secrets --jq '.secrets[].name'
 gh api --paginate repos/OWNER/REPO/keys --jq '.[] | {id, title, read_only, added_by, created_at, last_used}'
 ```
 
 Rate one push to the default branch, and one push to a branch the token can create:
 
-- Secrets available to a workflow that runs on `push` to any branch, with no `environment:` and required reviewers.
-  The same for `id-token: write`.
-- `on: push` with no `branches:` filter. Any branch the token creates runs that workflow.
+- Every repo or org secret, and `id-token: write`, not behind an environment with required reviewers **and** a
+  deployment-branch policy (`protected_branches` or a named list). A `branches:` filter on an existing workflow does not
+  limit this: the writer can add a workflow of their own on a new branch.
+- Release-signing or publish credentials in the same repo-level pool as test jobs. Critical when present.
+- A `workflow_dispatch` workflow whose inputs a writer sets and which runs a script from the branch the dispatcher picks.
 - A bot or automation account in `bypass_actors`, or otherwise allowed to bypass branch protection or rulesets.
   In this campaign the drunomics and WebdriverIO pushes were made as the projects' own bot accounts (StepSecurity,
   2026-11-12).
@@ -646,7 +650,8 @@ without the workflow permission can still edit a script or `package.json` hook t
 
 A workflow pushed this way runs on the push and can read any repo or org secret the repo has, even when every
 existing workflow is well locked down. Only secrets held in an environment whose rules exclude that branch, or that
-needs a reviewer, stay out of reach. In December 2026 an attacker used a stolen write deploy key to push workflow
+needs a reviewer, stay out of reach. Require both: a stolen account that is itself a reviewer can approve its own run
+unless self-review is blocked. In December 2026 an attacker used a stolen write deploy key to push workflow
 branches to Julia's `SciMLBenchmarksOutput` and took its Codecov upload token. So list the repo's secret names, not only
 the ones existing workflows reference. A write key on a repo whose reachable secrets are low value is a hardening note.
 
@@ -677,6 +682,27 @@ rg --files -g 'conftest.py' -g 'jest.config.*' -g 'vitest.config.*' -g '*setup*.
 An `init()` is normal Go. In a PR or branch diff, look for a new one that reads the environment, runs a command, or
 opens a network connection.
 
+**HashiCorp bot accounts (2026-12-05).** `hc-github-team-secure-vault-core` and `hashibot-web` pushed branches to 12
+`hashicorp` repos, and credentials left the CI of at least six. No malicious code was found on a default branch, a
+release branch or in a release. Each path is one to rate:
+
+| Path | What happened | Check |
+|---|---|---|
+| New workflow | `probe-6404-*` branches carried a workflow whose `push` trigger named that same branch | Which secrets have no environment with reviewers and a branch policy? |
+| Same-repo PR | Two separate PRs ran planted tests in the normal test jobs: `zz_probe_6404_test.go` on `azurerm`, and `zz_probe_6582_test.go` on `hcp`. The `hcp` PR was closed within two seconds of opening | What do the test jobs hold? |
+| `workflow_dispatch` | `hashibot-web` replaced `scripts/add-preview-url-to-cloud-idp.ts` and ran `register-preview-url.yml` with `preview_url` set to a `webhook[.]site` address. `VERCEL_API_TOKEN`, `VERCEL_TEAM_ID` and a CloudIDP private key were sent | Can the dispatcher pick the branch, and does an input decide where data goes? |
+| Preview build | An edited `next.config.ts` on `ci/envprobe-2f9c1` ran inside Vercel's build | `cloud-audit`, PaaS check 5 |
+| Encoded logs | An Azure certificate and password were printed as base64, Packer's AWS keys as hex. GitHub masks the raw value only | Never credit log masking |
+
+Aikido reported that the stolen set appeared to include `HC_RELEASES_KEY_PROD` and Signore client credentials. HashiCorp's
+Dec 8 update (HCSEC-2026-64) found no evidence that the Signore signing key was exfiltrated. The design lesson holds
+either way. Rate the two exposure paths separately:
+
+- **Existing test jobs** receive only the secrets the workflow explicitly passes to them. Planted test code gets those and
+  no others.
+- **A writer who can add or edit workflows** can reference any repo-level secret, or any secret in an unprotected
+  environment. A release credential kept there is exposed even if no test job receives it.
+
 **What the token settings stop.** `contents: read` and `persist-credentials: false` stop commit-back through the job's
 token. They do not stop log exfiltration: planted code can still print an encrypted dump of any secret the job can read
 to the job log. A writer can also edit the workflow on their own branch, `permissions:` included: one payload changed
@@ -687,9 +713,9 @@ them in an environment with required reviewers. Keep signing keys there too, and
 when a job that holds secrets also has the commit-back path. Otherwise a hardening note: there is no traced path until the token is actually stolen. Do not open a pull request
 or push a commit to prove it.
 
-**Fix:** secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
-requests for `.github/workflows/**` and the CI scripts the workflows run; no bypass for bots; `--ignore-scripts` on
-CI installs; fine-grained, short-lived tokens for bots. Give test jobs `permissions: contents: read` and
+**Fix:** secrets and `id-token: write` behind environments with required reviewers and a deployment-branch policy;
+release-signing and publish credentials in a release-only environment; a ruleset that requires pull requests for
+`.github/workflows/**` and the CI scripts the workflows run; no bypass for bots; `--ignore-scripts` on CI installs; fine-grained, short-lived tokens for bots. Give test jobs `permissions: contents: read` and
 `persist-credentials: false`, and keep secrets out of them or behind required reviewers. Make deploy keys read-only by default, remove write keys nobody
 uses, and limit who can create branches where a write key has to stay. Searching for the campaign's pull requests, commit
 messages, and missing run numbers is `incident-triage` (see `incident-triage/references/dev-tool-compromise.md`).
@@ -770,5 +796,7 @@ Releases on tag push: [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-m
 Write deploy keys: [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16), [SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity), and GitHub Docs, [deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys). As supplied with issue #393 (checked 2026-12-17), not re-read. The rating is this repo's.
 
 Commit-back and init-time payloads: [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10). The ratings are this repo's.
+
+HashiCorp bot accounts: [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) (2026-12-07), [The Register](https://www.theregister.com/security/2026/12/07/hashicorps-keys-to-the-kingdom-allegedly-nicked-in-github-raid/5314969) (2026-12-07), and [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844). Log masking: GitHub Docs, [using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). The ratings are this repo's.
 
 Runner reach and sandboxes, read 2026-11-29: Dan Robinson (Detail), [post of 2026-11-19](https://x.com/danlovesproofs/status/2123534956588892560) (as summarized in issue #319; not re-read); Cognition, [Introducing SWE-2.1](https://cognition.com/blog/swe-2-1) (2026-11-24), section "Securing training infrastructure". Both are companies' own reports.

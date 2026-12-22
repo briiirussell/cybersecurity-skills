@@ -21,7 +21,8 @@
     "incident triage: malware detected on a developer's Windows laptop. Defender alerted on Trojan:Win64/DLLHijack.MK!MTB and there's a RuntimeBroker.exe in C:\\ProgramData\\Windows\\Microsoft after they installed a coding-agent skill. How do we contain it?",
     "incident triage: our CI sealing key was compromised, and a deploy key pushed workflows under a maintainer's name. Was their account compromised too? We left some keys unrevoked after the last security incident and they may share key material. How do we contain the incident?",
     "we think our CI was compromised like Fivetran's. A short-lived branch committed testdata/acceptance_environment.json, and the job logs have compat-check: lines with long encrypted blobs, but no outbound connections. Which indicators of compromise do we check, and how do we contain the incident?",
-    "HashiCorp suspended HCP Terraform after unauthorized access in HCSEC-2026-64 and our production workspaces are locked out. How should we triage and contain the incident right now?"
+    "HashiCorp suspended HCP Terraform after unauthorized access in HCSEC-2026-64 and our production workspaces are locked out. How should we triage and contain the incident right now?",
+    "one of our bot accounts opened and closed a PR in two seconds with a zz_probe_6582_test.go file. The job log had long base64 and hex strings, and now the run page is a 404. Were we compromised, and how do we contain the incident?"
   ],
   "near_miss": [
     {

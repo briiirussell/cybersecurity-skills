@@ -159,8 +159,31 @@ Each confirmed CI/release finding should state:
 
 Score severity with [severity-calibration.md](severity-calibration.md). Credential exposure and publish rights usually set impact. The platform settings above usually set likelihood.
 
+## Signing key reported stolen
+
+Detail for the rule of the same name in SKILL.md Step 4. When a CI compromise likely exposed an upstream provider's or maintainer's release-signing key, a valid signature no longer shows who made a release. Hold the dependency at the last release from before the incident, with an exact version and a committed lockfile, until the maintainer confirms account remediation and, for artifacts signed with that key, key rotation. Treat a version published after the incident began as `needs_validation`, not as malicious.
+
+- **Until the vendor confirms the conditions above:** hold Dependabot, Renovate and `-upgrade` for that vendor. A normal-looking release does not lift the hold early.
+- **After it confirms:** also require that a new release appears in the vendor's normal release channel with a matching tag, changelog and announcement. A valid signature alone does not clear it. The only exception to the hold is releases the vendor has explicitly verified (see HashiCorp below).
+
+**Example: Fivetran (December 2026).** The provider's release-signing key (`BD40 EF45 3110 2765`) was likely exposed. The two holds lift on different conditions:
+
+- `fivetran/fivetran` (Terraform provider): hold at `v1.9.58` (2026-12-02) or earlier, with `.terraform.lock.hcl` committed, until Fivetran confirms rotation of the release-signing key and account remediation.
+- `go-fivetran` (Go SDK): hold at `v1.3.22` or earlier until Fivetran confirms account remediation. The provider's GPG key does not sign the SDK, so key rotation is not a condition.
+
+**Example: HashiCorp (December 2026).** Release credentials were reported stolen from its CI on 2026-12-05. HashiCorp has since verified `releases.hashicorp.com` and its own Registry providers (HCSEC-2026-64), so those do not need a blanket hold. That does not cover partner or community providers, or modules.
+
+**Hold commands:**
+
+- **Terraform:** check `git ls-files '*.terraform.lock.hcl'`, set `version = "= 1.9.58"`, and run `terraform init -lockfile=readonly` in CI. `terraform init -upgrade` can move an unpinned provider, so keep it out of CI.
+- **Go:** check `go.mod` and `go.sum`, and hold back update-bot PRs for the module.
+
+If the compromise was in your own CI, go to `incident-triage`.
+
 ## Sources
 
+- Fivetran: [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10): likely exposed release-signing key, and version holds
+- HashiCorp release credentials: [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) (2026-12-07) and [HCSEC-2026-64](https://discuss.hashicorp.com/t/78844)
 - Cloudflare security-audit-skill, [`SUPPLY-CHAIN-AND-RELEASE.md`](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md) (MIT). Principles and attack classes paraphrased; greps written for this repo.
 - GitHub Docs: "Security hardening for GitHub Actions", "About security hardening with OpenID Connect", "Caching dependencies to speed up workflows"
 - SLSA build track, [slsa.dev](https://slsa.dev)

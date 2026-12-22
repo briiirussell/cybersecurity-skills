@@ -406,6 +406,7 @@ have no run of its own. Find it in the activity list, or as the last commit of a
 
 What the job could reach is `cicd-security` (`compromised-writer`). If you only use the provider, hold the version with
 `dependency-audit` ("Signing key reported stolen").
+For the December 2026 HashiCorp bot accounts, see [ci-bot-compromise.md](ci-bot-compromise.md#iocs-hashicorp-bot-accounts-dec-2026).
 
 ---
 
