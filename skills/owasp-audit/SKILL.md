@@ -385,7 +385,7 @@ Render from `findings.json` + `coverage.json` + `hardening-notes.md`. Never hand
 # Security Audit Report
 ## Project: [name]   ## Stack: [technologies]   ## Date: [date]
 ## Mode: full | diff-scoped (partial) — base [sha] → head [sha]
-## Profile: quick | standard | deep   ## Coverage: complete | partial ([N] units deferred/blocked)
+## Profile: quick | standard | deep   ## Coverage: complete | partial ([N] units deferred/blocked, or run cut short)
 ## Prior run: [date / commit, or "none"] — carried forward: [N], re-verified: [N]
 
 ### Summary
@@ -404,7 +404,9 @@ Render from `findings.json` + `coverage.json` + `hardening-notes.md`. Never hand
 ```
 
 If coverage is partial or the run is diff-scoped, say so in the header **and** in the first summary line. A partial
-audit never claims the codebase is clean.
+audit never claims the codebase is clean. A run cut short by budget, context or a failed hunter is partial even when the
+ledger looks finished: ledger rows are the agent's own claims, and only the work behind them counts
+([references/recon-and-coverage.md](references/recon-and-coverage.md#agent-reported-vs-observed)).
 
 **Confirmed findings**, one block each:
 
