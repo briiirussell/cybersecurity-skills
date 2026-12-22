@@ -1,10 +1,11 @@
-# Package-Source Redirection, Agent Extensions, and Shipped Bytecode
+# Package-Source Redirection, Agent Extensions, Shipped Bytecode, and Bare-Name Installs
 
-Companion to `dependency-audit` Steps 1 and 4. Covers three supply-chain surfaces that manifest-and-lockfile audits miss:
+Companion to `dependency-audit` Steps 1 and 4. Covers four supply-chain surfaces that manifest-and-lockfile audits miss:
 
 1. config that **adds or replaces where packages come from** (registry, index, mirror)
 2. **agent extensions** (MCP servers, skills, plugins) that run code fetched at launch, often unpinned
 3. **compiled Python bytecode** shipped without matching source
+4. **install lines in skills and docs** that send a local or private package name to the public registry
 
 Detection ideas adapted (paraphrased) from NVIDIA SkillSpector's dependency-source-redirection, MCP rug-pull, and supply-chain patterns (Apache-2.0). The greps here are written for this repo.
 
@@ -118,8 +119,79 @@ unzip -l dist/*.whl 2>/dev/null | grep -E '\.pyc$'
 
 Finding when a `.pyc` with no source is imported at runtime (a sibling module imports its name, or it sits on `sys.path` ahead of the source). Otherwise it's a hardening note: remove it and add `__pycache__/` and `*.pyc` to `.gitignore` and the package's exclude list. Other concealed executables (prebuilt `.so` / `.node` / `.exe` / `.jar` files in a source package) deserve the same check: is there a build recipe that produces them from source in this repo?
 
+## 4. Bare-name installs in skills and docs, and the 404 retry loop
+
+A README or `SKILL.md` that says `pip install acme-utils` asks whatever index the client is configured to use for that name, and by default that is the public registry. If `acme-utils` is a folder in this repo or a package on a private registry, the public name may belong to nobody, and whoever registers it gets run by every agent and developer who follows the line. Bloom Security (2026-12-15) lists both as root causes of rotted install targets in agent skills: local packages written as public installs, and private packages with no registry configured.
+
+```bash
+# names this repo defines
+git ls-files -z -- '*package.json' | xargs -0 jq -r '.name // empty' | sort -u
+NAME='(^|[(,[:space:]])name[[:space:]]*='   # also matches setup(name="acme-utils", ...)
+rg -n "$NAME" -g pyproject.toml -g setup.cfg -g setup.py -g Cargo.toml .
+# install lines in docs, skills and agent rules
+S='[[:space:]]+'
+INST="(^|[^A-Za-z0-9_.-])(pip[0-9.]*${S}install|uv$S(add|pip${S}install)|(npm|pnpm)$S(i|install|add)|yarn${S}add)${S}[^[:space:]]"
+rg -n --hidden -g '*.md' -g '*.mdc' -g '.cursorrules' "$INST" .
+# portable, same shell
+grep -rnE --include=pyproject.toml --include=setup.cfg --include=setup.py --include=Cargo.toml "$NAME" .
+grep -rnE --include='*.md' --include='*.mdc' --include='.cursorrules' "$INST" .
+```
+
+The manifest search is a starting list, not a complete one. It misses a name built at run time (`setup(name=NAME)` shows the line but not the value, `setup(**meta)` shows nothing) and metadata a build backend generates. It also prints other `name =` keys, such as a Poetry source. Read every `setup.py` in the repo, matched or not; don't run one to get the name.
+
+Compare whole names, not substrings. Python treats case, `-`, `_` and `.` as the same (`Acme_Utils` is `acme-utils`). Ask the user for the list of private package names; the repo may not show them all.
+
+**Check the effective registry config before you classify a line.** The command alone doesn't show where the name goes. Config files, environment variables, npm scope mappings and a private proxy (§1) can send a bare name somewhere private, and an extra index can send a private-looking command to the public registry. Run the §1 greps, then ask the client from the directory where the line would run:
+
+```bash
+# index URLs can embed credentials, so mask them
+pip config list | sed -E 's#//[^/@]*@#//***@#g'      # config files and PIP_* variables
+npm config get registry
+npm config get @acme:registry                        # repeat for each private scope
+```
+
+- These show this machine only. Check the CI job, the container and the agent's environment as well: a developer's private `pip.conf` doesn't protect anyone else who follows the line.
+- uv doesn't read pip's config. Read its own settings and variables from the §1 table. For Yarn and pnpm, read the committed config files.
+- A private proxy counts as private only if it won't serve a public package under the private name. Ask the owner how it handles names it doesn't hold.
+- If you can't see the config that applies, the line is `needs_validation`.
+
+**A private package must have no public fallback index.** `--index-url` replaces the main index only. pip still searches every `extra-index-url` from a config file, `PIP_EXTRA_INDEX_URL` or a requirements file, so the public registry can still win on version. Remove those entries for the install and confirm with `pip config list`. If the machine's config can't change, `PIP_CONFIG_FILE=/dev/null pip --isolated install --index-url <private-index> ...` ignores config files and `PIP_*` variables, including any proxy or CA setting they held; `--extra-index-url` lines in a requirements file still apply.
+
+| The package is | Wrong | Right |
+|---|---|---|
+| In this repo (Python) | `pip install <name>`, `uv add <name>` | `pip install .`, `pip install -e .`, `uv add --editable ./packages/<name>` |
+| In this repo (Node) | `npm install <name>` | `npm install ./packages/<name>`, npm workspaces, or `workspace:*` in pnpm, Yarn Berry and Bun |
+| On a private index (Python) | `pip install <name>` | `pip install --index-url <private-index> <name>==<version>`, with no extra index from flags, config, environment or requirements files. For uv, an index with `explicit = true` plus a `[tool.uv.sources]` entry |
+| On a private registry (Node) | `npm install <name>` | A scoped name with `@acme:registry=<private-registry>` in a committed `.npmrc`. An unscoped name can't be mapped this way: rename it, or use a registry proxy that blocks the public name |
+
+Inside a configured workspace, a bare name can resolve to the local member. Check the workspace config before you flag it, and check where the instruction says to run it: the same line outside the workspace goes to the registry.
+
+**Verdict.** Looking up a name sends it to a public registry, and internal names are sensitive, so ask the owner first. Read metadata only. Never run the install to see what happens.
+
+- The effective config lets the name reach a public registry, the public name is shown to be registerable or belongs to someone else, and an agent, CI job or developer follows the line: `confirmed`, High. A 404 alone doesn't show that a name is registerable. If someone else's package was already installed, hand off to `incident-triage`.
+- Config not checked, name not looked up, or claimability not shown: `needs_validation`, with the missing check as the plan.
+- The organization owns the public name, or the config everyone uses sends the name only to the private registry, with no public fallback: a hardening note. Make the line explicit.
+
+Fingerprint: `dependency-audit/bare-name-install/<file>/<package>`.
+
+**The 404 retry loop.** A person who gets a 404 usually stops. A coding agent often doesn't: it retries close variants of the name or searches the public registry for something similar, and installs what it finds with nobody reviewing the choice. One dead name becomes several guesses, and any of them may be registered by someone hostile. In Bloom's telemetry, 6% of agent install attempts asked for a package the queried registry doesn't have, so this comes up often.
+
+Check for:
+
+- Skills or agent rules that say to retry, try alternatives, or find a similar package when an install fails.
+- Package installs pre-approved with a wildcard (`Bash(npm install:*)`, `Bash(pip install:*)`), so no guess is ever shown to a person.
+- Install lines with no version or digest. Pin them: an exact version plus a lockfile or `--require-hashes`, and `@sha256:` for images. An exact version alone doesn't protect a name nobody owns, because whoever claims the name can publish that version.
+- No rule for a failed install. On its own this is a hardening note.
+
+Wording to recommend for `AGENTS.md`, `CLAUDE.md` or the skill:
+
+> If a package install returns 404 or "not found", stop. Do not retry with a different name, scope, or registry, and do not search for a similar package. Report the exact name and the file that asked for it, and wait for a person to confirm the right source.
+
+An unexpected 404 is a lead for this audit too. Find the line that asked for the name, then decide whether it is local, private, misspelled or gone. In session or CI logs, a 404 followed by a successful install of a similar name means the second package needs review now. GitHub repos, images and domains named by skills are `agent-supply-chain-audit` SK4.
+
 ## Sources
 
+- Bloom Security, ["Skill Rotsquatting: Your Agents Install It. Anyone Can Own It."](https://bloom.security/blog/skill-rotsquatting) (Golan Myers, 2026-12-15): root causes and the 6% figure in §4. Vendor research, as supplied with issue #394, not re-verified. The verdict rules are this repo's.
 - NVIDIA SkillSpector (Apache-2.0): [`docs/DEPENDENCY_SOURCE_REDIRECTION.md`](https://github.com/NVIDIA/SkillSpector/blob/main/docs/DEPENDENCY_SOURCE_REDIRECTION.md), [`mcp_rug_pull.py`](https://github.com/NVIDIA/SkillSpector/blob/main/src/skillspector/nodes/analyzers/mcp_rug_pull.py), [README supply-chain patterns](https://github.com/NVIDIA/SkillSpector/blob/main/README.md#supply-chain-10-patterns). Patterns paraphrased; greps written for this repo.
 - Alex Birsan, "Dependency Confusion: How I Hacked Into Apple, Microsoft and Dozens of Other Companies" (2021)
 - pip documentation, "Secure installs" and `--extra-index-url` notes; Cargo book, "Source replacement"; Maven "Using Mirrors for Repositories"

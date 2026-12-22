@@ -2,7 +2,8 @@
 
 Loaded from `agent-supply-chain-audit` Step 2. A skill's name, rank and install count say nothing about who published
 it. Check where each skill came from (SK1), what is in its folder (SK2), and whether it asks to run before anyone uses
-it (SK3).
+it (SK3). Whether the packages, repos and domains it names still belong to anyone is SK4,
+in [rotsquatting.md](rotsquatting.md).
 
 Reported case: JFrog Security Research,
 ["LeaderboardCoup"](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/) (Yair
