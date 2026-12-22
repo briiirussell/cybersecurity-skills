@@ -32,6 +32,8 @@ when a malicious item has already run; `personal-opsec` for the operator's own m
 - Any third-party repo (a candidate, an issue repro, interview homework, a fork): clone it, then read its agent config,
   hooks, `.vscode/tasks.json` and `package.json` scripts with `cat` or `rg` **before** starting Claude Code, Codex,
   Cursor or VS Code in it. Hooks and folder-open tasks fire on open (BH5; IN1–IN4; `personal-opsec`).
+- Restricted Mode is not a safe way to look. In an editor without the CVE-2026-70094 fix (MC1), opening the folder runs
+  the repo's code before the trust prompt. Read it in a browser, a read-only CLI, or a disposable VM or container.
 - Read-only. Config files hold tokens: when a match contains a secret, report the file and key name, redact the value
   to prefix + last 4, and hand it to `secrets-audit`. Don't paste secret values into the conversation.
 - Never run an item to see what it does (no launching MCP servers, no running bundled scripts or hook commands). Where
@@ -202,8 +204,11 @@ references only.
 ### MCP client (MC1–MC3)
 
 The editor that talks to those servers is part of the same supply chain. MC1: each editor that loads MCP servers and
-its version. VS Code below 1.145.3 is **high**; a fork (Cursor, Windsurf, VSCodium) is `needs_validation` until its
-release notes name the upstream build. MC2: legacy SSE transport entries. MC3: install links and network workspaces,
+its version. VS Code below 1.145.3 is **high**. For a fork (Cursor, Antigravity, Positron, Kiro, Devin Desktop,
+Windsurf, VSCodium), the marketing version isn't enough: read the upstream base in its `product.json` and the bundled
+`ms-vscode.js-debug` version. Flag a base below 1.145.3 with no documented backport of CVE-2026-70094 (a repo runs code
+on folder open, before Restricted Mode applies): **high** or `needs_validation` per the verdict table, with dated vendor
+status, in [references/vscode-forks.md](references/vscode-forks.md). MC2: legacy SSE transport entries. MC3: install links and network workspaces,
 hardening notes unless one was already approved. Commands and CVEs: [references/mcp-client.md](references/mcp-client.md).
 
 ### Reference servers (MS1, MS2)
@@ -381,7 +386,7 @@ Anchors for this surface:
 | Severity | Typical shape |
 |---|---|
 | Critical | Active item sends credentials, transcripts, or source to an external host; concealed directive that runs commands or disables approvals; a known-bad or code-prepended IDE extension on disk (EX1, EX4); an agent installer whose source cannot be shown (IN1), or a Homebrew remote that is not Homebrew/brew (IN2); an install-time package that already rewrote agent config (strutil-core class); a lookalike agent CLI installed (IN5); a committed hook nobody accounts for (CC2); a directive that forbids reading a file and asks for it to run; several repo triggers that run the same file (BH5d); an item a reputation source lists as malicious (RL1) |
-| High | Hook or bundled script with undeclared egress; project settings that bypass permissions or reroute model traffic; persistence into instruction files, settings, or shell init; a deploy token on the laptop that can ship to production (IN3); VS Code below 1.145.3, the MCP-client fixes (MC1); `mcp-server-git` below 2026.11.27 (MS1); a `folderOpen` task or project script that runs a hidden repo file (BH5a–BH5c) |
+| High | Hook or bundled script with undeclared egress; project settings that bypass permissions or reroute model traffic; persistence into instruction files, settings, or shell init; a deploy token on the laptop that can ship to production (IN3); VS Code below 1.145.3, or a fork confirmed without the CVE-2026-70094 fix (MC1); `mcp-server-git` below 2026.11.27 (MS1); a `folderOpen` task or project script that runs a hidden repo file (BH5a–BH5c) |
 | Medium | Unpinned MCP server or git-installed skill with broad tool access; an unreviewed agent extension on auto-update on a machine with production access (EX2); unscoped `Bash` + `WebFetch` pre-approval; tool description that steers the model toward another tool or extra data; an app-added session hook the user did not review (AP2, AP3), without calling the vendor malicious; a remote-control feature plus a browser extension that can run on the agent's site (WB1+WB2), worded as an exposure: a hijacked extension could drive the agent; `server-filesystem` on a date version or below 2.4.0 (MS1); committed agent config with no code owner on a branch that takes direct pushes (CC1). AP2, AP3 and WB1+WB2 rate high on a machine that holds production or deploy credentials |
 | Low | Unpinned item with narrow reach; over-broad trigger that shadows another skill; `mcp-server-fetch` below 2026.11.27 or `server-memory` below 2.2.2 (MS1) |
 
@@ -477,7 +482,8 @@ Write the machine-readable findings first, validate them, then render the markdo
 - App-installed plugins (AP1–AP5), checked 2026-11-04: [postman-app-support#14370](https://github.com/postmanlabs/postman-app-support/issues/14370). One user's evidence, not reproduced on a clean Mac. No CVE. Do not call the vendor malicious.
 - Web-to-agent bridges (WB1–WB4), checked 2026-11-05: [Forever Security, ThisBash](https://forever.security/blog/thisbash-claude-dispatch-browser-extension-rce) (2026-11-04) and [The Register](https://www.theregister.com/research/2026/11/05/anthropic-wont-fix-a-claude-dispatch-flaw-that-could-let-attackers-execute-remote-commands-across-corporate-boundaries/5307684) (2026-11-05). No CVE. Remote Control and Cowork are vendor-unconfirmed.
 - Socket, "Shai-Hulud Descendant Surfaces in Malicious Ruby Gem" (2026-11-06) — [write-up](https://socket.dev/blog/shai-hulud-descendant-malicious-ruby-gem). `paleasbest.top` is an IOC for strutil-core 1.0.1 only, not a standing blocklist.
-- VS Code 1.145.3 MCP-client fixes (2026-11-10) — [security advisories](https://github.com/microsoft/vscode/security/advisories) (MC1–MC3). Fork status was not confirmed on 2026-11-11.
+- VS Code 1.145.3 MCP-client fixes (2026-11-10) — [security advisories](https://github.com/microsoft/vscode/security/advisories) (MC1–MC3)
+- VS Code fork lag and CVE-2026-70094 (MC1): [Pluto Security](https://pluto.security/blog/ai-ides-zero-click-rce/) (2026-12-21), [MSRC](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-70094). Vendor status is Pluto's, as of 2026-12-21.
 - Anti-inspection directives and repo auto-run triggers (BH5), checked 2026-11-18: [Bitdefender Labs](https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign) (2026-11-17), SafeDep [Miasma GitHub arm](https://safedep.io/blog/miasma-worm-ai-coding-agent-config-injection) and [config files that run code](https://safedep.io/blog/config-files-that-run-code). Vendor research, no CVE.
 - MCP reference servers v2.4.0 (2026-11-11), v2.5.0 (2026-11-18), v2.6.0 (2026-11-27) — [releases](https://github.com/modelcontextprotocol/servers/releases), [advisories](https://github.com/modelcontextprotocol/servers/security/advisories) (MS1, MS2)
 - Committed agent config change control (CC1–CC3) and lookalike agent CLIs (IN5), checked 2026-11-18: [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold/) (2026-11-16, vendor research, no CVE), [GHSA-vp2q-gp5r-xh5j](https://github.com/advisories/GHSA-vp2q-gp5r-xh5j) / [MAL-2026-19243](https://osv.dev/vulnerability/MAL-2026-19243)
@@ -503,4 +509,5 @@ This skill links to supporting files under `references/`. They are not inlined i
 - [references/severity-calibration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/severity-calibration.md)
 - [references/to-sarif.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/to-sarif.mjs)
 - [references/validate-findings.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/validate-findings.mjs)
+- [references/vscode-forks.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/vscode-forks.md)
 - [references/web-to-agent-bridges.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/agent-supply-chain-audit/references/web-to-agent-bridges.md)

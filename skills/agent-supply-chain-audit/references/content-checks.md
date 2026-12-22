@@ -227,7 +227,9 @@ repository is safe. Opening it is not." Other repos in the same campaign used a 
 the malware can commit to more repos with stolen GitHub or GitLab tokens.
 
 The gates, as SafeDep describes them: VS Code opens an unfamiliar folder in Restricted Mode and runs no tasks until
-the user trusts it. Claude Code and Gemini CLI ask for folder trust once. After that the hook runs on every later
+the user trusts it. Separately, in VS Code below 1.145.3 and in forks without the fix,
+CVE-2026-70094 lets a repo run code through the built-in JavaScript debugger before trust is granted
+([vscode-forks.md](vscode-forks.md)). Claude Code and Gemini CLI ask for folder trust once. After that the hook runs on every later
 session, with no second prompt. Pulling a bad commit into a folder that is already trusted skips the prompt. Package-manager scripts
 have no gate.
 

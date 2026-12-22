@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.14.0 | 2026-11-29 |
+| agent-supply-chain-audit | 1.15.0 | 2026-12-21 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -28,7 +28,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
 | owasp-audit | 1.22.0 | 2026-12-21 |
-| patch-sweep | 1.21.0 | 2026-12-21 |
+| patch-sweep | 1.22.0 | 2026-12-21 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.132.0 (2026-12-21)
+
+The latest version of an AI IDE can still contain an old VS Code. CVE-2026-70094 runs a repository's code when the folder opens, before Restricted Mode applies. Microsoft fixed it in VS Code 1.145.3 on 2026-11-10, and several forks were still reported vulnerable weeks later. agent-supply-chain-audit 1.15.0, patch-sweep 1.22.0.
+
+**Added**
+- agent-supply-chain-audit `references/vscode-forks.md`: a command that lists each installed fork's `product.json` version fields and its bundled `ms-vscode.js-debug` version, rules for when a field identifies the upstream base, a verdict table, and vendor status reported by Pluto Security as of 2026-12-21. Devin Desktop is fixed in 3.17.16. Amazon Kiro 1.7.25 includes the fixed component, not yet independently confirmed by Pluto. Cursor 3.34.14, Google Antigravity 2.8.0 and Posit Positron 2026.11.1-4 are reported vulnerable.
+- agent-supply-chain-audit Step 0: don't open an unfamiliar repo in Restricted Mode just to look. Use a browser, a read-only CLI, or a disposable VM or container.
+- patch-sweep Step 4: an upstream fork lag row. Each fork is tracked separately, and updating stock VS Code doesn't close it. Neither does a recent upstream base if the bundled `js-debug` is outdated or unverified. Step 5 gets the stopgap, which doesn't count as `Mitigated`.
+- A trigger prompt for each skill.
+
+**Changed**
+- agent-supply-chain-audit MC1: a fork version reported vulnerable to CVE-2026-70094 can now be a confirmed high; before, forks were always `needs_validation`. A backport of this CVE doesn't clear the MCP-client fixes from the same VS Code release. The BH5 note now says this CVE runs code through the debugger before trust is granted, separately from the `folderOpen` task gate.
+
+Details are from issue #397 (reporting Pluto Security's 2026-12-21 status). KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #397.
 
 ### 1.131.0 (2026-12-21)
 
