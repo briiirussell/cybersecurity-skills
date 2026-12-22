@@ -135,7 +135,30 @@ rg -n "^export (async )?function (GET|POST|PUT|PATCH|DELETE)|^export const (GET|
 
 **Verify:** same bar as the main A01 checklist. Rejected only by a guard that runs for that method on every path.
 
-### 5. Caching and revalidation leaking per-user data (A01, A02)
+### 5. A layout is not an auth gate (A01)
+
+**Look for:** auth or role checks that live only in `layout.tsx` (a `redirect()`, `return null`, or swapping
+`children` for a login prompt) while the pages, parallel-route slots (`@slot/`), `generateMetadata`, or loaders under
+that layout call the data layer with no check of their own. The router renders segments and slots on its own, so a
+layout that hides them doesn't stop them from running or from showing up in the RSC payload. Layouts also don't
+re-render on client navigation, so a check there isn't re-run per route. With Cache Components, session reads move
+behind a `<Suspense>` boundary instead of the layout's top level, so expect more layouts that check late or not at all.
+
+**Find candidates:**
+
+```bash
+rg -l "redirect\(|getSession|auth\(\)|verifySession|currentUser" -g '**/layout.{tsx,jsx,ts,js}' -g '!node_modules'
+# then, under each of those directories: pages, slots and metadata that read data
+rg -n "export (async )?function generateMetadata|export default async function" -g '**/{page,default}.{tsx,jsx}' <dir>
+```
+
+**Verify:** confirmed when a lower-trust caller gets the page's data, or it appears in the RSC payload, without passing
+a check inside the page, the slot, `generateMetadata`, or a server-only data access layer. Name the `file:line` of the
+unguarded read. Rejected when the data access layer checks the session and ownership on every read the page makes.
+Rate High or Critical only when private data is actually reachable; a layout-only check in front of data that is
+public anyway is a hardening note.
+
+### 6. Caching and revalidation leaking per-user data (A01, A02)
 
 **Look for:**
 - `unstable_cache(fn, keyParts)` where `fn` returns user- or tenant-specific data and `keyParts` / the arguments don't
@@ -156,7 +179,7 @@ and a second principal's request is served from that entry. CDN behaviour depend
 issue is `needs_validation` until someone runs `curl -sI` against the deployed origin as two users and compares
 `age` / `x-vercel-cache` / `cf-cache-status`.
 
-### 6. Version-specific advisories (A03, hand off)
+### 7. Version-specific advisories (A03, hand off)
 
 Check the installed `next` and React versions against current advisories. Examples worth knowing:
 
@@ -166,6 +189,7 @@ Check the installed `next` and React versions against current advisories. Exampl
 | CVE-2024-34351 | Server action redirect to a relative path trusted the `Host` header (SSRF), self-hosted only | 14.1.1 |
 | CVE-2025-55182 | React Server Components payload decoding allowed remote code execution in App Router apps ("React2Shell"; the Next.js-specific ID CVE-2025-66478 was merged into it) | Next.js 15.0.5, 15.1.9, 15.2.6, 15.3.6, 15.4.8, 15.5.7, 16.0.7; React 19.0.1, 19.1.2, 19.2.1 |
 | GHSA-673q-mjm6-r5xr (no CVE) | Critical. Unauthenticated RCE in App Router apps with Cache Components when a `use cache` function returns multiple typed arrays (upstream React GHSA-xqc2-xf4c-x3h3). No workaround; Next.js says to upgrade even if no function looks like that | 16.4.1 (affected 16.0.0–16.4.0; GitHub lists no 15.x range) |
+| GHSA-2xp9-vwfh-vxw4 (no CVE) | Critical. Unauthenticated RCE in the Image Optimization API when AVIF files are used, from a libheif bug (CVE-2026-84383, fixed in libheif 1.23.2) reached through `sharp`. The release disabled AVIF optimization | 15.5.24, 16.3.3 (affected 10.0.0–15.5.23, and below 16.3.3 on 16.x) |
 | GHSA-2464-fhr4-w9xw (CVE-2026-96889) | Critical. RCE through the Image Optimization API with SVG, from a memory bug in an upstream library, when Next.js runs on glibc-based Linux. Workaround: the `sharp` Next.js uses must be 0.35.5 or later | 15.5.28, 16.4.1 (affected 10.0.0–15.5.27, 16.0.0–16.4.0) |
 | GHSA-p3m5-59mp-jv5r (CVE-2026-94482) | High. CPU-exhaustion DoS in App Router apps with at least one Server Action (upstream React GHSA-h3gv-c5rc-p453). Pages Router apps and apps without Server Actions aren't affected | 15.5.28, 16.4.1 (affected 13.0.0–15.5.27, 16.0.0–16.4.0) |
 
@@ -188,7 +212,10 @@ rg -n "'use cache'|\"use cache\"" -g '!node_modules' .           # GHSA-673q exp
 
 An affected `next` version is an A03 hand-off to `dependency-audit` either way. Call out `sharp` below 0.35.5 on a
 glibc Linux deployment where the optimizer serves SVG. Record the runtime's libc (Alpine images use musl) rather than
-guessing. Runtime advisories that need a Node.js upgrade rather than a `next` upgrade, such as the Node.js Brotli
+guessing. For GHSA-2xp9, match on the GHSA id and the fixed `next` version (there is no CVE on the Next.js record),
+and check `images.formats` in `next.config.*` for `image/avif`. An app that never optimizes AVIF is lower risk, but
+upgrade anyway. The libheif copy lives inside `sharp`'s prebuilt libvips, so no lockfile line names it
+(`dependency-audit` `references/bundled-native-libraries.md`). Runtime advisories that need a Node.js upgrade rather than a `next` upgrade, such as the Node.js Brotli
 decoder RCE (CVE-2026-111497, which Next.js image optimization doesn't block when self-hosted), belong to
 `patch-sweep`.
 
@@ -266,8 +293,14 @@ Paraphrased, not copied:
   [NVD CVE-2026-96889](https://nvd.nist.gov/vuln/detail/CVE-2026-96889);
   [Vercel: Node.js Brotli advisory](https://vercel.com/kb/bulletin/node-js-security-advisory). Proposed by
   @coreyhaines31 in issue #233
+- [GHSA-2xp9-vwfh-vxw4](https://github.com/vercel/next.js/security/advisories/GHSA-2xp9-vwfh-vxw4) (AVIF / libheif)
+  and [Vercel's libheif write-up](https://vercel.com/blog/reproducing-disclosing-and-fixing-the-libheif-vulnerability-with-hacktron-and-the-maintainers).
+  Proposed by @coreyhaines31 in issue #328
 - ORM docs: [Drizzle `sql` operator](https://orm.drizzle.team/docs/sql) (`sql.raw()` is not escaped), [Prisma raw
   queries](https://www.prisma.io/docs/orm/prisma-client/using-raw-sql/raw-queries) (the `Unsafe` methods and
   `Prisma.raw`). Proposed by @coreyhaines31 in issue #337
-- Next.js docs: [Data security](https://nextjs.org/docs/app/guides/data-security),
+- Next.js docs: [Authentication, "Layouts and auth checks"](https://nextjs.org/docs/app/guides/authentication#layouts-and-auth-checks)
+  and [Authentication with Cache Components](https://nextjs.org/docs/app/guides/authentication-with-cache-components)
+  (check 5; proposed in issue #325),
+  [Data security](https://nextjs.org/docs/app/guides/data-security),
   [Upgrading to version 16](https://nextjs.org/docs/app/guides/upgrading/version-16) (`middleware` → `proxy`)
