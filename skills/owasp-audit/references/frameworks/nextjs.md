@@ -233,7 +233,9 @@ contain request data.
   `$executeRawUnsafe` take a plain string, and Prisma's docs say they risk SQL injection. `Prisma.raw()` inside a
   tagged template is the same hole.
 - Identifiers (column, table, `ORDER BY` field, sort direction) can't be bound as parameters. A dynamic one needs an
-  allowlist, which is usually why someone reached for `sql.raw` in the first place.
+  allowlist, which is usually why someone reached for `sql.raw` in the first place. The same goes for object keys:
+  `Object.keys(await req.json())` or `Object.fromEntries(formData)` used as column names lets the caller pick the
+  identifier ([names, not values](../checklist-details.md#a05-names-not-values)).
 
 ```bash
 rg -n 'sql\.raw\(|\$queryRawUnsafe|\$executeRawUnsafe|Prisma\.raw\(' src app lib -g '!node_modules'

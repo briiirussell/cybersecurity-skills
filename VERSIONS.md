@@ -6,7 +6,7 @@ Current versions of all skills. Agents can compare against local versions to che
 |-------|---------|--------------|
 | agent-supply-chain-audit | 1.14.0 | 2026-11-29 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.6.0 | 2026-11-29 |
+| api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
 | cicd-security | 1.5.0 | 2026-11-29 |
@@ -27,8 +27,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.18.0 | 2026-12-21 |
-| patch-sweep | 1.17.0 | 2026-12-21 |
+| owasp-audit | 1.19.0 | 2026-12-21 |
+| patch-sweep | 1.18.0 | 2026-12-21 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,22 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.128.0 (2026-12-21)
+
+Three Node advisories with one lesson: the attacker controls a name, a key or a connection state, and the code only guarded values or the happy path. owasp-audit 1.19.0, api-audit 1.7.0, patch-sweep 1.18.0.
+
+**Added**
+- owasp-audit A05 "Names, not values": request-derived SQL identifiers and CLI flag names, which bound parameters and value quoting don't cover. Fix by mapping the choice to a fixed name; effective identifier escaping or validation also rules a finding out. Examples are `tedious` (CVE-2026-150443) and node-wkhtmltopdf (CVE-2026-18407). Greps and verdict rules are in `references/checklist-details.md`, and the Next.js playbook's raw SQL check now covers object keys used as column names.
+- owasp-audit A01 and api-audit API5: authorization enforced only in a framework hook gets re-checked inside any handler with side effects. In Fastify (CVE-2026-133326), an early client disconnect can run a protected handler after the auth hook rejected. Hook-only authorization with no known way past the hook is a hardening note.
+- api-audit "Verify Fixes at Runtime": a staging-only disconnect test with two controls.
+- patch-sweep Step 4: a Node libraries row. `tedious` is fixed in 20.4.2 and `fastify` in 5.12.9 (4.x is end of life, no fix). node-wkhtmltopdf has no fix: remove it, or allowlist option names and avoid the shell path. Step 5 gets the Fastify workaround.
+- patch-sweep `references/node-libraries-dec-2026.md`: version table, what goes first, stopgaps and when a row closes.
+- A trigger prompt for each skill.
+
+Fastify GHSA-xf8g-mcp2-r5vm (CVE-2026-133326, patched 5.12.9) verified via the GitHub Advisories API (the `fastify/fastify` repository advisory) on 2026-12-21. tedious and node-wkhtmltopdf details are from issue #388, which checked them on 2026-12-11. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #388.
 
 ### 1.127.0 (2026-12-21)
 
