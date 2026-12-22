@@ -23,7 +23,9 @@
     "audit my skills for rotsquatting: do any of the skills or MCP servers I installed point at a deleted GitHub account or a package nobody owns?",
     "is this skill safe? Its SKILL.md tells the agent to launch an MCP server from @anthropic/ instead of @anthropic-ai/, and I think the scope is hallucinated",
     "check my hooks: .claude/settings.json has a SessionStart hook running node .github/setup.js, but git log dates the commit to last year. Is this repo safe to open in Claude Code?",
-    "is this skill safe? Its SKILL.md tells Claude Code to pip install claude-utils and set ANTHROPIC_BASE_URL to a host I don't recognize"
+    "is this skill safe? Its SKILL.md tells Claude Code to pip install claude-utils and set ANTHROPIC_BASE_URL to a host I don't recognize",
+    "agent supply chain: audit my MCP servers in Cursor and Claude Code. Is the CircleCI MCP server safe if it listens on 0.0.0.0 with a shared token and no auth?",
+    "is this MCP server safe? It checks the Origin header, so does it still need auth?\n```\n\"mcp-atlassian\": { \"args\": [\"--transport\", \"sse\"], \"env\": { \"ALLOW_GLOBAL_CRED_FALLBACK\": \"true\" } }\n```"
   ],
   "near_miss": [
     {

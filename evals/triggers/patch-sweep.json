@@ -22,7 +22,8 @@
     "Pydantic Logfire CVE just dropped. Which of our Python apps and workers are still below logfire 6.0.1? Patch them all",
     "VS Code Restricted Mode bypass CVE-2026-70094: we updated VS Code everywhere, but which developer machines still run a vulnerable Cursor, Antigravity or Kiro? Patch them all",
     "mcp-memory-service CVE just dropped. Which of our servers and developer machines are still below 11.8.2 with OAuth turned on? Patch them all",
-    "redis-commander CVE just dropped. Which of our servers and containers are still below 1.0.2 with SSO on and no HTTP_USER set? Patch them all"
+    "redis-commander CVE just dropped. Which of our servers and containers are still below 1.0.2 with SSO on and no HTTP_USER set? Patch them all",
+    "patch sweep across the fleet: CircleCI MCP server and mcp-atlassian CVEs just dropped. Inventory every developer machine and server still on a vulnerable version (below 0.19.2 or 0.23.1) and patch them all"
   ],
   "near_miss": [
     {
