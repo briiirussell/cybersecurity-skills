@@ -6,7 +6,8 @@
     "should we use RBAC or ABAC for our app's authorization model?",
     "set up just-in-time access and break-glass accounts",
     "way too many people have admin, how do we clean up privilege creep?",
-    "audit our OAuth identity setup: dynamic client registration is open, and service accounts use the client_credentials grant. Who can get access without an admin approving it?"
+    "audit our OAuth identity setup: dynamic client registration is open, and service accounts use the client_credentials grant. Who can get access without an admin approving it?",
+    "we're moving our internal admin tools to SSO only and removing the old shared passwords. Audit the identity setup: could any app stop requiring sign-in once its local login is gone?"
   ],
   "near_miss": [
     {

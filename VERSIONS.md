@@ -20,15 +20,15 @@ Current versions of all skills. Agents can compare against local versions to che
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
-| iam-audit | 1.3.0 | 2026-12-22 |
+| iam-audit | 1.4.0 | 2026-12-22 |
 | incident-triage | 1.13.0 | 2026-11-29 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.23.0 | 2026-12-22 |
-| patch-sweep | 1.23.0 | 2026-12-22 |
+| owasp-audit | 1.24.0 | 2026-12-22 |
+| patch-sweep | 1.24.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,19 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.134.0 (2026-12-22)
+
+Moving an app to SSO and removing its old password can turn its login off. `redis-commander` decided whether auth was on from the HTTP Basic settings alone, so an SSO-only install let anyone in (CVE-2026-157031). iam-audit 1.4.0, owasp-audit 1.24.0, patch-sweep 1.24.0.
+
+**Added**
+- owasp-audit A07 "Multi-mode auth that fails open": greps, four questions to answer from the code, verdict rules and a fail-closed startup check in `references/checklist-details.md`. It covers auth-off flags that ignore SSO, token exchanges that skip verification, and local logins that match empty credentials.
+- iam-audit "Multi-mode authentication and SSO-only apps", with `references/multi-mode-auth.md`: five checks, evidence, verdicts, and a test to run before removing an app's local login. The migration playbook links to it. Two new finding classes: `auth-mode-fail-open` and `empty-local-credential`.
+- patch-sweep Step 4: a redis-commander row. >= 0.7.0, < 1.0.2 is fixed in 1.0.2, and it is urgent where `SSO_ENABLED=true` without complete Basic credentials. Step 5 gets the stopgaps.
+- patch-sweep `references/redis-commander-dec-2026.md`: verdicts by setting, a read-only status check, stopgaps, and when a row closes.
+- A trigger prompt for each skill.
+
+GHSA-ffqj-cp2f-gx9w / GHSA-59pm-w6r9-r9qm / CVE-2026-157031 details are from issue #406. The network and Basic-credential stopgaps are derived from the root cause, not quoted from the vendor. KEV and EPSS: not checked on 2026-12-22.
 
 ### 1.133.0 (2026-12-22)
 
