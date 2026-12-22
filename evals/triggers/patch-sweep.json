@@ -17,7 +17,8 @@
     "Node 26.15.1 turned out to be a critical JSON.parse fix. Which of our apps, containers and Vercel projects still run Node 26.15.0 or older? Patch them all",
     "Node.js December security release is out: sweep all our repos for anything below 22.24.0 / 24.24.0 and flag the ones doing mTLS with rejectUnauthorized: false",
     "tedious, node-wkhtmltopdf and Fastify advisories all landed this week. Which of our Node apps are below tedious 20.4.2 or fastify 5.12.9? Patch them all",
-    "PickBucket CVE just dropped. Which of our apps run self-hosted Supabase Storage below 1.89.10 or open-source MinIO? Patch them all"
+    "PickBucket CVE just dropped. Which of our apps run self-hosted Supabase Storage below 1.89.10 or open-source MinIO? Patch them all",
+    "Next.js December security release is out. Which of our Vercel projects are still below 16.5.2 or 15.5.31? Patch them all and redeploy"
   ],
   "near_miss": [
     {

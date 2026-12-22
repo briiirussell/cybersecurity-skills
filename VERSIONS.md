@@ -27,8 +27,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.20.0 | 2026-12-21 |
-| patch-sweep | 1.19.0 | 2026-12-21 |
+| owasp-audit | 1.21.0 | 2026-12-21 |
+| patch-sweep | 1.20.0 | 2026-12-21 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,24 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.130.0 (2026-12-21)
+
+Next.js stopped issuing advisories for Proxy (middleware) bypasses, so a version check can't catch the next one. The same release fixes a credential leak on Vercel-hosted apps that only a `next` bump closes. owasp-audit 1.21.0, patch-sweep 1.20.0.
+
+**Added**
+- owasp-audit Next.js playbook, check 2: authorization that lives only in `middleware` / `proxy` is reportable under A01 on any version, with no CVE needed. It is `needs_validation` until a path around Proxy is shown, not a hardening note. SKILL.md and the hook-only rule in `references/checklist-details.md` point to it.
+- owasp-audit Next.js playbook, check 7: the eight advisories of 2026-12-15 (fixed in 16.5.2 / 15.5.31) and two `'use cache'` root-param leaks fixed in 16.4.5 (CVE-2026-119351, CVE-2026-119790), with candidate searches for five of them. The searches find code to read; they don't cover every precondition or establish exposure. GHSA-4f2j-f7g9-g3gf (CVE-2026-154798) is the worked case for tracing a Server Action redirect through its second hop. Check 6 covers root params missing from cache keys.
+- patch-sweep Step 4: a Next.js row with floors 16.5.2 and 15.5.31. Vercel's managed runtime doesn't cover GHSA-4f2j: bump `next` and redeploy. Next.js 13 and 14 need a major upgrade.
+- patch-sweep `references/nextjs-dec-2026.md`: floors, what goes first, workarounds and when a row closes.
+- A trigger prompt for each skill.
+
+**Changed**
+- patch-sweep board examples use the new Next.js floors. The playbook's second "check 7" (raw SQL) is now check 8.
+
+GHSA-4f2j-f7g9-g3gf (CVE-2026-154798, patched in 16.5.2 / 15.5.31) verified via `/repos/vercel/next.js/security-advisories/GHSA-4f2j-f7g9-g3gf` on 2026-12-21; the global `/advisories/GHSA-4f2j-f7g9-g3gf` returned 404 on 2026-12-21. GHSA-vc7v-qv4w-wrv8 and GHSA-mfr8-8qww-v76h verified via `/advisories/` on 2026-12-21. nextjs.org blog reachable (HTTP 200) on 2026-12-21. KEV and EPSS: not checked on 2026-12-21. Remaining details are from issue #392, which checked them on 2026-12-16.
+
+Proposed by @coreyhaines31 in #392.
 
 ### 1.129.0 (2026-12-21)
 
