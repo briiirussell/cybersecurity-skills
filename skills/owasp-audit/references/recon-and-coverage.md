@@ -115,6 +115,21 @@ The authoritative shape lives in [coverage.schema.json](coverage.schema.json). V
 for X" without naming the paths read, or a framework's reputation. A check names an invariant, how you tested it, and
 what you found.
 
+### Agent-reported vs observed
+
+Every ledger row is the agent's own account of what it checked. Keep that apart from what someone else can see for
+themselves: the commands that actually ran and their output, the files actually opened, `reviewed_paths` that exist and
+contain the cited lines, and whether the run finished or was cut short. A made-up "checked, clean" row is worse than no
+row, because it hides the gap.
+
+- **Trust the row only as far as the observable work behind it.** A `covered` check whose cited `file:line` isn't in
+  `reviewed_paths`, or doesn't say what the result claims, is a weak unit (see the critic below).
+- **No credit for a class nobody worked on.** If the checklist or a hunter's assignment included an attack class and no
+  unit shows observable work on it, report that class as not reviewed. It is never clean by omission.
+- **A run that didn't finish is incomplete.** Budget or context ran out, the user stopped it, or a hunter crashed or
+  returned junk (see [orchestration.md](orchestration.md)): record that in `architecture.md` and report the run as
+  **partial**, even if every unit in the ledger looks tidy.
+
 When a unit's candidates get their verdicts:
 
 - **All `rejected`:** move the unit to `covered`. Keep the rejected fingerprints in `finding_fingerprints[]`, and add a
@@ -137,7 +152,9 @@ holes in the ledger and returns `missing_units`:
 - **Unchecked parallel paths.** A boundary checked on one surface but not on its siblings: the REST route and the server
   action that write the same table, `PUT` hardened but `POST /:id/send` not, v1 and v2 of the same API.
 - **Thin `covered` units.** Empty or generic checks, `reviewed_paths` that don't include the guard the check relies on,
-  or a check whose result doesn't state the invariant held.
+  or a check whose result doesn't state the invariant held. Spot-check a few: open the cited line and confirm it says
+  what the result claims. A hunter that came back with zero candidates and only the bare minimum check on every unit
+  gets its units re-read here.
 - **Unjustified exclusions.** `out_of_scope` / `not_applicable` / `deferred` with no reason, or a reason that doesn't
   hold up ("internal only" with a public route).
 - **Stale `candidate` units.** Fingerprints with no verdict.
@@ -165,8 +182,9 @@ budget is spent). How many critic waves to run depends on the run profile ([orch
   shows up through its findings, not here. List the surface, boundary,
   category, and the check's invariant and result. Don't hand-write this section.
 - **Deferred / out of scope** lists every `deferred`, `out_of_scope`, and `blocked` unit with its reason.
-- If any in-scope unit is `deferred` or `blocked`, or the run was diff-scoped, the report header says **partial**
-  (`diff-scoped (partial)` for diff mode). A partial audit never says "no issues found" about the whole codebase.
+- If any in-scope unit is `deferred` or `blocked`, the run was diff-scoped, or the run was cut short, the report header
+  says **partial** (`diff-scoped (partial)` for diff mode). A partial audit never says "no issues found" about the whole
+  codebase, and a tidy ledger alone can't make it say so.
 
 ## Sources
 
@@ -176,4 +194,7 @@ Paraphrased and adapted, not copied:
   (recon pass, architecture summary, coverage ledger), [HUNTING.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/HUNTING.md)
   (coverage-critic waves), [validate-coverage-ledger.cjs](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/validate-coverage-ledger.cjs)
 - Strix (Apache-2.0): [tools/coverage/tools.py](https://github.com/usestrix/strix/blob/main/strix/tools/coverage/tools.py)
-  (per-unit coverage outcomes)
+  (per-unit coverage outcomes), [report/coverage.py at 1152d53](https://github.com/usestrix/strix/blob/1152d53579d5b3af37ada8c798f197ab093b99c6/strix/report/coverage.py)
+  (agent-reported vs runtime-observed coverage, a cut-short run marked incomplete)
+- Cloudflare, [Build your own vulnerability harness](https://blog.cloudflare.com/build-your-own-vulnerability-harness)
+  (2026-06-18): shallow zero-finding hunters, errors that look like a clean finish

@@ -15,7 +15,7 @@ the sink holds.
 
 - [Attacker-controlled contexts](#attacker-controlled-contexts)
 - [1. pwn-request](#1-pwn-request) · [2. script-injection](#2-script-injection) · [3. excessive-permissions](#3-excessive-permissions)
-- [4. unpinned-action](#4-unpinned-action) · [5. oidc-trust](#5-oidc-trust) · [6. self-hosted-runner](#6-self-hosted-runner)
+- [4. unpinned-action](#4-unpinned-action) · [5. oidc-trust](#5-oidc-trust) · [6. self-hosted-runner](#6-self-hosted-runner) ([runner reach](#runner-reach), [one-off environments](#one-off-environments), [agent sandboxes](#agent-sandboxes-probe-from-inside-then-recheck))
 - [7. fork-secrets](#7-fork-secrets) · [8. cache-poisoning](#8-cache-poisoning) · [9. artifact-trust](#9-artifact-trust)
 - [10. comment-command](#10-comment-command) · [11. unprotected-publish](#11-unprotected-publish) · [13. compromised-writer](#13-compromised-writer)
 - [zizmor audit map](#zizmor-audit-map) · [Platform facts](#platform-facts) · [Safe shapes](#safe-shapes-do-not-raise)
@@ -255,6 +255,61 @@ also have custom names: confirm with the runners API.
 previous one left: files, credentials in the home directory, Docker images, background processes. On public repos
 GitHub's guidance is not to use self-hosted runners at all, unless they're ephemeral and isolated.
 
+### Runner reach
+
+The checks above ask who can get a job onto the runner. This one asks what the runner can reach once they do. For
+each self-hosted or larger runner, write one row: the networks it joins (tailnet, VPC, peering, VPN), the secrets,
+cloud roles and tokens it holds outside any one job, and what its jobs actually use.
+
+| Runner | Networks | Standing secrets / roles | Used by its jobs | Extra reach |
+|---|---|---|---|---|
+
+**Finding when** the runner can reach production data stores or admin planes (database ports, Kubernetes API,
+cloud consoles, the tailnet admin) that none of its jobs use. Severity follows what the extra reach holds; combine it
+with the trigger checks above, since a runner fork PRs can reach makes every row on it outsider-reachable. Tailnet
+and VPC ACLs are the same question as `cloud-audit` DB7 ([Databases](../../cloud-audit/SKILL.md#databases)): read
+the policy for the runner's tag or subnet, not just the database's. Policies that live only in an admin console are
+`needs_validation` with the read command.
+
+### One-off environments
+
+List the dev environments, preview stacks and trial setups that someone made to test a tool and left running:
+Coder workspaces, Codespaces, preview deploys, a vendor trial wired to the org. They are rarely in IaC, so ask, and
+check the tailnet device list and the org's installed apps and tokens.
+
+**Finding when** one still holds production credentials, an org-wide token, or tailnet membership that reaches
+production. The fix is usually to delete it, or to scope it to a sandbox account. Cross-check the network side with
+`cloud-audit` DB7, as above.
+
+Detail's own write-up (Dan Robinson, 2026-11-19) of a two-day white-box test against themselves found its biggest
+risks here, not in app code: a one-off Coder environment with too much access, and CI runners with tailnet access
+they did not need. Per that report, the fixes were easy once found and some paths were not exploitable. It is one
+company's report, not data.
+
+### Agent sandboxes: probe from inside, then recheck
+
+A sandbox that runs agent or repo code (Vercel Sandbox, E2B, Docker or Firecracker runners, Codex or Claude Code
+sandbox modes) is the same question as a runner: what can it reach, and is that still true today? Reading the
+config answers what it should do. A probe from inside answers what it does. Run only harmless probes, inside a
+sandbox the user owns:
+
+```bash
+# a host outside the allow-list must fail to resolve or connect
+curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://example.com
+# a host on the allow-list must answer
+curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://<allowed-host>
+# environment variable names only, never values
+env | cut -d= -f1 | sort
+```
+
+**Finding when** the config says deny and the probe gets out, or a name in the env list is a credential the
+sandbox's work does not need. Rerun the same probes daily, or after each change to the sandbox image or policy,
+diff against the last result and alert on any change. A sandbox checked once is `needs_validation`, not clean.
+
+Cognition's SWE-2.1 post (2026-11-24, "Securing training infrastructure") says that after red-teaming its training
+sandboxes, the model still found new holes in them four times during training, each caught by a standing canary.
+The setting is model training; the point holds for any sandbox that runs untrusted code.
+
 ## 7. fork-secrets
 
 ```bash
@@ -447,3 +502,5 @@ zizmor audit documentation (MIT); Sentry `gha-security-review` (Apache-2.0) for 
 safe-shape list. All paraphrased; greps written for this repo.
 
 Workflow lockfiles, read 2026-11-15: GitHub Changelog, [generally available 2026-10-28](https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/); GitHub Docs, [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), [Locking action dependencies](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies), [Enforcing lockfiles](https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles) (Require lockfile is separate from SHA pinning; `gh actions-lock --verify` is the non-modifying check; CODEOWNERS on the lockfile). zizmor [v1.32.0](https://github.com/zizmorcore/zizmor/releases/tag/v1.32.0) (2026-11-02) and [usage: workflow lockfiles](https://docs.zizmor.sh/usage/) for the experimental support and the reusable-workflow, composite-action, and Docker-image gaps. Hugo van Kemenade, ["Lock your GitHub Actions"](https://hugovk.dev/blog/2026/lock-github-actions/) (2026-11-11), is a practical walkthrough of the same official feature, including the note that zizmor before v1.32.0 still says to hash-pin. No third-party scanner is treated as proof of coverage.
+
+Runner reach and sandboxes, read 2026-11-29: Dan Robinson (Detail), [post of 2026-11-19](https://x.com/danlovesproofs/status/2123534956588892560) (as summarized in issue #319; not re-read); Cognition, [Introducing SWE-2.1](https://cognition.com/blog/swe-2-1) (2026-11-24), section "Securing training infrastructure". Both are companies' own reports.
