@@ -8,7 +8,7 @@ is not a control. Decide three things, in this order.
 ## 1. Find the agent steps
 
 ```bash
-rg -n 'anthropics/claude-code-(base-)?action|openai/codex-action|google-github-actions/run-gemini-cli|google-gemini/gemini-cli-action|actions/ai-inference' .github
+rg -n 'anthropics/claude-code-(base-)?action|anthropics/claude-code-security-review|openai/codex-action|openai/codex-security|google-github-actions/run-gemini-cli|google-gemini/gemini-cli-action|actions/ai-inference' .github
 # agents run directly, not through an action
 rg -n '\b(claude|codex|gemini|aider|opencode)\b.*(-p|--print|exec|--prompt|--yolo|--dangerously)' .github/workflows .github/actions
 # composite actions and reusable workflows can hide an agent one level down: resolve `uses: ./…` and job-level `uses:`
@@ -24,6 +24,8 @@ in its `env:`/`with:`, and these inputs:
 | `openai/codex-action` | `prompt`, `prompt-file`, `sandbox` (`read-only`, `workspace-write`, `danger-full-access`), `safety-strategy`, `allow-users`, `allow-bots`, `codex-args` |
 | `google-github-actions/run-gemini-cli` | `prompt`, `settings` (sandbox and tool config as JSON), `extensions` |
 | `actions/ai-inference` | `prompt`, `token` scope; output usually consumed by a later step |
+| `anthropics/claude-code-security-review` | `false-positive-filtering-instructions`, `custom-security-scan-instructions` (file paths, read from the checkout), `upload-results` (default `true`), `claude-api-key`, the ref it's pinned to and the ref checked out. See [section 4](#4-security-review-gates) |
+| `openai/codex-security` | `SECURITY.md` from the checked-out revision, `upload-artifacts` (default `false`), `max-cost`, `fail-on-severity`, the ref it's pinned to and the ref checked out. See [section 4](#4-security-review-gates) |
 
 ## 2. Who can put text in front of it
 
@@ -77,6 +79,40 @@ doesn't close it. Plain visible text is enough.
 - **Logs.** `show_full_output: true` (also turned on by `ACTIONS_STEP_DEBUG`) writes full tool output into the run
   log, which is public on public repos.
 
+## 4. Security-review gates
+
+An AI security review used as a PR check is an agent step too, with one more problem: its own instructions can come
+from the revision it reviews. `claude-code-security-review` opens the paths in its two instruction-file inputs as
+given, and its README example checks out the PR head first, so a PR that edits those files edits the gate's scan
+and false-positive rules. `codex-security` says it applies `SECURITY.md` guidance from the checked-out revision,
+including policy changes in the PR. Either way the PR can change what the gate looks for or what it filters out.
+
+| Verdict | Shape |
+|---|---|
+| `confirmed` | An untrusted contributor can open a PR that both changes the policy or instruction file and is gated by that review |
+| `needs_validation` | Only collaborators can trigger it (blocker: who has write access, and are fork PRs approved first?) |
+| Hardening note | Otherwise: the policy file is read from the PR head but nobody untrusted reaches the job |
+
+Fix: load the instruction files from the base branch (a second checkout of the base ref into a separate path, and
+point the input there), or put those files under CODEOWNERS review. Also check, next to these rows:
+
+- **Both vendors scope these to trusted PRs.** Anthropic's README says the action is not hardened against prompt
+  injection and should review trusted PRs only. codex-security skips fork PRs and does not support
+  `pull_request_target` or `workflow_run`. Wrapping either in `pull_request_target` to get secrets for fork PRs is
+  check 1 (`pwn-request`) plus check 7 (`fork-secrets`).
+- **The README example is unpinned.** `uses: anthropics/claude-code-security-review@main` is check 4
+  (`unpinned-action`), and people copy it as is.
+- **Report artifacts.** On a public repo anyone with read access can download run artifacts, so `upload-results:
+  true` (the default) publishes findings for unmerged code. codex-security says its reports may contain source and
+  vulnerability details. Hardening note: turn it off on public repos, or keep findings in code scanning. This is
+  disclosure, not check 9's artifact trust.
+- **A pass is not "no vulnerabilities".** It means the reviewer reported nothing at or above its threshold this run.
+  Don't record a passing gate as evidence that a class was checked.
+- **An estimated cost limit is not a hard cap.** codex-security's `max-cost` is an estimated stop threshold per run:
+  requests already in flight can go past it, unset means no limit, and its estimates are not billing totals. The
+  same goes for any budget input on an AI step. A budget that must hold needs a provider-side limit too (a spend cap
+  on the project or key; see `secrets-audit`).
+
 ## Verdicts
 
 | Verdict | Shape |
@@ -94,7 +130,7 @@ workflow restores an Actions cache. That is one cross-workflow finding, propagat
 
 ```bash
 # Agent steps reachable from issues, PRs, or comments
-rg -n -l 'openai/codex-action|anthropics/claude-code(-base)?-action|google-github-actions/run-gemini-cli|actions/ai-inference' .github/workflows \
+rg -n -l 'openai/codex-(action|security)|anthropics/claude-code(-base)?-action|anthropics/claude-code-security-review|google-github-actions/run-gemini-cli|actions/ai-inference' .github/workflows \
   | xargs rg -n '^\s+(issues|issue_comment|pull_request_target|pull_request_review_comment|discussion)\b'
 ```
 
@@ -118,4 +154,5 @@ rg -n -l 'openai/codex-action|anthropics/claude-code(-base)?-action|google-githu
 - [anthropics/claude-code-action security guide](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md): inputs, default gate, base-branch config restore, logging.
 - Trail of Bits [agentic-actions-auditor](https://github.com/trailofbits/skills/tree/main/plugins/agentic-actions-auditor) (CC BY-SA 4.0): the per-action input list and the env-var-intermediary, wildcard-allowlist and evaluated-output vectors. Paraphrased.
 - Sentry [gha-security-review](https://github.com/getsentry/skills/tree/main/skills/gha-security-review), `references/ai-prompt-injection-via-ci.md` (Apache-2.0): agent config files from fork checkouts. Paraphrased.
+- AI security-review gates, read 2026-11-29 at pinned commits: anthropics/claude-code-security-review [README](https://github.com/anthropics/claude-code-security-review/blob/0c6a49f1fa56a1d472575da86a94dbc1edb78eda/README.md) (trusted PRs only, `@main` example), [action.yml](https://github.com/anthropics/claude-code-security-review/blob/0c6a49f1fa56a1d472575da86a94dbc1edb78eda/action.yml) and [github_action_audit.py](https://github.com/anthropics/claude-code-security-review/blob/0c6a49f1fa56a1d472575da86a94dbc1edb78eda/claudecode/github_action_audit.py#L531-L551) (instruction files opened as given); openai/codex-security [Action README](https://github.com/openai/codex-security/blob/256cddf5eb503a8e34b991c86265ec85776a9b07/github-action/README.md) (trusted contributors, fork PRs skipped, `SECURITY.md` from the checkout, `max-cost`, `upload-artifacts`). OpenAI's [Daybreak post](https://developers.openai.com/blog/scaling-cyber-defenders-with-daybreak) makes the same estimated-cost point, as cited in #331 (not re-read).
 - openai/codex issue-labeler chain, November 2026, as reported: [Bugcrowd disclosure](https://bugcrowd.com/disclosures/3c0e5972-74ad-46a3-ab56-169db3d4c66f/backdooring-the-next-release-of-codex-through-github-action-pipeline-exploit-chaining) (Depi Research Team) and [The Defiant](https://thedefiant.io/frontier/ai/researchers-say-codex-flaw-put-npm-releases-at-risk). Read 2026-11-15. The chain is summarized above; the escape method is not reproduced.
