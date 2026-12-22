@@ -350,6 +350,65 @@ campaigns. An account that was compromised in October is worth checking for this
 
 ---
 
+## IOCs: Fivetran Terraform provider CI, Dec 2026
+
+Sources: [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09),
+[StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10), and
+[fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705). No CVE
+applies: valid write access was used, not a vulnerability.
+
+**What and when.** On 2026-12-08/09 (UTC), three accounts with write access pushed six secret-stealing payloads to
+`fivetran/terraform-provider-fivetran` and `fivetran/go-fivetran`. Nothing was merged. Four ran in the existing `go test`
+workflow, and two workflow-file attempts failed with zero jobs. One payload edited `testing.yml` on its branch to pass
+`GPG_PRIVATE_KEY` and `PASSPHRASE` to the test step. SafeDep and StepSecurity both assess that the provider's
+release-signing key was likely exposed: the dump size matched an RSA-4096 armored key.
+
+**No outside server.** Two payloads pushed RSA/AES-encrypted dumps back to the repo as commits, using the job's own
+`GITHUB_TOKEN`. Two printed encrypted dumps to public job logs. Clean egress logs and masked secrets clear nothing here.
+
+| Kind | Indicator |
+|---|---|
+| Accounts | `buildkite-fivetran` (user ID `115810845`) and two personal accounts with write access (SafeDep, StepSecurity) |
+| Workflow file | `.github/workflows/release-metadata.yml` reading `toJSON(secrets)` |
+| Code | `acceptance_env_test.go`; an added `init()` in a non-test package |
+| Dump commits | Commits adding `testdata/acceptance_environment.json` or `testdata/acceptance_matrix.json` |
+| Job logs | Lines starting `compat-check:` (SafeDep) |
+| Signing key at risk | `BD40 EF45 3110 2765`. This is the victim's key, not the attacker's |
+
+**Trace.** Branches were created and deleted within minutes, PRs were closed within six minutes, and the dump commits were
+authored on the runner by the workflow token. Workflow-run and commit metadata survive branch deletion, so read them
+through the GitHub API. These only read, and each prompts:
+
+```bash
+# Branches created and deleted. "before" on a deletion is the last commit the branch held
+gh api --paginate "repos/OWNER/REPO/activity?activity_type=branch_creation" --jq '.[] | {timestamp, ref, after, actor: .actor.login}'
+gh api --paginate "repos/OWNER/REPO/activity?activity_type=branch_deletion" --jq '.[] | {timestamp, ref, before, actor: .actor.login}'
+# Runs in the window, including runs on deleted branches
+gh api --paginate "repos/OWNER/REPO/actions/runs?created=2026-12-08..2026-12-09" --jq '.workflow_runs[] | {id, name, event, head_branch, head_sha, conclusion, actor: .actor.login}'
+# One commit by SHA, after its branch is gone
+gh api repos/OWNER/REPO/commits/SHA --jq '{author: .commit.author, committer: .commit.committer, files: [.files[].filename]}'
+```
+
+Set the dates to your own window. A push made with `GITHUB_TOKEN` does not start a new `push` run, so a dump commit may
+have no run of its own. Find it in the activity list, or as the last commit of a deleted branch.
+
+**Contain.** Name each change and get the incident lead's go-ahead.
+
+1. Save the run logs, the commit SHAs and the activity list as evidence, before anything is purged.
+2. Disable the affected accounts' repository push permissions and invalidate their PATs, active GitHub sign-ins, and
+   registered public keys. If a developer machine may be the source, do [Check before you revoke](#check-before-you-revoke) first.
+3. If a suspect run committed or printed long encrypted blobs, treat **every secret that job could read** as stolen,
+   even with zero outbound connections. Include secrets its branch added to the workflow.
+4. Rotate all exposed secrets and signing keys from a clean device. For a release-signing key, publish the new key, tell
+   users which releases the old one signed, and ask the registry how to retire it.
+5. Delete the affected job logs, and ask GitHub Support to purge the dump commits. Deleting the branch leaves a commit
+   reachable by SHA. Purging doesn't undo the theft, so rotate either way.
+
+What the job could reach is `cicd-security` (`compromised-writer`). If you only use the provider, hold the version with
+`dependency-audit` ("Signing key reported stolen").
+
+---
+
 ## IOCs: AI Hulud, agent config planted with stolen GitHub tokens (2026-12)
 
 Source: [AIR Research Lab, "AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (Shay Lempert and Ariel Shadkhan,

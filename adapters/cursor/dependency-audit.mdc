@@ -284,6 +284,13 @@ Pinned: `some-mcp-server@1.4.2`, `tool==0.9.1`, `image@sha256:...`. Hand each un
   - `npm install` (bad) vs `npm ci` (good); `yarn install` (bad) vs `yarn install --immutable` (good); `pip install -r` (bad) vs `pip install --require-hashes -r` (good)
 - `integrity` hashes present in the lockfile? (modern npm/pnpm yes by default)
 
+**Signing key reported stolen:** when a CI compromise likely exposed an upstream provider's or maintainer's release-signing key, a valid signature no longer shows who made a release. Hold the dependency at the last release from before the incident, with an exact version and a committed lockfile, until the maintainer confirms account remediation and, for artifacts signed with that key, key rotation. Treat a version published after the incident began as `needs_validation`, not as malicious.
+- **Example: Fivetran (December 2026).** The provider's release-signing key (`BD40 EF45 3110 2765`) was likely exposed. The two holds lift on different conditions:
+  - `fivetran/fivetran` (Terraform provider): hold at `v1.9.58` (2026-12-02) or earlier, with `.terraform.lock.hcl` committed, until Fivetran confirms rotation of the release-signing key and account remediation.
+  - `go-fivetran` (Go SDK): hold at `v1.3.22` or earlier until Fivetran confirms account remediation. The provider's GPG key does not sign the SDK, so key rotation is not a condition.
+- **Terraform:** check `git ls-files '*.terraform.lock.hcl'`, set `version = "= 1.9.58"`, and run `terraform init -lockfile=readonly` in CI. `terraform init -upgrade` can move an unpinned provider, so keep it out of CI. **Go:** check `go.mod` and `go.sum`, and hold back update-bot PRs for the module.
+- If the compromise was in your own CI, go to `incident-triage`.
+
 ### Step 5: Check Dev Tool and CI/CD Security
 
 **GitHub Actions and other CI:** workflow security (pull_request_target, script injection, token permissions, SHA pinning, fork secrets, self-hosted runners, agents in CI) → `cicd-security`.
@@ -425,6 +432,7 @@ For CI/release trust handoffs (Step 5b), each row names the lower-trust actor, t
 - SLSA (Supply-chain Levels for Software Artifacts) framework
 - Cloudflare security-audit-skill, [`SUPPLY-CHAIN-AND-RELEASE.md`](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md) (MIT) — CI/release trust-handoff principles, paraphrased in [references/ci-release.md](references/ci-release.md)
 - NVIDIA SkillSpector (Apache-2.0) — [dependency-source redirection](https://github.com/NVIDIA/SkillSpector/blob/main/docs/DEPENDENCY_SOURCE_REDIRECTION.md), [MCP rug-pull](https://github.com/NVIDIA/SkillSpector/blob/main/src/skillspector/nodes/analyzers/mcp_rug_pull.py), and [supply-chain patterns](https://github.com/NVIDIA/SkillSpector/blob/main/README.md#supply-chain-10-patterns), paraphrased in [references/source-redirection.md](references/source-redirection.md)
+- [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10): likely exposed release-signing key, and version holds
 - Field notes from a 45-app CVE sweep (Rails/Heroku, Next.js/Vercel; npm, pnpm, yarn v1), October 2026 — [references/fixing-safely.md](references/fixing-safely.md)
 
 ## Reference files

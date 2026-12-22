@@ -9,19 +9,19 @@ Current versions of all skills. Agents can compare against local versions to che
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
-| cicd-security | 1.8.0 | 2026-12-22 |
+| cicd-security | 1.9.0 | 2026-12-22 |
 | cloud-audit | 1.5.0 | 2026-12-21 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.3.0 | 2026-12-21 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.14.0 | 2026-12-22 |
+| dependency-audit | 1.15.0 | 2026-12-22 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.17.0 | 2026-12-22 |
+| incident-triage | 1.18.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.146.0 (2026-12-22)
+
+Three accounts with write access pushed six secret-stealing payloads to Fivetran's Terraform provider and Go SDK repos (2026-12-08/09). Nothing was merged, but four ran in the existing `go test` workflow. The stolen data left through GitHub itself, as encrypted commits and public job logs, so egress allowlists and log masking saw nothing. The provider's release-signing key was likely exposed. cicd-security 1.9.0, incident-triage 1.18.0, dependency-audit 1.15.0.
+
+**Added**
+- cicd-security check 13 (`compromised-writer`) "Commit-back": a job that runs branch or same-repo PR code with `contents: write` and stored checkout credentials lets planted code push secrets out as a commit. Critical only when the job can access secrets. Commands are in `references/checks.md` section 3.
+- cicd-security check 13 "Init-time code in test builds": Go `init()` outside `_test.go` files, Python `conftest.py` and import-time code, and JS test setup files run before the first test.
+- incident-triage `references/dev-tool-compromise.md`: a dated Fivetran section with indicators, how to trace deleted branches through the GitHub API, and containment when there were no outbound connections.
+- dependency-audit "Signing key reported stolen": hold the dependency at the last release from before the incident until the maintainer confirms account remediation and, for artifacts signed with that key, key rotation. Fivetran is the example, with separate conditions for the provider and the Go SDK.
+- One trigger prompt each for cicd-security, incident-triage and dependency-audit.
+
+**Changed**
+- cicd-security check 3 and the hardening-note list: `persist-credentials` left on is no longer only a hardening note when the job runs branch or PR code with `contents: write` and holds secrets.
+- cicd-security check 13 fix: says that egress controls and log masking do not close this path. `contents: read` and `persist-credentials: false` stop commit-back but not encrypted dumps in job logs, and a stolen writer can edit `permissions:` on their own branch, so secrets also stay out of test jobs or behind required reviewers.
+
+Sources: [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09), [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10) and [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705). The ratings are this repo's.
 
 ### 1.145.0 (2026-12-22)
 
