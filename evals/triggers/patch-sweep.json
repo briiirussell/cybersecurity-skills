@@ -15,7 +15,8 @@
     "Ghostscript Upload2Shell is out. Which of our servers, Docker images and Heroku apps still have an old gs that uploads can reach through ImageMagick or Pillow?",
     "Vite dev server CVE is being exploited. Which of our repos and developer machines run a vulnerable Vite with --host? Patch them all and tell me what to rotate",
     "Node 26.15.1 turned out to be a critical JSON.parse fix. Which of our apps, containers and Vercel projects still run Node 26.15.0 or older? Patch them all",
-    "Node.js December security release is out: sweep all our repos for anything below 22.24.0 / 24.24.0 and flag the ones doing mTLS with rejectUnauthorized: false"
+    "Node.js December security release is out: sweep all our repos for anything below 22.24.0 / 24.24.0 and flag the ones doing mTLS with rejectUnauthorized: false",
+    "tedious, node-wkhtmltopdf and Fastify advisories all landed this week. Which of our Node apps are below tedious 20.4.2 or fastify 5.12.9? Patch them all"
   ],
   "near_miss": [
     {

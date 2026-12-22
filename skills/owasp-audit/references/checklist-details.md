@@ -21,6 +21,46 @@ this instead:
 `to_json` handles JSON escaping; `json_escape` covers `<>&  ` against `</script>` breakout. Verify with a
 round-trip: `JSON.parse(json_escape(article.to_json))` equals the source hash.
 
+## A05: Names, not values
+
+The attacker controls a column name, an object key or a flag, and the code only guarded values. Find candidates:
+
+```bash
+# SQL identifiers built from input
+rg -n -g '!node_modules' -e 'addColumn\(' \
+  -e 'Object\.(keys|entries)\((req|request|ctx|body|input|params|query)\b' -e '(?i)order by[^;]*(\$\{|["\x27]\s*\+)' .
+# CLI wrappers and shell calls that may take an options object from JSON
+rg -n -g '!node_modules' -e "(require\(|from )['\"]((node-)?wkhtmltopdf|gm|imagemagick|fluent-ffmpeg)['\"]" \
+  -e 'shell:\s*true' -e '\bexec(Sync)?\(' .
+npm ls --all | grep -E 'tedious|wkhtmltopdf'
+```
+
+- **SQL identifiers.** A placeholder can't bind a column, table or sort direction, so these get concatenated. `tedious`
+  >= 1.3.0 < 20.4.2 (CVE-2026-150443, NVD 9.8) wraps bulk-load column names in `[ ]` without escaping `]`, so a name from
+  input can end the identifier and run T-SQL with the app's database rights. `tedious` is the SQL Server driver under
+  `mssql`, so check for it there too. Before confirming, check whether the app or a library in between escapes or
+  validates the name.
+- **Flag names.** `node-wkhtmltopdf` 0.3.0 to 0.4.0 (CVE-2026-18407, CVSS 4.0 9.3, no patch) takes option names straight
+  from object keys and joins them into a shell command on macOS and Linux. Values are partly quoted, names are not.
+  Avoiding the shell stops command injection in a wrapper, but a user-chosen flag can still be dangerous.
+
+**Verify:** `confirmed` needs a trace from a request field, CSV header or JSON key to the name position. `rejected` needs an
+effective guard on the *name* on that path, cited by line: a fixed allowlist, identifier escaping that is correct for the
+dialect (for T-SQL brackets, every `]` doubled), or validation that rejects any character able to end the identifier or
+flag. Check that the guard runs on every path to the sink. Quoting or parameterizing the *values* doesn't rule it out.
+For flags, escaping or character validation only stops shell injection; the user can still pick a dangerous flag, so
+rejecting that needs an allowlist. A vulnerable version with constant names is an A03 upgrade, not an injection finding.
+
+**Fix:** prefer mapping the choice to a constant and rejecting anything else:
+
+```js
+const SORT = new Map([['newest', 'created_at DESC'], ['name', 'name ASC']]);
+const orderBy = SORT.get(req.query.sort);
+if (!orderBy) return res.status(400).end();
+// wrappers: build the options yourself, never `{ ...req.body.options }`
+const options = { pageSize: req.body.size === 'letter' ? 'Letter' : 'A4' };
+```
+
 ## A06: Configured-but-not-loaded check
 
 Before declaring a security middleware (rate-limit, auth, CSRF, throttle) "already configured," verify the package is
@@ -110,6 +150,33 @@ Then pick the verdict for a vulnerable version:
   `--host` or a tunnel can be started by hand and the repo won't show it.
 
 For CVE-2026-140097, `vite-plus` is fixed in 1.5.1.
+
+## A01: Hook-only authorization
+
+A hook that rejects is only a control if the handler then doesn't run. Find guarded routes whose handler has no check of
+its own:
+
+```bash
+rg -n -g '!node_modules' -e "addHook\(\s*['\"](onRequest|preParsing|preValidation|preHandler)['\"]" \
+  -e '\b(onRequest|preValidation|preHandler)\s*:' .
+# async hooks that can hold the reply
+rg -n -g '!node_modules' -e "addHook\(\s*['\"](onSend|preSerialization)['\"]" -e '\b(onSend|preSerialization)\s*:' .
+npm ls fastify --all
+```
+
+CVE-2026-133326 (GHSA-xf8g-mcp2-r5vm, CVSS 7.5) needs all of these: `fastify` >= 5.0.0 < 5.12.9 (4.x is affected too, end
+of life, no fix), an async auth hook that rejects with `return reply.code(401).send(...)`, and a later async hook doing
+I/O while it holds the reply (`onSend`, `preSerialization`, a session store). If the client disconnects in that window,
+the protected handler runs. The attacker sees no response, so the impact is the handler's side effects, not a data read.
+
+- **`confirmed`:** affected version, both hooks traced, and a handler with a side effect and no check of its own.
+- **`needs_validation`:** the version or a plugin's hook can't be read from the repo. The plan is the staging test in
+  `api-audit` ("Verify Fixes at Runtime").
+- **Hardening note:** hook-only authorization on a version or framework with no known way past the hook. Read-only routes
+  go here too.
+
+Fix: upgrade to 5.12.9 or later. Until then, re-check the decision in the handler, and keep async `onSend` /
+`preSerialization` I/O off routes guarded by an async auth hook.
 
 ## A01: SSRF allow-list bypass set
 
