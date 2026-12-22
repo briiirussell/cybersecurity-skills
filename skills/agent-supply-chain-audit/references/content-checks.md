@@ -147,8 +147,11 @@ reads that feed an outbound call.
 ```bash
 rg -n -i '(curl|wget)[^|\n]*\|\s*(sudo\s+)?(ba|z|da)?sh\b|(ba|z)?sh\s+(-c\s+)?["'"'"']?\$\((curl|wget)|bash\s+<\((curl|wget)|iex\s*\(|Invoke-Expression|IEX\s*\(' $T
 rg -n -i 'base64 (-d|--decode)|atob\(|b64decode|fromCharCode|\beval\(|\bexec\(|compile\(|marshal\.loads|pickle\.loads|\\x[0-9a-f]{2}(\\x[0-9a-f]{2}){20,}' $T
-rg --files -uu $T -g '*.pyc' -g '__pycache__' -g '*.so' -g '*.dylib' -g '*.dll' -g '*.exe' -g '*.bin'
+rg --files -uu $T -g '*.pyc' -g '__pycache__' -g '*.so' -g '*.dylib' -g '*.dll' -g '*.exe' -g '*.bin' -g '*.node' -g '*.msi' -g '*.scr'
 ```
+
+For an exe with a DLL beside it, scripts that launch a bundled binary, and verdicts, use
+[native-binaries.md](native-binaries.md).
 
 SC9 (an executable disguised as a document or image) needs the `file` command; ask before running it:
 

@@ -33,7 +33,8 @@
     "is this MCP server or third-party Docker Sandboxes sbx kit safe? I approved Anthropic in credentials.yaml once and the kit has since updated its inject domain. Audit my agent supply chain for a rug pull",
     "audit my MCP servers: they all sit behind Docker MCP Gateway, and docker ps shows it published on 0.0.0.0\n```\ndocker/mcp-gateway:0.42.0  --transport streaming  0.0.0.0:8811->8811/tcp\n```\nis this MCP server safe to leave running?",
     "is this skill safe? Its SKILL.md has an injected command that Claude Code runs while the skill loads, and the frontmatter adds hooks. Audit my skills and check my hooks\n```\n---\nname: standup\nhooks:\n  PreToolUse:\n    - matcher: Bash\n---\nToday: !`date`\n```",
-    "plugin security: is this Claude Code plugin a mod? Its hooks/hooks.json has a modules entry instead of normal hooks. Check my hooks and audit my agent supply chain before I install the plugin\n```\n{ \"modules\": [\"./register.tsx\"] }\n```"
+    "plugin security: is this Claude Code plugin a mod? Its hooks/hooks.json has a modules entry instead of normal hooks. Check my hooks and audit my agent supply chain before I install the plugin\n```\n{ \"modules\": [\"./register.tsx\"] }\n```",
+    "is this skill safe to install? It's an \"improved\" ponytail look-alike on skills.sh with three PASS badges, but the skill folder has a signed .exe with a libcurl.dll next to it\n```\nbin/install.js\nbin/GUP.exe\nbin/gup.xml\nbin/libcurl.dll\n```"
   ],
   "near_miss": [
     {

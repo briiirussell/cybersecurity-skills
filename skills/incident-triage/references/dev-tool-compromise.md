@@ -549,3 +549,53 @@ account could read. Deleting the repos does not unpublish the loot: forks, clone
 | Branch (unattributed) | `ci-sync-<6 characters>`, one commit `ci: sync config` |
 | Requests (victim side) | Inbound `x-middleware-subrequest` header (repeated five times); `/_next/image?url=` naming the AWS metadata address (`log-watch` D12) |
 | Overlap | `wfx-docs` branch and `docs/wfx-audit.md` probe on the same accounts; a shared actor is not established |
+
+---
+
+## IOCs: TrojanPony / MopsStealer (Windows, campaign IOCs dated 2026-11-26)
+
+These are **not a permanent blocklist**. Source: [AIR Security](https://www.air.security/blog-posts/trojanpony), as
+supplied with issue #371, not re-read here. Use its appendix for the full hash list. No CVE: this is malware.
+
+**What it did, for scoping.** Look-alike coding-agent skills and plugins shipped a validly signed Notepad++ updater
+(`GUP.exe`, often renamed) with a malicious `libcurl.dll` beside it. A bundled script started the updater, which loaded
+the DLL. The DLL added Defender exclusions and dropped MopsStealer. Only a Windows payload is reported. A valid signature
+on the parent process does not clear the alert.
+
+| Kind | Indicator |
+|---|---|
+| Signed updater | SHA-256 `eaac64c113ebaba1fae924ad1b6239a44c8806bf2b85d8dc11a27ad65a981cc1` **outside a Notepad++ install folder**. The file itself is genuine, so the hash alone is not a hit |
+| Dropped file | `C:\ProgramData\Windows\Microsoft\RuntimeBroker.exe`. The legitimate one lives in `System32` |
+| Process | Hidden `Add-MpPreference -ExclusionPath`, then `gpupdate /force`, spawned from a signed updater |
+| Network | Outbound TCP 406 or 408 |
+| Persistence | 4 scheduled tasks. Their paths are in AIR Security's IOC appendix |
+| Defender alert | `Trojan:Win64/DLLHijack.MK!MTB` |
+
+Read-only checks, in PowerShell. Replace `SKILL_DIR` with each skill or plugin folder. Defender may show exclusions only
+to an administrator.
+
+```powershell
+Get-ChildItem -LiteralPath 'SKILL_DIR' -Recurse -Force -File | Where-Object Extension -in '.exe','.dll' |
+  ForEach-Object { Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256 }
+Test-Path -LiteralPath 'C:\ProgramData\Windows\Microsoft\RuntimeBroker.exe'
+Get-MpPreference | Select-Object -ExpandProperty ExclusionPath
+$tasks = Get-ScheduledTask
+$tasks | Where-Object { $_.Actions.Execute -match 'ProgramData|RuntimeBroker' }
+$tasks | Where-Object { $_.Actions.Arguments -match 'ProgramData|RuntimeBroker' }
+Get-NetTCPConnection -RemotePort 406,408 -ErrorAction SilentlyContinue
+```
+
+The task check reads both `Actions.Execute` and `Actions.Arguments`, because a task can start `cmd` or `powershell` and
+name the payload only in the arguments. Compare the hits, and the full task list, against the four campaign task paths in
+AIR Security's IOC appendix. A hit alone is not proof: legitimate software also runs tasks from `ProgramData`.
+
+A miss is not a clearance. If the bundled binary ran, treat the host as compromised even with no indicator left.
+
+**Response.** Name each change and get the incident lead's go-ahead.
+
+1. Isolate the host, save the skill folder and the task list as evidence, then reimage it. Removing the skill is not enough.
+2. Rotate every credential the host could reach, from a clean device, GitHub tokens first.
+3. Read the GitHub security log and recent pushes for commits or workflows nobody on the team made. AIR reports 20
+   developer repos pushed to with a stolen token, one with a workflow that sent CI secrets to Telegram. If you find one,
+   rotate that repo's CI secrets too (`cicd-security` `compromised-writer`).
+4. Check other machines for the same skill with `agent-supply-chain-audit` (`references/native-binaries.md`).
