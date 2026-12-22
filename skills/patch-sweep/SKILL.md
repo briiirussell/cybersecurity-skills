@@ -134,11 +134,15 @@ An app is affected only if all three line up: **vulnerable runtime or dependency
 - **Code path not used.** A static Vite or Astro site isn't affected by Next.js server advisories. An app without libvips (no Active Storage variants, no `image_processing` with vips) isn't affected by a libvips RCE. A Next.js app with no Server Actions or middleware may sit outside a specific advisory's preconditions — read the advisory's exact conditions (`vuln-research`).
 - **Active Storage ImageMagick and FFmpeg (GHSA-f3w6-w445-fwh9 / CVE-2026-122006, GHSA-v924-7rp8-4mxh / CVE-2026-126186).** Not on KEV as of 2026-11-15. Fixed `activestorage` is 8.0.5.2 and 8.1.4.1. The ImageMagick bug needs `:mini_magick` (the default before `load_defaults` 7.0), a host policy that does not deny the coders, and untrusted uploads. The bump is not done until the shipped ImageMagick policy actually loads (`mini_magick` ≥ 5.1, and the app does not replace `MiniMagick.cli_env`). Rails older than 8.0 has no gem fix. If the Disk service was reachable while vulnerable, rotate `secret_key_base` and the other secrets the app can read before closing the row, and say that the rotation logs everyone out. Table: [references/active-storage-imagemagick.md](references/active-storage-imagemagick.md).
 - **undici 7.30.2 / 8.12.4 (CVE-2026-116592 and five medium advisories, 2026-11-05).** Not on KEV as of 2026-11-15. Resolve undici from the lockfile and from the Node version that serves `fetch` (Node 24.22.3 vendors 7.30.2, Node 26.13.1 vendors 8.12.4, Node 22's 6.x is outside this batch). Below the floor: bump, override, or take the runtime that vendors the fix, then confirm no duplicate copy remains. The high issue needs redirect-plus-shared-cache compose, so stock `fetch()` is lower priority for that one and still gets the bump. Normal cadence unless one cache is shared across tenants. Table: [references/undici-nov-2026.md](references/undici-nov-2026.md).
+- **Ruby 4.0.10 / 3.4.13 / 3.3.14 (seven Regexp and case-conversion GHSAs, 2026-11-18).** CVE ids not assigned yet, so `kev` is `not checked`. Read the Ruby the app actually runs, then bump every pin; 3.2 and older get no fix. ruby-lang.org knows of RCE PoCs for some of them. Order by reachability: user input compiled into a regex first, untrusted strings through `upcase`/`downcase` next. Table and checks: [references/ruby-regexp-nov-2026.md](references/ruby-regexp-nov-2026.md).
+- **libheif / libde265 (CVE-2026-84383, Next.js GHSA-2xp9-vwfh-vxw4, 2026-08-25).** Not on KEV as of 2026-11-27. The decoder ships inside `sharp`'s prebuilt libvips, Python wheels, base images and vendor images, and each copy is patched separately: bump the package, rebuild the image, take the vendor release. libheif floor 1.23.2; `next` floor 15.5.24 / 16.3.3. Unreadable version = `undetermined`. Table and mitigations: [references/libheif-aug-2026.md](references/libheif-aug-2026.md).
 - **Better Auth Expo proxy (CVE-2026-121802 / GHSA-4wq4-2ppv-q3hg / GHSA-hv45-wgqh-c9j5).** Not on KEV as of 2026-11-15. If `better-auth` or `@better-auth/expo` is below 1.7.16 (or on the 1.8 beta line below 1.8.0-beta.5), bump both. Apps that register `expo()` are urgent (unauthenticated account takeover, CVSS 9.1); the rest are same-week, not an overnight page. Do not close the row until the application secret is rotated wherever the proxy was reachable — pre-fix signatures stay valid. Floors and the close rule: [references/better-auth-expo.md](references/better-auth-expo.md).
 - **Editor and MCP-client advisories.** When the advisory is in the editor that hosts the MCP client (VS Code 1.145.3, November 2026), sweep developer machines for that editor and every installed fork (Cursor, Windsurf, VSCodium, and others). A fork is not patched until its own release notes name the upstream build they include. The per-machine check is `agent-supply-chain-audit` MC1.
-- **Date versions that switched to semver.** MCP reference servers such as `@modelcontextprotocol/server-filesystem` moved from date versions (2025.x / 2026.x) to semver. A resolver ranks `2.3.0` below `2026.8.31`, so "latest" is not the fixed release and a normal upgrade will not offer it. After a semver switch, read the installed version and pin the fixed release explicitly (`server-filesystem` 2.3.0 or newer, from the 2026-11-11 v2.4.0 notes). The per-machine check is `agent-supply-chain-audit` MS1.
+- **Date versions that switched to semver.** MCP reference servers such as `@modelcontextprotocol/server-filesystem` moved from date versions (2025.x / 2026.x) to semver. A resolver ranks `2.3.0` below `2026.8.31`, so "latest" is not the fixed release and a normal upgrade will not offer it. After a semver switch, read the installed version and pin the fixed release explicitly. These servers ship security releases about weekly (v2.4.0 2026-11-11, v2.5.0 2026-11-18, v2.6.0 2026-11-27), so take the "fixed in" versions from the [latest release](https://github.com/modelcontextprotocol/servers/releases/latest) table, not from a version written into a skill. The per-machine check is `agent-supply-chain-audit` MS1.
 
 **Kernel advisories:** compare the host's running kernel package with the distro tracker, never `uname -r` with upstream version numbers; Ubuntu, RHEL and Amazon backport fixes under their own versions. Installed-but-not-rebooted is still affected ([references/linux-hosts.md](references/linux-hosts.md#step-4--is-each-host-affected)).
+
+**Ghostscript (Upload2Shell, CVE-2026-125396, fixed in 10.08.0)** hits anything that renders uploads: ImageMagick, Pillow, libvips built with magick, PDF and mail thumbnailers, CUPS queues. Base images and Heroku stacks ship `gs` without anyone asking for it, and a `.png` name doesn't keep a file away from it. Find every copy, map the route in, and go by the distro's fixed build. Track, routes, interim denies and board: [references/ghostscript-upload2shell.md](references/ghostscript-upload2shell.md).
 
 **nginx and other front-proxy advisories** (nginx2root, 2026-11-18) hit host packages, container images and Kubernetes ingress controllers that bundle their own nginx. Trust the distro tracker over `nginx -v`, check the config precondition, and keep `host patched, image not rebuilt` separate from `patched (rebuilt image digest X)`. Inventory, per-CVE table, stopgaps and board: [references/web-servers.md](references/web-servers.md).
 
@@ -148,21 +152,35 @@ Mark each row `affected` / `not affected (reason)` / `unknown (what's needed)`. 
 
 **Exploitation signals, once for the whole advisory set.** When the affected rows are known, look up each advisory in CISA KEV (being exploited now) and EPSS (likely in the next 30 days) once, not once per repo. The commands are in `dependency-audit` Step 2b, or run `node references/enrich-advisories.mjs findings.json -o findings.json` on the sweep's findings. Put the result in the board header and the `kev` column. Offline, write `not checked`; never infer KEV status from memory. When one person is patching 30 repos, the KEV-listed rows go first.
 
+**Re-enrich before trusting an "as of" date.** A row marked "Not on KEV as of <date>" is only true on that date. On every re-run, read the script's "Signals changed since last run" list. A row that is now KEV-listed moves to the top of the board (the `kev` sort in Output Format) and needs the KEV mitigation entry in Step 5; update the "as of" note to the new date added.
+
 ## Step 5 — Mitigate before patching
 
 Patching 40 apps takes days. A platform or env-level compensating control can take minutes. Look for one per advisory and apply it first, on apps the user controls:
 
 - **Env-var kill switch.** Example: `VIPS_BLOCK_UNTRUSTED=1` blocks libvips' untrusted loaders for the Active Storage + libvips RCE. It needs libvips ≥ 8.13; check the stack image (Heroku-24 ships 8.15.1; `heroku run --no-tty "vips --version" -a <app>` to confirm). Setting a config var restarts dynos — say so before running it.
 - **Active Storage ImageMagick policy, while the gem bump waits.** For GHSA-f3w6-w445-fwh9, copy the shipped denies (`MSL`, the Ghostscript coders, the `gs` delegate) into the host `policy.xml` on apps that cannot upgrade yet. For GHSA-v924-7rp8-4mxh, remove `VideoPreviewer`, `VideoAnalyzer`, and `AudioAnalyzer` from the Active Storage previewers and analyzers. Neither mitigation closes the row. Detail: [references/active-storage-imagemagick.md](references/active-storage-imagemagick.md).
+- **Image decoders (libheif and similar):** restrict accepted formats, deny the coders in ImageMagick's policy, and run image workers sandboxed until the bump lands ([references/libheif-aug-2026.md](references/libheif-aug-2026.md#mitigate-while-the-bump-waits)).
 - **WAF / firewall rule** at the platform or CDN that blocks the exploit's request shape (Vercel Firewall custom rule, Cloudflare WAF managed rule for the CVE).
 - **Turn off the vulnerable feature** behind a flag until the patch ships.
 - **Deployment protection** on legacy or preview URLs that would otherwise serve vulnerable code publicly.
 - **Front-proxy CVEs:** turn off the named protocol or feature (`http2 off;` for the nginx2root HTTP/2 bugs), reload, and confirm no old workers remain ([references/web-servers.md](references/web-servers.md#step-5--mitigate-while-the-patch-waits)).
-- **Kernel CVEs:** livepatch, a sysctl that turns the feature off, or a host-firewall rule for the trigger's packet shape. Each needs a verify line, a persist line and a removal date ([references/linux-hosts.md](references/linux-hosts.md#step-5--mitigate-while-the-distro-hasnt-shipped)).
+- **Kernel CVEs:** livepatch, a sysctl that turns the feature off, or a host-firewall rule for the trigger's packet shape ([references/linux-hosts.md](references/linux-hosts.md#step-5--mitigate-while-the-distro-hasnt-shipped)).
 
 **A KEV-listed advisory with a slow patch path needs a mitigation entry before you move on.** A slow path is a major upgrade, a client approval, or a frozen release branch. The entry is either a control you applied or a written reason none exists. Don't leave it optional: that advisory is being exploited while the patch waits.
 
+**Every mitigation gets these lines on the board, whatever kind it is.** A control can look applied and not be.
+- **Verify:** how you know it's live right now: the config var on the running dyno, the rule in the firewall, the flag state, the `policy.xml` the process actually loads.
+- **Persist:** where it's kept so the next deploy, rebuild or reload doesn't drop it (repo, IaC, config management, not a hand edit).
+- **Reaches:** which apps, environments and processes it covers, and what it takes to go live. A config var restarts dynos. A Vercel Firewall rule may not cover preview or legacy URLs. A `policy.xml` edit is gone when the build image changes. A reload leaves old workers on the old config.
+- **Doesn't stop:** one line, e.g. "other routes to the same sink", "direct origin access".
+- **Removal date:** when it comes off, normally once the patch is confirmed in production.
+
+**Prove it's the mitigation doing the blocking.** Before turning a control on, run a harmless check that reaches the vulnerable step (a normal request to that route, the vendor's published detection or test where one exists). Don't write exploit requests to test it. If the check never reaches the step, the row is `unknown (check never reached the path)`, not `Mitigated`: the block you'd see later proves nothing. Where removing the control is safe (preview, staging, one test host), run the check once more after removal so you know no other control is the one blocking. In production, the before run plus the read-back below is enough. WAF and firewall rules go in log or watch mode first; check the hits for legitimate traffic, then switch to deny.
+
 Record mitigations with disposition `Mitigated (platform/config)` on the board. A mitigation doesn't close the row — the patch still ships — but it changes how urgent the remaining rows are.
+
+**Re-read every `Mitigated` row before the board or report goes out.** Read it back from the live system: config var present with the expected non-secret value, rule present and unchanged, flag state. A row you can't read back becomes `unknown (mitigation not re-verified)` and doesn't count as mitigated.
 
 ## Step 6 — Patch procedure per app
 
@@ -214,7 +232,7 @@ Run it over every non-fork, non-archived repo from Step 1. In one real account a
 
 **Scope:** [GitHub owners/orgs] · [platform teams/accounts] · **Owner-only repos (PR, no merge):** [list]
 **Advisories:** [CVE / GHSA ids, fixed versions, KEV yes/no + date added, EPSS]
-**Mitigations applied:** [e.g., VIPS_BLOCK_UNTRUSTED=1 on 5 Heroku apps, 2026-10-22]
+**Mitigations applied:** one line each: [control] — reaches [apps/envs/processes] — doesn't stop [gap] — re-read [date] — remove by [date]. E.g., VIPS_BLOCK_UNTRUSTED=1 — 5 Heroku apps, production and staging (dynos restarted) — doesn't stop the ImageMagick route — re-read 2026-10-23 — remove by the activestorage bump
 
 ## Status board
 
@@ -230,7 +248,7 @@ Sort rows by `kev` first, then crit/high, then EPSS. A KEV-listed medium goes ab
 - [repo] — [manual prod deploy by X, 96 days old; owner decision needed] / [git deploys failing: Ignored Build Step + .vercelignore] / [client PR awaiting review] / [build queue] / [not affected: static site]
 
 ## Needs a major-version upgrade
-- [repo] — [Next 13 → 15.5.24+ / 16.4.3; Ruby 3.2 → 3.3.13+] — est. effort [S/M/L] — disposition `Requires major migration` — mitigation in place: [yes/no]
+- [repo] — [Next 13 → 15.5.24+ / 16.4.3; Ruby 3.2 → 3.3.14+] — est. effort [S/M/L] — disposition `Requires major migration` — mitigation in place: [yes/no]
 
 ## Prevention
 - Dependabot alerts enabled on [N] repos ([M] were off)

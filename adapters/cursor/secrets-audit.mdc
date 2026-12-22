@@ -77,9 +77,13 @@ follows the authority, not the match ([references/severity-calibration.md](refer
 |---|---|---|---|
 | Google | `AIza…` browser / Maps / Firebase keys — fine when application restrictions (referrer, app, IP) and API restrictions are set | Same `AIza…` prefix with API restrictions; check which APIs it can call in Cloud Console → Credentials | An unrestricted `AIza…` key on a project with billable or data-bearing APIs enabled (Maps, Generative Language / Gemini) acts like a secret; service-account JSON always is |
 | Stripe | `pk_live_` / `pk_test_` — public, not a finding | `rk_live_` — rate by the permissions set on that key in the Dashboard | `sk_live_` — full account; `sk_test_` is test-mode only (lower); `whsec_` lets an attacker forge webhooks, rate by what the handler does |
+| Clerk | `pk_live_` / `pk_test_` — public, not a finding | — | `sk_live_` / `sk_test_` (`CLERK_SECRET_KEY`) — full Backend API access for that instance; `whsec_` (`CLERK_WEBHOOK_SIGNING_SECRET`) forges webhooks |
 | Supabase | `anon` JWT / `sb_publishable_…` — public; exposure is about RLS, which is an authorization finding (`owasp-audit` / `api-audit`), not a secret | — | `service_role` JWT / `sb_secret_…` — bypasses RLS entirely |
 | Firebase | Web config (`apiKey`, `authDomain`, `projectId`, `appId`) — identifiers, not secrets; the risk lives in Security Rules and App Check | — | Admin SDK service-account JSON, CI deploy tokens |
 | Others | Mapbox `pk.`, Algolia search-only key, Sentry DSN, PostHog `phc_` | — | Mapbox `sk.`, Algolia admin key, PostHog `phx_` personal key |
+
+Clerk and Stripe share `pk_`, `sk_live_` and `whsec_`. Before rotating, confirm which provider a key belongs to (the
+env var name, the SDK that reads it), or you roll the wrong key and the leaked one stays live.
 
 Decode a Supabase key's JWT payload locally (the middle segment, base64) to read its `role` — that doesn't use the key.
 A publishable key with correct restrictions is `rejected` (name the restriction and where it's configured). A
