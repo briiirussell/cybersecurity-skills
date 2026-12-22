@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.22.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.23.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.142.0 (2026-12-22)
+
+Two Docker tools that hold real keys for agents could give them away. Docker Sandboxes 0.43.0 to before 0.55.0 (CVE-2026-136998) stored credential approvals by service name, so a third-party kit approved once could ship an update that sent the real provider key to another host with no new prompt. The proxy logged the allowed outbound connection without recording that a credential was injected. Docker MCP Gateway 0.25.0 to before 0.43.1 (CVE-2026-76092) ran its HTTP transports with no authentication in container mode. agent-supply-chain-audit 1.23.0.
+
+**Added**
+- agent-supply-chain-audit SB1 and SB2, with `references/docker-sandboxes.md`: sandbox version, where each kit comes from, and which kit each credential approval was for. A structured check prints only service names and hostnames, and counts anything else without showing it. An `inject` domain that is not the provider's own API host is Critical and goes to incident-triage.
+- agent-supply-chain-audit SB3: MCP Gateway version, transport and reachability. An affected gateway in container mode on an HTTP transport is Critical when there is evidence that an untrusted LAN or container can reach it, and `needs_validation` until reachability is checked. On 0.43.1 or later, a non-loopback bind is still a hardening note.
+- A response note for kits updated on an affected version: upgrade, review the approvals again, rotate every stored provider key (GitHub first), and check provider usage dashboards.
+- Two trigger prompts for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit "How to read the hits": an approval keyed by name transfers to every later version. Treat it as approved for that digest only, and re-review on update.
+- agent-supply-chain-audit `references/locations.md` lists the Docker Sandboxes config folder, its `credentials.yaml`, and the MCP Gateway.
+- agent-supply-chain-audit severity anchors list SB1 under High, SB2 under Critical and Medium, and SB3 under Critical. Some SKILL.md prose was tightened to stay at 490 lines; no check was removed.
+
+Advisory facts are as supplied with issue #375 (GitHub advisories, NVD, Docker, Endor Labs). The verdict rules are this repo's. Neither CVE was in CISA KEV as of 2026-12-02.
 
 ### 1.141.0 (2026-12-22)
 
