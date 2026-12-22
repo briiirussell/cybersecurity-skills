@@ -42,7 +42,7 @@ and an IOC sweep → `incident-triage` (this skill rates what that token could r
 - Pre-approved because they only read: reading files, the `zizmor --offline` and `actionlint` forms, and `gh workflow
   list/view` and `gh run list`. None of them edits a workflow.
 - Always prompts: `zizmor` in online mode (it sends a GitHub token to the API), any `gh api` call (the same command
-  takes `-X`/`-f` and becomes a write), `zizmor --fix` (rewrites workflow files), `gh run download`, re-running or
+  takes `-X`/`-f` and becomes a write), `gh repo list` and `gh secret list` (read-only, names only), `zizmor --fix` (rewrites workflow files), `gh run download`, re-running or
   dispatching a workflow, and changing any repository or org setting. Recommend those; let the owner run them.
 - Never prove a finding by opening a PR, issue or comment on a repository to trigger a workflow, and never run a
   workflow with a crafted payload. Write the exploit path as a trace and, where a live check is needed, a
@@ -158,6 +158,21 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
    - a `docker://` image by tag rather than digest. Lockfiles cover actions, not container tags.
    - `uses: ./…`. The lockfile does not follow a local path; it runs whatever is checked out. `uses: $/…` is this
      repo's action at the workflow's own commit and needs no lockfile entry.
+
+   **Your own namespace is not a trust signal.** A stolen token can create `<owner>/<repo>` and add a `uses:` line for
+   it to every workflow it can push to. AIR (2026-12-10) reports the AI Hulud worm doing this with an `@v1` tag and an
+   `env:` block of guessed secret names. For each `uses: <owner>/<repo>@<ref>` where the owner is this repo's user or
+   org, or one of its members, check when the action repo was created, whether it has history, and whether it is on the
+   team's allowlist. Greps, `gh repo list` and verdicts:
+   [references/checks.md](references/checks.md#own-namespace-actions).
+   - Recently created, no history, or not on the allowlist: `needs_validation` until its owner confirms it. If nobody
+     made it, it is a live incident: go to `incident-triage` before anyone revokes the token.
+   - Known repo on a mutable tag (`@v1`): `unpinned-action` when the job holds secrets, a write scope, OIDC, or publish
+     rights. In a job that holds none of these, a hardening note. Pin it to a SHA either way. A SHA on a repo nobody
+     recognizes is still a finding, because the attacker can pin too.
+   - `env:` passing a secret the workflow uses nowhere else, or one that doesn't seem to exist (`OPS_GITHUB_TOKEN`,
+     `DEPLOY_PAT`): `needs_validation` on its own, since a real deploy action often uses a dedicated secret once. With
+     an unexplained action or suspicious workflow changes, treat it as a planted step.
 5. **OIDC trust (`oidc-trust`).** `id-token: write` plus a cloud trust policy that a lower-trust workflow can satisfy:
    AWS `token.actions.githubusercontent.com:sub` with `StringLike` on `repo:org/*` or `repo:org/repo:*`, GCP
    `attribute_condition` checking only `repository_owner`, Azure federated credentials whose subject is a pull request
@@ -244,6 +259,12 @@ is not stated by any source. Record the list; do not treat a connected app as pr
 Fork-PR approval and private-repo fork settings, org runner groups, and cloud-side trust policies that aren't in this
 repo's IaC are the other usual blockers. [references/checks.md](references/checks.md#platform-facts) lists the
 commands, including `aws iam get-role` and `gcloud iam workload-identity-pools providers describe`.
+
+**Restrict which actions can run.** Recommend Settings → Actions → General → the "select actions" option
+(`allowed_actions: selected`) with an explicit pattern list, at org level where possible. A repo newly created in a
+member's personal namespace then can't run in org workflows by default. The option may still allow every action in the
+repo's own user or org, so it does not cover a repo created there: also require SHA pinning, which rejects an injected
+`@v1`, and limit who can create repos. See [references/checks.md](references/checks.md#own-namespace-actions).
 
 `sha_pinning_required` and the repository, organization, or enterprise **Require lockfile** policy are separate
 checks. A lockfile satisfies SHA pinning for workflows onboarded to it, so tags may remain in the YAML. Record which
@@ -398,6 +419,7 @@ already say.
 - Trail of Bits, [agentic-actions-auditor](https://github.com/trailofbits/skills/tree/main/plugins/agentic-actions-auditor) (CC BY-SA 4.0): the trigger → agent input → capability framing for agents in CI. Paraphrased; no text copied
 - Sentry, [gha-security-review](https://github.com/getsentry/skills/tree/main/skills/gha-security-review) (Apache-2.0): the outsider threat model and safe-pattern list. Paraphrased; no text copied
 - Wiz, [Avoiding mistakes with AWS OIDC integration conditions](https://www.wiz.io/blog/avoiding-mistakes-with-aws-oidc-integration-conditions)
+- AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10): attacker-created actions in the victim's own namespace. Vendor research, not re-verified
 - Shared references (copied in at build time): [findings-format.md](references/findings-format.md), [findings.schema.json](references/findings.schema.json), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md)
 - This skill: [references/checks.md](references/checks.md), [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md), [references/gitlab-circleci.md](references/gitlab-circleci.md), [references/worked-examples.md](references/worked-examples.md)
 

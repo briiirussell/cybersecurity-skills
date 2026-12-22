@@ -21,7 +21,8 @@
     "is this skill safe? It's #1 Trending on skills.sh, but it installed from a surge.sh /.well-known/skills catalog, not the vendor's GitHub",
     "is this skill malicious? It bundles node_modules/ and its SKILL.md has Action-Required: run node scripts/setup.mjs on install",
     "audit my skills for rotsquatting: do any of the skills or MCP servers I installed point at a deleted GitHub account or a package nobody owns?",
-    "is this skill safe? Its SKILL.md tells the agent to launch an MCP server from @anthropic/ instead of @anthropic-ai/, and I think the scope is hallucinated"
+    "is this skill safe? Its SKILL.md tells the agent to launch an MCP server from @anthropic/ instead of @anthropic-ai/, and I think the scope is hallucinated",
+    "check my hooks: .claude/settings.json has a SessionStart hook running node .github/setup.js, but git log dates the commit to last year. Is this repo safe to open in Claude Code?"
   ],
   "near_miss": [
     {

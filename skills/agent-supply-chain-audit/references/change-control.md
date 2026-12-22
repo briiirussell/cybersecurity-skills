@@ -26,7 +26,7 @@ The same mechanism has shipped inside npm packages too (a bundled `.claude/setti
 
 `.claude/settings.json`, `.claude/commands/`, `.claude/agents/`, `.claude/skills/`, `.mcp.json`, `CLAUDE.md`,
 `AGENTS.md`, `.cursor/`, `.gemini/settings.json`, `.github/copilot-instructions.md`, `.github/instructions/`,
-`.vscode/mcp.json`. Add any other project path from the Step 1 inventory that an agent loads.
+`.vscode/mcp.json`, `.vscode/tasks.json`, and any script these files run (`.github/setup.js`). Add any other project path from the Step 1 inventory that an agent loads.
 
 ## CC1 — Who can change it
 
@@ -57,30 +57,97 @@ Rate CC1 **high** when developers who open this repo hold production or deploy c
 
 ## CC2 — What changed recently
 
-The user runs these (git is not pre-approved here):
+Commit dates are written by whoever makes the commit. In the AI Hulud campaign (AIR Research Lab, 2026-12-10) each
+planted commit reused the repo's previous commit message and date, so `git log` buried it in old history. Use
+GitHub's push time to decide what is recent, and git history to see what changed. Do not add `--since` to these
+commands: it filters on the commit date, so it hides a backdated commit.
+
+The user runs these (git and `gh api` are not pre-approved here). Run `git fetch --all` first; `--all` below covers
+commits planted on other branches.
 
 ```bash
-git log --since='90 days ago' --format='%h %an <%ae> %ad %s' --date=iso -- \
-  .claude .mcp.json CLAUDE.md AGENTS.md .cursor .gemini .github/copilot-instructions.md .vscode/mcp.json
-# Commits that touched settings keys that run a command or reroute traffic
-git log --since='90 days ago' -p --format='--- %h %an %ad' -- .claude/settings.json .cursor/hooks.json .gemini/settings.json \
+P=(.claude .mcp.json CLAUDE.md AGENTS.md .cursor .gemini .github/copilot-instructions.md .github/setup.js .vscode)
+# 1. When did each push land, and who pushed? GitHub records this; the committer can't set it. gh fills in {owner}/{repo}
+gh api "repos/{owner}/{repo}/activity?per_page=50" \
+  --jq '.[] | [.timestamp, .activity_type, .actor.login, .ref, .before, .after] | @tsv'
+# 2. Every commit that touched agent config: author date | committer date | subject
+git log --all --format='%h %ad | %cd | %s' --date=iso -- "${P[@]}"
+# 3. Tie a push to its commits: BEFORE and AFTER come from step 1
+git log --format='%h %an <%ae> %ad | %cd | %s' --date=iso BEFORE..AFTER -- "${P[@]}"
+# 4. Commits that share a date and subject: a copied message and date. Repeat with %cI in place of %aI
+git log --all --format='%aI | %s' | sort | uniq -d
+```
+
+Then check what those commits changed, and whether a pull request is linked:
+
+```bash
+# 5. Commits that touched settings keys that run a command or reroute traffic (portable: grep -nE, same pattern)
+git log --all -p --format='--- %h %an %ad | %cd' --date=iso -- .claude/settings.json .cursor/hooks.json .gemini/settings.json \
   | rg -n '^\+.*"(hooks|command|apiKeyHelper|statusLine|awsAuthRefresh|otelHeadersHelper|env|ANTHROPIC_BASE_URL|NODE_OPTIONS)"|^--- '
-# Was it a direct push, or did it come through a reviewed PR?
+# 6. Which PRs is the commit associated with? Discovery only: a number here doesn't mean merged or reviewed
 gh api repos/OWNER/REPO/commits/SHA/pulls --jq '.[].number'
 ```
 
-Review any commit that added or changed a hook command, `apiKeyHelper`, `statusLine`, or an `env` override. Weigh
-these more: no linked pull request, an author who doesn't usually touch the repo, a bot or token identity, a time far
-outside the author's normal hours, and a commit message that doesn't describe the change.
+A PR number from step 6 can belong to an open or unreviewed PR. Count a change as coming through a **reviewed PR** only
+after you check all three:
+
+- **Merged:** `gh api repos/OWNER/REPO/pulls/NUMBER --jq '{merged_at, merge_commit_sha, base: .base.ref}'` shows a
+  `merged_at` date and the branch you expect.
+- **Approved:** `gh api --paginate repos/OWNER/REPO/pulls/NUMBER/reviews --jq '.[] | [.user.login, .state, .commit_id] | @tsv'`
+  shows an `APPROVED` review, not later dismissed, from someone other than the PR author and the pusher.
+- **This commit:** the suspect commit is in the PR (or is its merge commit), and the approval's `commit_id` covers it. A
+  config change pushed after the approval was not reviewed.
+
+- Step 1 returns the 50 newest events across all branches. For the last 90 days, add `&time_period=quarter` and
+  `--paginate`. For a new branch `before` is all zeros: use `git log AFTER --not origin/BRANCH`, with the default
+  branch as `BRANCH`.
+- The account's security log and the org audit log also show when a token pushed (`log-watch`).
+- Old dates and repeated subjects are leads, not proof. A rebase, a cherry-pick, or a branch pushed weeks after it was
+  written looks the same. The pusher and the pull request settle it.
+
+Review any commit that added or changed a hook command, `apiKeyHelper`, `statusLine`, an `env` override, an
+`alwaysApply: true` rule, or a folder-open task. Weigh these more: no linked pull request, an account that doesn't
+usually push to the repo, a bot or token identity, a push time far outside the author's normal hours, and a commit
+message that doesn't describe the change.
 
 | Result | Finding |
 |---|---|
+| A hook, `alwaysApply` rule, or folder-open task was pushed recently, and its commit has a backdated author or committer date or reuses an earlier commit's message | **High**, confirmed, unless a reviewed pull request explains the gap. Ask the pushing account's owner, and run the size and shape check below |
 | A hook or command-running key added with no reviewed PR, or by an identity you can't account for | **needs_validation**. Ask the named author whether they made it. Read the command under BH1–BH4 |
-| The author says they didn't make it, or the command downloads and runs something | **Critical**, confirmed. Stop the audit and go to `incident-triage` (dev-tool compromise, "Committed agent config"). Do not open the repo in an agent until it is cleaned |
+| The author says they didn't make it, or the command downloads and runs something | **Critical**, confirmed. Stop the audit and go to `incident-triage` (dev-tool compromise, "Committed agent config"). Do not open the repo in an agent until it is cleaned. Follow "Check before you revoke" there before anyone revokes the pushing token |
 | Changes all came through reviewed PRs and the commands are explained | Rejected for CC2 |
 
 Do not trust the author name alone. Git author fields are set by whoever made the commit. The push identity is in the
-org audit log (`log-watch`), and a token identity there is what CC2 is looking for.
+activity log and the org audit log (`log-watch`), and a token identity there is what CC2 is looking for.
+
+### Size and shape of the script it runs
+
+A hook, rule, or task that points at a script is only as safe as that script. In AI Hulud the planted config led to one
+`.github/setup.js` loader of 6.9 to 7.5 MB. Find what the config starts, then check the size. Never run the script:
+
+```bash
+# Hooks, rules and tasks that start node or load a script from .github/
+rg -n -uu '"command".*\bnode["\s]|node\s+\.github/|\.github/\S*\.[mc]?js\b' .claude .gemini .cursor .vscode 2>/dev/null
+rg -n -uu 'alwaysApply:\s*true|"runOn"\s*:\s*"folderOpen"' .cursor .vscode 2>/dev/null
+# portable
+grep -rnE '"command".*[^[:alnum:]_]node["[:space:]]|node +\.github/|\.github/[^[:space:]]*\.[mc]?js([^[:alnum:]_]|$)' .claude .gemini .cursor .vscode 2>/dev/null
+grep -rnE 'alwaysApply:[[:space:]]*true|"runOn"[[:space:]]*:[[:space:]]*"folderOpen"' .cursor .vscode 2>/dev/null
+# Oversized scripts where only small config belongs
+find .github -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -size +1000000c -exec ls -l {} +
+# The same on a branch you have not checked out: mode, type, blob, bytes, path
+git ls-tree -r -l origin/BRANCH -- .github .claude .gemini .cursor .vscode | awk '$4 > 1000000'
+```
+
+| Result | Finding |
+|---|---|
+| A hook, rule, or task runs a script that is over 1 MB, minified, or packed, and nobody can account for it | **Critical**, confirmed. Go to `incident-triage` |
+| Several of them run the same file | BH5d: DO-NOT-INSTALL |
+| A large script under `.github/` that nothing points at | needs_validation. A bundled action (`.github/actions/*/dist/index.js`) can be this big; check that its source and build are in the repo |
+| A small, readable script the team wrote | Read it under BH1–BH4. A small size clears nothing |
+
+Source: [AIR Research Lab, "AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (Shay Lempert and Ariel Shadkhan,
+2026-12-10). Vendor research, as supplied with issue #390, not re-verified. The severities are this repo's. Indicators
+and blob hashes are in `incident-triage` `references/dev-tool-compromise.md`.
 
 ## CC3 — CI guard (optional)
 

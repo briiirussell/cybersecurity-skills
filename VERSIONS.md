@@ -4,12 +4,12 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.17.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.18.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
-| cicd-security | 1.5.0 | 2026-11-29 |
+| cicd-security | 1.6.0 | 2026-12-22 |
 | cloud-audit | 1.5.0 | 2026-12-21 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
@@ -21,7 +21,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.13.0 | 2026-11-29 |
+| incident-triage | 1.14.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -48,6 +48,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.137.0 (2026-12-22)
+
+Revoking a stolen token first can be the wrong move. AIR Research Lab's AI Hulud report describes a worm that plants agent config in repos the victims already own, hides it behind copied commit dates, and may wipe the developer's home directory when the token is revoked. Three skills now cover those tricks. agent-supply-chain-audit 1.18.0, cicd-security 1.6.0, incident-triage 1.14.0.
+
+**Added**
+- agent-supply-chain-audit CC2: checks GitHub's push time next to git history, and finds commits that share a date and message. A hook, `alwaysApply` rule or folder-open task pushed recently under a backdated or copied commit is High. A new size and shape check looks at the script a hook, rule or task runs.
+- cicd-security "Own-namespace actions": an action in your own user or org is not trusted by name. Checks when the repo was created, its history, whether the ref is pinned, and `env:` blocks that guess secret names. Recommends the "select actions" setting, and says where it falls short: it may still allow every repo in the workflow owner's own namespace, so require SHA pinning too.
+- incident-triage "Check before you revoke": keep affected repos closed, find and remove any token monitor, rotate from a clean device, clean up last. The wipe comes from earlier reports AIR cites, so it is marked likely, not confirmed. The AI Hulud indicators are in `references/dev-tool-compromise.md`.
+- One trigger prompt for each skill.
+
+**Changed**
+- agent-supply-chain-audit CC2 no longer uses `git log --since`, which filters on the commit date and so hid backdated commits.
+
+Campaign details are as supplied with issue #390 (reporting [AI Hulud](https://www.air.security/blog-posts/ai-hulud), 2026-12-10). The verdict rules are this repo's, as is the advice to pause Actions before storing new secrets.
 
 ### 1.136.0 (2026-12-22)
 
