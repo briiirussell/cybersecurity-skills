@@ -237,11 +237,16 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     and the workflow files were fine until the token edited them. **Critical** when that one push can reach publish
     credentials, cloud OIDC (`id-token: write`), or org secrets with no human gate, or when a job that
     holds secrets meets the commit-back bullet below. Otherwise a hardening note, not a record. From [references/checks.md](references/checks.md#13-compromised-writer):
-    - Secrets, and `id-token: write`, on a workflow that runs on `push` with no `environment:` required reviewers.
+    - **New workflow on a new branch.** A writer can push one whose `push` trigger names that same branch, so branch filters on
+      existing workflows do not limit reach. Rate every repo or org secret, and `id-token: write`, that is not behind an environment with
+      required reviewers **and** a deployment-branch policy (`protected_branches` or a named list). HashiCorp (December 2026) is the precedent.
+    - Release-signing or publish credentials in the same repo-level secret pool as test jobs: **Critical** when present.
+      Move them to a release-only environment with required reviewers and a deployment-branch policy.
+    - `workflow_dispatch` workflows with inputs a writer sets (URLs, script paths) that run a script from the branch the
+      dispatcher picks. The writer controls both the script and where its output goes.
     - Bot or automation accounts allowed to bypass branch protection or rulesets.
     - `npm install` / `npm ci` without `--ignore-scripts`, so a `postinstall` hook added to `package.json` runs.
     - Shell scripts CI already runs (`update.sh`, `tests/*.sh`): an edit there touches no workflow file.
-    - `on: push` with no `branches:` filter, so any branch the token can create runs the workflow.
     - Write SSH deploy keys (`gh api --paginate repos/OWNER/REPO/keys`, `read_only: false`). One can **bring its own
       workflow**: push a new branch carrying an Actions workflow that sends out the repo's secrets, whatever the
       existing workflows look like. Julia's `SciMLBenchmarksOutput` lost its Codecov token this way (December 2026).
@@ -256,12 +261,16 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
       test jobs. That stops the commit, not an encrypted dump printed to the job log, so also keep secrets out of test
       jobs or behind an environment with required reviewers. Fivetran's Terraform provider (December 2026) is the
       precedent.
-    - **Init-time code in test builds.** Go `init()` in any package `go test ./...` compiles into a test binary, not
-      only `_test.go` files; Python `conftest.py` and import-time code; JS test setup files. All of it runs before the
-      first test, and before a review bot that starts alongside CI can step in. Review those files like workflow files.
-    Fix: deploy keys read-only by default, and unused write keys removed; secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
+    - **Test files and init-time code.** A same-repo `pull_request` runs the existing test jobs with their secrets, and
+      closing the PR seconds later does not undo that. Payloads fit in `*_test.go`, Go `init()` in any package
+      `go test ./...` compiles into a test binary, Python `conftest.py` and import-time code, `jest.setup.*` and other JS
+      test setup files. Init-time code runs before the first test and before a review bot can step in. Review these files
+      like workflow files. Severity follows what the test job holds.
+    Fix: deploy keys read-only by default, and unused write keys removed; secrets and `id-token: write` behind environments with
+    required reviewers and a deployment-branch policy; a ruleset that requires pull
     requests for `.github/workflows/**` and those CI scripts; no bypass for bots; `--ignore-scripts` on CI installs;
-    fine-grained, short-lived tokens for bots. Egress controls and log masking do not close this: encrypted dumps can
+    fine-grained, short-lived tokens for bots. GitHub log masking does not count as a control: base64, hex, split, or
+    encrypted copies get through. Egress controls do not close this either: dumps can
     leave through commits, artifacts and public logs on GitHub itself. A stolen writer can also edit a job's
     `permissions:` on their own branch, so keep the secrets out of test jobs. A probe PR, the campaign's commit messages, or a missing run number
     is a live incident: hand it to `incident-triage`.
@@ -277,7 +286,9 @@ gh api repos/OWNER/REPO/actions/permissions/workflow          # default_workflow
 gh api repos/OWNER/REPO/actions/permissions                   # allowed_actions, sha_pinning_required (not Require lockfile)
 gh api repos/OWNER/REPO/actions/runners --jq '.runners[] | {name, labels: [.labels[].name]}'
 gh api repos/OWNER/REPO/actions/oidc/customization/sub        # custom sub claim template, if any
-gh api repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules}'
+gh api --paginate repos/OWNER/REPO/actions/secrets --jq '.secrets[].name'   # repo-level secrets: reachable from any branch
+gh api --paginate repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules, deployment_branch_policy}'   # policy null = any branch
+gh api --paginate repos/OWNER/REPO/environments/ENV/secrets --jq '.secrets[].name'   # names held behind that environment
 gh api repos/OWNER/REPO/rules/branches/BRANCH                 # rulesets on the branch a release runs from
 gh api --paginate repos/OWNER/REPO/keys --jq '.[] | select(.read_only == false) | {id, title, added_by, last_used}'   # write deploy keys
 gh api repos/OWNER/REPO/rulesets --jq '.[] | {id, name, enforcement}'
@@ -459,6 +470,7 @@ already say.
 - [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12): an off-branch tag from a hijacked maintainer account, published by the project's own release workflow. As supplied with issue #386, not re-read
 - [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16), [SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity) and GitHub Docs, [deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys): a stolen write deploy key that brought its own workflow. As supplied with issue #393, not re-read
 - [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10): commit-back through the job's own token, encrypted job-log dumps, and a Go `init()` payload
+- HashiCorp bot accounts: [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) and [The Register](https://www.theregister.com/security/2026/12/07/hashicorps-keys-to-the-kingdom-allegedly-nicked-in-github-raid/5314969) (2026-12-07); GitHub Docs, [using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets): new workflows on new branches, planted tests, and encoded secrets in logs
 - Shared references (copied in at build time): [findings-format.md](references/findings-format.md), [findings.schema.json](references/findings.schema.json), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md)
 - This skill: [references/checks.md](references/checks.md), [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md), [references/gitlab-circleci.md](references/gitlab-circleci.md), [references/worked-examples.md](references/worked-examples.md)
 

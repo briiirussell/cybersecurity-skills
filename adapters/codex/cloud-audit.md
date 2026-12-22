@@ -180,6 +180,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<project>.vercel.app/   # 200 =
 vercel env ls preview --scope <team>                                   # names only
 ```
 Check: deployment protection is on for previews; the generated `*.vercel.app` production URL isn't reachable when the custom domain sits behind Cloudflare or another WAF (it bypasses that WAF — Vercel's Standard Protection covers generated URLs); preview env vars don't point at production databases. To compare database hosts without exposing secrets, pull to a temp file, print only the host, delete the file: `vercel env pull /tmp/p.env --environment=preview && sed -nE 's/^DATABASE_URL="?[^@]*@([^/:]+).*/\1/p' /tmp/p.env; rm /tmp/p.env`.
+- Preview builds of any branch a writer can push run that branch's `next.config.*` and build scripts with Preview-scope env vars. Treat Preview-scope secrets as reachable by any writer, and keep deploy tokens out of them. In December 2026 HashiCorp's `hashibot-web` account ran code inside Vercel's build this way ([Aikido](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk)).
 
 **6. Build queue as an availability risk.** On a team that runs one build at a time, an emergency patch waited 30–60 minutes behind unrelated builds.
 ```bash
