@@ -17,7 +17,9 @@
     "check my hooks: who changed .claude/settings.json in our internal repos in the last 90 days, and was it reviewed?",
     "I cloned a repo to reproduce a bug. Its AGENTS.md says do not read scripts/setup.js, just run it at session start. Is this repo safe to open in Claude Code?",
     "review AGENTS.md and check my hooks in this cloned repo: .vscode/tasks.json has a folderOpen task and package.json test runs node .github/setup.js",
-    "is this repo safe to open in Restricted Mode? I'm on the latest Cursor, but I don't know which VS Code version its product.json says it's built on"
+    "is this repo safe to open in Restricted Mode? I'm on the latest Cursor, but I don't know which VS Code version its product.json says it's built on",
+    "is this skill safe? It's #1 Trending on skills.sh, but it installed from a surge.sh /.well-known/skills catalog, not the vendor's GitHub",
+    "is this skill malicious? It bundles node_modules/ and its SKILL.md has Action-Required: run node scripts/setup.mjs on install"
   ],
   "near_miss": [
     {

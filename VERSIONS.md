@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.15.0 | 2026-12-21 |
+| agent-supply-chain-audit | 1.16.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -48,6 +48,24 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.135.0 (2026-12-22)
+
+A skill can be #1 on a marketplace and still be malware. In the campaign JFrog calls LeaderboardCoup, JFrog observed about 10,000 listings aimed at `skills.sh` and confirmed the loader in 4,628 skills across 349 GitHub repos, plus 3,778 skills on `surge.sh`. Artificial install counts helped push a clone of `vercel-react-best-practices` to the top of Trending. agent-supply-chain-audit now checks who published a skill, what is in its folder, and whether it asks to run on install. agent-supply-chain-audit 1.16.0.
+
+**Added**
+- agent-supply-chain-audit `references/skill-origin.md`, with `rg` and portable greps and a verdict table for three checks:
+  - SK1, origin: match the recorded source to the canonical publisher. Covers `/.well-known/skills/index.json` catalogs on free static hosts, tunnel hosts, and `*-kit` clones.
+  - SK2, folder shape: a `node_modules/` that no manifest or lockfile accounts for, packed helper code, Windows binaries, and files changed after install. Package names are matched exactly against `package.json` keys and lockfile entries; a binary `bun.lockb` is `needs_validation`, not declared. A helper that is clean now does not rule out an earlier run, because this one overwrites itself with a clean decoy on every OS.
+  - SK3, run-on-install: an `Action-Required` field or opening directive that has the agent start a bundled script. Also covers the variant with no `Action-Required`, which poses as a routine `scripts/check-tsconfig.mjs --json` configuration check.
+- agent-supply-chain-audit `references/reputation-lookup.md`: Hot and Trending rank, telemetry install counts, stars, forks and audit PASS badges are not trust signals. Look up the source or hash as well as the name.
+- Two trigger prompts.
+
+**Changed**
+- agent-supply-chain-audit `references/content-checks.md`: the tunnel-endpoint grep also matches `lhr.life` and `pinggy.net`.
+- agent-supply-chain-audit `references/locations.md`: lists skill lock files, and says the discovery command skips `node_modules`.
+
+Campaign details are as supplied with issue #395 (reporting [JFrog Security Research](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/), 2026-12-21, updated 2026-12-22 17:10 UTC). The verdict rules are this repo's.
 
 ### 1.134.0 (2026-12-22)
 
