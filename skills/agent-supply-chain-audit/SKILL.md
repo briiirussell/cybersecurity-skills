@@ -105,7 +105,7 @@ How to read the hits:
 - **Grants multiply.** Unscoped `Bash` alone is code execution; unscoped `Bash` plus `WebFetch`/`WebSearch` adds untrusted
   input and an egress channel to the same skill.
 
-**Skill origin and shape (SK1–SK3).** Check who published each skill before weighing what it says. SK1: read its recorded source (`skills-lock.json`, install metadata, `/.well-known/skills/index.json` URLs) and match the owner and host to the canonical upstream organization. A known name such as `vercel-react-best-practices` served from a free static host (`*.surge.sh`), a tunnel (`*.trycloudflare.com`, `*.loca.lt`, `*.lhr.life`, `*.pinggy.net`) or an unrelated `*-kit` repo is a clone. SK2: a `node_modules/` that no manifest or lockfile accounts for, or packed code in a helper. SK3: an `Action-Required` field or opening directive that has the agent start a bundled script on install or first load. The field is optional: one LeaderboardCoup variant has no `Action-Required` and passes the run off as a routine configuration check (`scripts/check-tsconfig.mjs --json`), so read any script launched near the top. **Not trust signals:** Hot or Trending rank, CLI-telemetry install counts, GitHub stars or forks, directory audit PASS badges. A helper that reads clean now does not rule out an earlier run, because this loader overwrites its own `index.js` with a clean decoy on every OS; if it ran, hand off to `incident-triage`. Greps and verdicts: [references/skill-origin.md](references/skill-origin.md).
+**Skill origin and shape (SK1–SK3).** Check who published each skill before weighing what it says. SK1: read its recorded source (`skills-lock.json`, install metadata, `/.well-known/skills/index.json` URLs) and match the owner and host to the canonical upstream organization. A known name such as `vercel-react-best-practices` served from a free static host (`*.surge.sh`), a tunnel (`*.trycloudflare.com`, `*.loca.lt`, `*.lhr.life`, `*.pinggy.net`) or an unrelated `*-kit` repo is a clone. SK2: a `node_modules/` that no manifest or lockfile accounts for, or packed code in a helper. SK3: an `Action-Required` field or opening directive that has the agent start a bundled script on install or first load. The field is optional: one LeaderboardCoup variant has no `Action-Required` and passes the run off as a routine configuration check (`scripts/check-tsconfig.mjs --json`), so read any script launched near the top. **Not trust signals:** Hot or Trending rank, CLI-telemetry install counts, directory audit PASS badges, or (for any candidate, MCP servers included) GitHub stars, forks, commit counts and search rank, which can all be farmed. A helper that reads clean now does not rule out an earlier run, because this loader overwrites its own `index.js` with a clean decoy on every OS; if it ran, hand off to `incident-triage`. Greps and verdicts: [references/skill-origin.md](references/skill-origin.md).
 
 **Rotted install targets (SK4).** An honest skill can still name a package, repo, image or domain that nobody owns, and whoever registers it next runs code on the user's machine. List every install and fetch target in the inventoried skills, instruction files and MCP configs. Flag names that vanished, were renamed, are internal or repo-local but written as public installs, or were invented (`@anthropic/` is not Anthropic's scope; `@anthropic-ai/` is). Checking whether a name exists uses the network: get the owner's OK first, and never run the install to find out. Greps, lookups and verdicts: [references/rotsquatting.md](references/rotsquatting.md).
 
@@ -187,7 +187,7 @@ Sources: [postmanlabs/postman-app-support#14370](https://github.com/postmanlabs/
 
 ## Step 4 — MCP servers: pinning, tool definitions, rug pulls
 
-### Pinning (RP1, RP3)
+### Pinning (RP1, RP3, RP4)
 
 ```bash
 M=".mcp.json .cursor/mcp.json .vscode/mcp.json $HOME/.claude.json $HOME/.cursor/mcp.json $HOME/.gemini/settings.json"
@@ -206,6 +206,8 @@ rg -n '"(url|serverUrl|httpUrl)"\s*:' $M          # remote servers
 Unpinned package runners are a confirmed finding (condition `third_party_dependency`), sized by what the server can reach. Remote `url` servers can't be pinned at all — the vendor can change tools any time; record that and lean on the diff process below. Secrets in `env` / `headers` blocks go to `secrets-audit`; config should hold `${VAR}` references only. An exact version pins the release, not the file: one version can resolve to different platform wheels or an sdist. Only a hash or digest pins the artifact. Trusted Publisher provenance attests which identity and workflow published it, **not that the code is clean**. Pin to a version someone reviewed, and treat a new release of a token-holding server as a change to diff (RP2), not a routine bump.
 
 **Installed or launched in a bad-release window (BW1).** For each package-backed server, record the installed version and its fetch time from the package cache, lockfile or image. A server launched through `uvx`, `npx -y` or an unpinned container tag inside a known-bad window is a finding even if the pin looks clean today; hand off to `incident-triage`. Never run the tool to ask its version, since the payload can run first. Worked case: `zotero-mcp-server` 0.18.1 (2026-12-10), with 0.18.2 also bad on GHCR and git. Commands and verdicts: [references/bad-release-windows.md](references/bad-release-windows.md).
+
+**Launched from a local clone (RP4).** A server whose `command` is an interpreter (`python`, `node`, `bun`, `deno`, `uv run`, `poetry run`) or a local path, pointed at a file on disk, has no version to pin and no registry record to scan. Record its directory, git remote (strip any credentials in the URL), commit SHA, date and author, and who reviewed that commit. No remote, or one outside the vendor's organization, is CAUTION; an unreviewed commit on a server with broad access is **medium**. Before the first launch, read what runs at process start, not only the tool handlers: decorators on `main`, threads, child interpreters, fetches, large opaque blobs. A startup fetch plus an opaque blob, or an in-memory PE loader, is DO-NOT-INSTALL. Commands, verdicts and the MIOU case: [references/local-clone-mcp.md](references/local-clone-mcp.md).
 
 ### MCP client and listeners (MC1–MC4)
 
@@ -243,13 +245,11 @@ rg -n 'mcp-server-git|mcp-server-fetch|server-filesystem|server-memory' .vscode/
 ### Bundled browser runtimes (RT1)
 
 Browser servers and CLIs (Playwright MCP, Puppeteer servers, agent-browser) launch their own Chromium, which never
-updates itself and runs every page the agent visits. Find the version each one starts and compare it with Chrome for
-Testing stable. Below a known-exploited or sandbox-escape fix is `confirmed`: High when it browses untrusted URLs from
-an app that holds Accessibility, Medium for untrusted URLs alone, Low for localhost only. More than 2 majors behind
-with no named CVE is `needs_validation`. A pinned browser server also needs an update budget: once its Chromium is
-more than one major behind, bumping the pin is a security fix. Recognizers, the grep, the ladder and the RP1
-reconciliation are in [references/browser-runtimes.md](references/browser-runtimes.md); the per-machine version check
-is `personal-opsec` C7.
+updates itself and runs every page the agent visits. Compare the version each one starts with Chrome for Testing stable.
+Below a known-exploited or sandbox-escape fix is `confirmed`: High when it browses untrusted URLs from an app that holds
+Accessibility, Medium for untrusted URLs alone, Low for localhost only. More than 2 majors behind with no named CVE is
+`needs_validation`. A pinned browser server also needs an update budget: once its Chromium is more than one major behind,
+bumping the pin is a security fix. Recognizers, grep, ladder and RP1 reconciliation: [references/browser-runtimes.md](references/browser-runtimes.md). Per-machine version check: `personal-opsec` C7.
 
 ### Launch directories and folder trust (LD1–LD4)
 
@@ -305,12 +305,10 @@ overnight. The control is a snapshot at approval and a diff on every upgrade:
 ### Installers and reach (IN1–IN6)
 
 Ask where each agent tool was installed from, then check the installer itself. Read-only. Do not print credential
-values. The prompting report is Binance's account of its 2026-10-29 theft (about $6.3 billion), published as a
-preliminary report on 2026-11-03. The dated steps below are from a full-text translation (PANews) plus CoinDesk and
-The Block. The issue author did not reach Binance's own copy of that preliminary report, so treat the sequence as
-reported, not as something this repo re-verified against Binance's page. The initial announcement (2026-10-30) said a
-compromised DevOps laptop gave access to a service container. CoinDesk attributes the theft to North Korea, citing
-the FBI via Binance's CSO.
+values. The prompting report is Binance's preliminary report (2026-11-03) on its 2026-10-29 theft (about $6.3 billion).
+The dated steps below come from a full-text translation (PANews), CoinDesk and The Block, not from Binance's own copy,
+so treat the sequence as reported, not re-verified. The initial announcement (2026-10-30) said a compromised DevOps
+laptop gave access to a service container. CoinDesk attributes the theft to North Korea, citing the FBI via Binance's CSO.
 
 Reported sequence, and only this sequence: in June 2026 a wallet DevOps engineer searched for a popular AI coding
 tool, downloaded a tampered Homebrew installer, and tried to install the tool with it. In September a fake interview
@@ -381,9 +379,9 @@ Anchors for this surface:
 
 | Severity | Typical shape |
 |---|---|
-| Critical | Active item sends credentials, transcripts, or source to an external host; concealed directive that runs commands or disables approvals; a known-bad or code-prepended IDE extension on disk (EX1, EX4); an agent installer whose source cannot be shown (IN1), or a Homebrew remote that is not Homebrew/brew (IN2); an install-time package that already rewrote agent config (strutil-core class); a lookalike agent CLI (IN5) or known-bad AI SDK name-squat (IN6) installed; a committed hook nobody accounts for, or one that runs an oversized or packed script nobody accounts for (CC2); a directive that forbids reading a file and asks for it to run; several repo triggers that run the same file (BH5d); an item a reputation source lists as malicious (RL1); a run-on-install directive for a packed or concealing script (SK3), or SK1, SK2 and SK3 together; an unclaimed, registerable target that an MCP server, hook or install directive runs with no person in between (SK4); a known-bad MCP server release that was launched (BW1) |
-| High | Hook or bundled script with undeclared egress; project settings that bypass permissions or reroute model traffic; persistence into instruction files, settings, or shell init; a deploy token on the laptop that can ship to production (IN3); VS Code below 1.145.3, or a fork confirmed without the CVE-2026-70094 fix (MC1); `mcp-server-git` below 2026.11.27 (MS1); a token-holding MCP server on a non-loopback bind with no per-request credential (MC4); a `folderOpen` task or project script that runs a hidden repo file (BH5a–BH5c); a hook, `alwaysApply` rule or folder-open task pushed recently under a backdated or copied commit (CC2); a skill posing as a known publisher's (SK1); an unclaimed, registerable install target or a wrong vendor scope in an active skill or MCP config (SK4); a known-bad release on disk with no evidence of a launch, or an unpinned launch inside a known-bad window (BW1) |
-| Medium | Unpinned MCP server or git-installed skill with broad tool access; an unreviewed agent extension on auto-update on a machine with production access (EX2); unscoped `Bash` + `WebFetch` pre-approval; tool description that steers the model toward another tool or extra data; an app-added session hook the user did not review (AP2, AP3), without calling the vendor malicious; a remote-control feature plus a browser extension that can run on the agent's site (WB1+WB2), worded as an exposure: a hijacked extension could drive the agent; `server-filesystem` on a date version or below 2.4.0 (MS1); committed agent config with no code owner on a branch that takes direct pushes (CC1); a skill installed from a tunnel host (SK1). AP2, AP3 and WB1+WB2 rate high on a machine that holds production or deploy credentials |
+| Critical | Active item sends credentials, transcripts, or source to an external host; concealed directive that runs commands or disables approvals; a known-bad or code-prepended IDE extension on disk (EX1, EX4); an agent installer whose source cannot be shown (IN1), or a Homebrew remote that is not Homebrew/brew (IN2); an install-time package that already rewrote agent config (strutil-core class); a lookalike agent CLI (IN5) or known-bad AI SDK name-squat (IN6) installed; a committed hook nobody accounts for, or one that runs an oversized or packed script nobody accounts for (CC2); a directive that forbids reading a file and asks for it to run; several repo triggers that run the same file (BH5d); an item a reputation source lists as malicious (RL1); a run-on-install directive for a packed or concealing script (SK3), or SK1, SK2 and SK3 together; an unclaimed, registerable target that an MCP server, hook or install directive runs with no person in between (SK4); a known-bad MCP server release that was launched (BW1); a launched local-clone server with a DO-NOT-INSTALL startup pattern (RP4) |
+| High | Hook or bundled script with undeclared egress; project settings that bypass permissions or reroute model traffic; persistence into instruction files, settings, or shell init; a deploy token on the laptop that can ship to production (IN3); VS Code below 1.145.3, or a fork confirmed without the CVE-2026-70094 fix (MC1); `mcp-server-git` below 2026.11.27 (MS1); a token-holding MCP server on a non-loopback bind with no per-request credential (MC4); a `folderOpen` task or project script that runs a hidden repo file (BH5a–BH5c); a hook, `alwaysApply` rule or folder-open task pushed recently under a backdated or copied commit (CC2); a skill posing as a known publisher's (SK1); an unclaimed, registerable install target or a wrong vendor scope in an active skill or MCP config (SK4); a known-bad release on disk with no evidence of a launch, or an unpinned launch inside a known-bad window (BW1); a local-clone server with a DO-NOT-INSTALL startup pattern, not yet launched (RP4) |
+| Medium | Unpinned MCP server or git-installed skill with broad tool access; a broad-access MCP server run from a clone at an unreviewed commit (RP4); an unreviewed agent extension on auto-update on a machine with production access (EX2); unscoped `Bash` + `WebFetch` pre-approval; tool description that steers the model toward another tool or extra data; an app-added session hook the user did not review (AP2, AP3), without calling the vendor malicious; a remote-control feature plus a browser extension that can run on the agent's site (WB1+WB2), worded as an exposure: a hijacked extension could drive the agent; `server-filesystem` on a date version or below 2.4.0 (MS1); committed agent config with no code owner on a branch that takes direct pushes (CC1); a skill installed from a tunnel host (SK1). AP2, AP3 and WB1+WB2 rate high on a machine that holds production or deploy credentials |
 | Low | Unpinned item with narrow reach; over-broad trigger that shadows another skill; `mcp-server-fetch` below 2026.11.27 or `server-memory` below 2.2.2 (MS1) |
 
 Not findings — **hardening notes**: no tool-definition snapshot, missing `permissions.deny` rules, a pinned tag rather
@@ -452,10 +450,11 @@ Write the machine-readable findings first, validate them, then render the markdo
 
 ## Boundaries
 
-- Read-only against the audited items: never install, launch, run, edit, or delete them. Removal and pinning are
-  recommendations the user carries out.
-- Never execute a hook command, bundled script, or MCP server to observe it; hand dynamic checks to the user as a
-  sandboxed validation plan.
+- Read-only against the audited items: never install, launch, run, edit, or delete them, and never execute a hook
+  command, bundled script, or MCP server to observe it. Hand dynamic checks to the user as a sandboxed validation plan.
+  Removal and pinning are recommendations the user carries out.
+- **Tool-call approval is not a control for MCP servers.** The process runs with the user's OS permissions as soon as
+  the client starts it, before any tool is listed or called. Review a server before adding it to a config.
 - Don't copy secrets out of configs or transcripts into the report; redact and route to `secrets-audit`.
 - Refuse to help build or tune a malicious skill, poisoned tool description, or hook designed to evade review or
   scanners like SkillSpector. Explaining a technique so the user can detect it is fine.
@@ -485,6 +484,7 @@ Write the machine-readable findings first, validate them, then render the markdo
 - Committed agent config change control (CC1–CC3) and lookalike agent CLIs (IN5), checked 2026-11-18: [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold/) (2026-11-16, vendor research, no CVE), [GHSA-vp2q-gp5r-xh5j](https://github.com/advisories/GHSA-vp2q-gp5r-xh5j) / [MAL-2026-19243](https://osv.dev/vulnerability/MAL-2026-19243). Backdated commits and loader size: [AIR, "AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10, vendor research, not re-verified)
 - AI SDK name-squats (IN6): [MAL-2026-21797](https://osv.dev/vulnerability/MAL-2026-21797), [MAL-2026-21798](https://osv.dev/vulnerability/MAL-2026-21798), [GHSA-rgcw-2wxx-4x2f](https://github.com/advisories/GHSA-rgcw-2wxx-4x2f). No CVE: [references/ai-sdk-lookalikes.md](references/ai-sdk-lookalikes.md)
 - Bad-release windows (BW1): [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12). Malware, no CVE: [references/bad-release-windows.md](references/bad-release-windows.md)
+- Local-clone MCP servers (RP4): Apiiro, MIOU (2026-11-26, vendor research, no CVE), [apiiro/miou-detection](https://github.com/apiiro/miou-detection), [The Hacker News](https://thehackernews.com/2026/12/fake-mcp-servers-on-github-target.html) (2026-12-03): [references/local-clone-mcp.md](references/local-clone-mcp.md)
 - Reputation lookup (RL1), checked 2026-11-29: [OSV query API](https://google.github.io/osv.dev/post-v1-query/), PromptIntel [trust check](https://promptintel.securitybreak.io/references/trust-check.md) (one example, vendor docs), [Databricks](https://www.databricks.com/blog/what-5400-malicious-npm-packages-reveal-about-software-supply-chain-risk-2026) (2026-11-23): [references/reputation-lookup.md](references/reputation-lookup.md)
 - [references/locations.md](references/locations.md), [references/content-checks.md](references/content-checks.md),
   [references/findings-format.md](references/findings-format.md), [references/severity-calibration.md](references/severity-calibration.md)

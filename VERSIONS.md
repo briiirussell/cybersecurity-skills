@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.21.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.22.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.141.0 (2026-12-22)
+
+An MCP server run from a git clone has no version to pin and no registry record to scan. The MIOU campaign (Apiiro, 2026-11-26) used that gap: fake Lighter and Aster helpers on GitHub, set up as `python main.py`, ran a payload when the server launched, before any tool-call approval. The campaign delivered the Beretta information stealer and a clipboard clipper for Windows. agent-supply-chain-audit 1.22.0.
+
+**Added**
+- agent-supply-chain-audit RP4 "Launched from a local clone", with `references/local-clone-mcp.md`: how to find these servers, record the remote (credentials stripped), commit and reviewer, and verdicts. An unreviewed commit on a server with broad access is Medium.
+- A read-only startup-code review to do before the first launch. A startup fetch plus an opaque blob, or an in-memory PE loader, is DO-NOT-INSTALL. Apiiro's Semgrep and YARA rules are an optional second pass.
+- Windows indicators for the MIOU build and a hand-off to incident-triage. Deleting the cloned repo does not remove the clipper.
+- Two trigger prompts for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit Boundaries: tool-call approval is not a control for MCP servers, because the process runs before any tool is listed or called.
+- agent-supply-chain-audit candidate review and RL1: commit counts and GitHub search rank join stars and forks as signals that can be farmed.
+- agent-supply-chain-audit severity anchors list RP4 under Critical, High and Medium. Some SKILL.md prose was tightened to stay at 490 lines; no check was removed.
+
+Incident facts are as supplied with issue #376 (Apiiro, apiiro/miou-detection, The Hacker News). The verdict rules are this repo's. No CVE applies.
 
 ### 1.140.0 (2026-12-22)
 
