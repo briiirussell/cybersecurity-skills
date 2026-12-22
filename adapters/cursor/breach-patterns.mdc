@@ -1,5 +1,5 @@
 ---
-description: "Learn from public breach disclosures — extract the audit question each one implies and turn it into a checklist for your own stack. Capital One IMDS abuse, LastPass vault exfiltration, Okta Lapsus$, Snowflake credential reuse, MOVEit, SolarWinds, Equifax, Target POS, Codecov, Uber, Twilio, Polymarket's compromised DebugBear script, the OPTIMJACK Optimizely snippet injection — what would you check now if your boss said 'could that happen to us?' Use when the user mentions 'breach analysis,' 'lessons learned,' 'security postmortem,' 'breach patterns,' 'breach lessons,' 'has this happened to us,' 'apply breach lessons,' 'preempt breaches,' 'security retrospective,' 'real-world security incidents,' 'Optimizely compromise,' 'tag manager hacked,' or wants to harden against known attacker playbooks."
+description: "Learn from public breach disclosures — extract the audit question each one implies and turn it into a checklist for your own stack. Capital One IMDS abuse, LastPass vault exfiltration, Okta Lapsus$, Snowflake credential reuse, MOVEit, SolarWinds, Equifax, Target POS, Codecov, Uber, Twilio, Polymarket's compromised DebugBear script, the OPTIMJACK Optimizely snippet injection, React2STEAL's sweep of unpatched Next.js apps — what would you check now if your boss said 'could that happen to us?' Use when the user mentions 'breach analysis,' 'lessons learned,' 'security postmortem,' 'breach patterns,' 'breach lessons,' 'has this happened to us,' 'apply breach lessons,' 'preempt breaches,' 'security retrospective,' 'real-world security incidents,' 'Optimizely compromise,' 'tag manager hacked,' or wants to harden against known attacker playbooks."
 globs:
 alwaysApply: false
 ---
@@ -186,6 +186,21 @@ On 2026-11-16 (OPTIMJACK) an attacker wrote code into the Project JavaScript of 
 - No long-lived session or API credentials in web storage — see `owasp-audit` A04 and A07
 - CSP allowlists aren't a fence for vendor domains. Avoid `'strict-dynamic'` and `'unsafe-eval'` on pages that load vendor snippets, and restrict `connect-src`. Monitor the hash or size of each vendor script that stays, and search it for `atob(` / `eval(`, not just the IoC domain
 - Who can publish code through the tag manager or experimentation dashboard (TP7): edit rights, SSO and MFA, write tokens, audit log. On payment pages this is also PCI DSS 6.4.3 / 11.6.1 — see `pci-audit`
+
+These defenses are our recommendations, not claims the sources make.
+
+## Pattern 12 — A patched framework CVE swept by automated scanners within weeks (React2STEAL, 2026)
+
+**What happened:** From 2026-10-22, GitHub Actions workflows in repos on hijacked GitHub accounts scanned the internet for Next.js servers and tried two already-patched bugs, React2Shell (CVE-2025-55182) and the middleware bypass (CVE-2025-29927), plus an SSRF through `/_next/image` to the cloud metadata address. Where one worked, a script in the victim's Node process collected environment variables, `.env` and config files, cloud and AI keys, and committed them to a public repo. OpenSourceMalware and Chainguard count 1,281+ victim hostnames. No package or Action was tampered with (Chainguard). The gap on the victims' side was time-to-patch.
+
+**Audit question:** If a critical CVE in our web framework is published tomorrow, how many days until every app we run is on the fixed version, and do we know which apps are self-hosted rather than on a platform that mitigates it?
+
+**Check:**
+- Inventory of every app on Next.js (or any framework you run), its version, and where it's hosted. Vercel-hosted apps weren't affected by CVE-2025-29927; self-hosted ones were — fixed versions in `owasp-audit` `references/frameworks/nextjs.md` section 6
+- Patch SLA for framework CVEs measured in days, with KEV and EPSS as the trigger — see `dependency-audit` (exploitation signals) and `patch-sweep`
+- `images.remotePatterns` is tight (no wildcard host) and IMDSv2 is enforced, so the image optimizer can't reach credentials — see `owasp-audit` and Pattern 1
+- Request-side detection for the two shapes — see `log-watch` D12
+- What to assume lost if one app was exploited: everything the process could read — env vars, `.env` and config files, AWS role credentials via the metadata address, AI provider keys. `NEXT_PUBLIC_`-prefixed values were already public. Rotate the rest — see `incident-triage` (dev-tool compromise, React2STEAL section)
 
 These defenses are our recommendations, not claims the sources make.
 
