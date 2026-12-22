@@ -101,6 +101,54 @@ find ~ -maxdepth 5 -type f -name 'bun' -not -path '*/node_modules/*' 2>/dev/null
 nobody installed, or one that appeared after the affected repo was opened. A clean result does not clear the machine,
 since another build can use other names.
 
+### Rotate the key family, not just the key
+
+For any CI or secrets-store compromise. Replacing the one key you know leaked is not the end of rotation. Answer each
+question in writing, with an owner, before closing it:
+
+| Question | What to do | Julia, December 2026 |
+|---|---|---|
+| Which other secrets are sealed, encrypted or derived with the same key? | List every file and store that key opens, in every repo. Replace the sealing key **and** rotate each secret it protected: old ciphertext stays in git history, and the old key still opens it | The CI sealing key compromised in May also protected `juliaecosystem` secrets |
+| Was this key material reused anywhere else? | Compare public keys or fingerprints across repos, orgs and CI systems. Don't rely on memory that the keys are separate | The team believed the keys were separate. The reused key had also leaked in SciML benchmark output, which turned an earlier leak into a second incident |
+| What did the last incident leave unrevoked on purpose? | Reopen that incident's exceptions and decide each one again now. "Low risk" was a judgment about the last attacker | One GPG key and one Apple code-signing certificate were left alive after May, and have now been revoked |
+| Which credentials are wider than their job needs? | Reissue them with a narrower scope instead of replacing them like for like | The Cloudflare R2 access key was over-scoped. Narrow IAM scoping blocked nearly all of the attacker's AWS calls |
+
+Before revoking a code-signing key or certificate, ask the owner what it does to releases already signed with it.
+
+**What happened, for scoping.** Julia's advisory (2026-12-16) names two root causes: the incomplete May rotation, and an
+unseal key for its `cryptic` secrets scheme checked in by accident. Stolen: 4 AWS IAM access keys, 2 live PyPI
+publishing tokens (`enzyme-ad` and `enzyme-jax`, not used according to vendor logs), 1 SSH deploy key, 1 Cloudflare R2
+access key and the package-server HLL key. CloudTrail showed 154 to 205 attempted API calls per AWS key, aimed at running
+AI inference on AWS Bedrock. It was an incident, not a product bug, so there is no CVE. To find committed unseal keys, and
+to check whether a stolen cloud key can run inference, use `secrets-audit`.
+
+### Deploy-key attribution
+
+GitHub attributes a push made with a deploy key to the person who created the key. In the Julia incident the attacker
+used a write deploy key to push new branches carrying Actions workflows to `SciMLBenchmarksOutput`, and took its Codecov
+upload token. That briefly pointed suspicion at the maintainer who had created the key.
+
+So a push under someone's name does not show that their account was compromised. List the deploy keys on the repo first:
+
+```bash
+gh api --paginate repos/OWNER/REPO/keys --jq '.[] | {id, title, read_only, added_by, created_at, last_used}'
+```
+
+- **A key with `read_only: false`, added by the named person:** a stolen deploy key is a live explanation. Compare
+  `last_used` with the push time, and find where the private half was stored (CI secrets, a sealed file, a build host).
+- **No write key:** check whether one was deleted recently (org audit log) before ruling this out.
+- **Either way, keep the account in scope until its own evidence clears it:** its security log, sessions, PATs and SSH
+  keys. A write deploy key explains the push. It does not clear the account.
+
+Save the listing as evidence, then have the owner delete the stolen key. Suspending the person's account does not stop
+an attacker who holds the key. Then check every branch created since the first suspicious push for new
+workflow files, and rotate what those runs could read (`cicd-security` `compromised-writer`).
+
+Sources: [Julia advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871),
+[SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity) and
+[GitHub deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys). As supplied with issue #393 (checked
+2026-12-17), not re-read here. The actions in the table are this repo's.
+
 ## 3. Evidence and IOC sweep (read-only)
 
 **macOS and Linux**
