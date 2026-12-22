@@ -164,6 +164,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
    or a broad claims-matching expression. Pin the subject to a repo plus a protected branch or environment.
 6. **Self-hosted runners (`self-hosted-runner`).** `runs-on: self-hosted` (or a custom label) on a public repo, or any
    repo where fork PRs run. A persistent runner keeps whatever the previous job left on disk and in its environment.
+   Then ask what the runner, a one-off dev environment, or an agent sandbox can reach that its jobs never use:
+   [references/checks.md](references/checks.md#runner-reach).
 7. **Secrets reaching untrusted code (`fork-secrets`).** Secrets in `pull_request_target` / `workflow_run` /
    comment-triggered jobs that run untrusted code, `secrets: inherit` into a reusable workflow that runs PR code,
    `toJSON(secrets)`, and on private repos the "send secrets to fork PR workflows" setting.
@@ -190,6 +192,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     `run:` step that evaluates it). The model is not a security boundary, and neither is the sandbox. A hosted
     runner also holds `ACTIONS_RUNTIME_TOKEN` (cache and artifact access) and the job's `GITHUB_TOKEN`, whatever
     the agent's tool allowlist says. Rate the step by the runner.
+    AI security-review gates (`claude-code-security-review`, `codex-security`) can read their policy from the PR
+    they review: [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md#4-security-review-gates).
     **Critical** when a lower-trust actor can trigger that agent and any release, publish, `contents: write`, or
     `id-token: write` workflow restores an Actions cache. Record one cross-workflow finding: class
     `agent-prompt-injection`, propagation carrier `actions-cache` (the cache the agent job can write and the
