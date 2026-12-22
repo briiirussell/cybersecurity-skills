@@ -223,6 +223,23 @@ These defenses are our recommendations, not claims the sources make.
 
 These defenses are our recommendations, not claims the source makes.
 
+## Pattern 14 — Vendor notification feed poisoned to run script in customers' admin sessions (ExtendThemes & Popup Maker, 2026)
+
+**What happened:** Two WordPress plugin vendors' promotional / notification feeds were poisoned within about a week, and the plugins rendered the content inside wp-admin. ExtendThemes (Wordfence, 2026-12-06; Kubio AI Page Builder and 7 sibling plugins, ~225k active installs) printed the feed message unescaped, and four legacy plugins fetched it over plain HTTP. Popup Maker (Wordfence, 2026-12-13; Core 1.17.1–1.24.0, 600k+ active installs) did sanitize, but its custom `wp_kses()` allowlist permitted `<script>`, and the injected script loaded a second stage from a look-alike domain, `wpopupmakerr[.]com`. The Popup Maker plugin files still matched the upstream checksums, so an integrity check came back clean. No CVE was assigned to either as of 2026-12-14.
+
+**Audit question:** If any vendor's announcement or remote-config feed were poisoned tonight, would its content run as script in our admins' sessions, and would anything we monitor notice?
+
+**Check:**
+- Inventory every runtime vendor feed rendered in a privileged UI: plugin notices, "what's new" banners, changelog popups, remote config. Greps and audit rules: `owasp-audit` [references/checklist-details.md](../owasp-audit/references/checklist-details.md#a05-runtime-remote-vendor-content)
+- Feed content is escaped as plain text or strictly sanitized. Read each custom allowlist; a sanitizer call alone proves nothing
+- Feeds are fetched over HTTPS only, and carry structured fields (title, URL, date) rather than HTML
+- Alerts fire on new admin accounts and on plugin or extension installs nobody planned — see `log-watch` and `siem-detection`
+- Alerts fire when feed content references a domain that isn't the vendor's, look-alikes above all
+- Detection notes from Wordfence: the ExtendThemes payload used an off-screen `<img src=x>`, which leaves 404s for `/wp-admin/x` in access logs. For Popup Maker, search for `FZ_N10`, `pum-cache-repair-js` and `wpopupmakerr[.]com`
+- If any of these match, don't open the admin UI to look. Follow `incident-triage` [references/vendor-breach-notice.md](../incident-triage/references/vendor-breach-notice.md#poisoned-vendor-content-and-admin-notice-feeds)
+
+The incident facts and indicators are Wordfence's ([ExtendThemes](https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/), [Popup Maker](https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/)). The hardening checks are our recommendations.
+
 ## Patterns to add (your job)
 
 This skill should grow with each major public breach. Process:
@@ -254,6 +271,7 @@ Good post-mortem sources:
 | Supplier blast radius (SolarWinds) | CI/CD blast radius? | Gap — plan attached | platform |
 | Third-party script in session (Polymarket/DebugBear) | Can a swapped vendor script move money without user approval? | Gap — plan attached | web |
 | Developer account ships to prod (1Password) | Can one stolen GitHub account change production or read CI secrets? | Gap — plan attached | platform |
+| Poisoned vendor feed in admin UI (ExtendThemes / Popup Maker) | Can a vendor's notice feed run script in an admin session? | Gap — plan attached | web |
 | ... | | | |
 
 ### Gaps with plans

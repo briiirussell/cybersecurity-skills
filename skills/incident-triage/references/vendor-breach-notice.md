@@ -210,6 +210,70 @@ Sources: [HashiCorp status page](https://status.hashicorp.com/incidents/01M9DS6R
 [Aikido](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access),
 [Scalr](https://scalr.com/learning-center/hashicorp-ci-breach-what-terraform-users-should-do).
 
+## Poisoned vendor content and admin-notice feeds
+
+The vendor's notification or promo feed was poisoned, and a product you run rendered it inside your admin UI. The product's
+own files can be untouched, so a clean checksum doesn't clear you. The worked examples are two WordPress cases reported by
+Wordfence: [ExtendThemes](https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) (2026-12-06, Kubio
+AI Page Builder and 7 sibling plugins) and
+[Popup Maker](https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/) (2026-12-13, Core 1.17.1 to
+1.24.0). No CVE as of 2026-12-14.
+
+Steps 1, 6 and 7 still apply. Add these.
+
+1. **Investigate and remediate out of band.** Opening the privileged UI (wp-admin here) is what triggers the payload, so
+   tell every admin to stay out of it. Work from the host panel or a CLI with plugins and themes disabled.
+
+   **Inspect `wp-content/mu-plugins` before you run WP-CLI.** WP-CLI still loads must-use plugins, even with
+   `--skip-plugins`, and the ExtendThemes payload planted one, so a `wp` command can execute the attacker's code. Read
+   that directory as plain files from the host panel or over SFTP, and preserve copies of what you find. If anything there
+   is unexplained, don't run WP-CLI against the live site: use a trusted bootstrap or an isolated copy. Once that is
+   settled, list users and plugins:
+
+   ```bash
+   wp --skip-plugins --skip-themes user list --role=administrator --fields=ID,user_login,user_email,user_registered
+   wp --skip-plugins --skip-themes plugin list --skip-update-check
+   ```
+
+   Compare the user list with the users and usermeta tables in the database. An admin that appears only in the database
+   may be hidden by malicious code, but multisite role scope or a stale cache can cause the same mismatch. Compare the
+   capabilities for each site (`wp_capabilities`, or `*_capabilities` with a custom prefix or multisite), and investigate
+   any mismatch you can't explain.
+
+   Then, with the incident lead's go-ahead, update from the CLI: Kubio to 2.9.5.1 or later, Popup Maker Core to 1.25.0 or
+   later, and each ExtendThemes sibling plugin to the fixed release its vendor names.
+
+2. **Purge every cached copy.** Cached copies outlive the fix. On Dec 14 Wordfence still saw the poisoned Popup Maker feed
+   served as a Cloudflare cache hit with a 31-day max-age, and sites keep a local copy in the `pum_plugin_notices`
+   transient or the object cache. With the same go-ahead, clear your CDN, the transient and the object cache before anyone
+   reopens the admin UI. The vendor's CDN is out of your hands, so update the plugin before you clear local copies, or the
+   old version can fetch the feed again.
+
+3. **Check for rogue admins and fake plugins or extensions.** Updating the plugin does not remove what the script already
+   created. Patterns in the table are marked *glob* (shell or file search) or *regex* (`rg`, SQL `REGEXP`); everything else
+   is a literal string or a description.
+
+   | Case | Indicators (Wordfence) |
+   |---|---|
+   | ExtendThemes | Fake plugin "WP Object Cache Extension" 1.1.3 (`wp-object-cache-ext`); a visible rogue admin plus a hidden, backdated admin; an XOR-encrypted mu-plugin; 404s for `/wp-admin/x` in access logs |
+   | Popup Maker, network | `wpopupmakerr[.]com/c-assets/loader.js` (SHA-256 `b587b7d74b3d09e07f50fa413abdd6d16a73b3724bfac60cebc3cb80bc8f5589`); `wpopupmakerr[.]com/07ca0686dde1/wp-cron-health.php` |
+   | Popup Maker, on the site | Markers `FZ_N10` and `pum-cache-repair-js`; `wp-content/plugins/wp-uploads-manager`; files matching *glob* `xjox-*.php`; cron hook `xjox_hb`; options matching *regex* `xjox_[0-9a-f]{6}_cfg`; file paths matching *regex* `wp-content/uploads/fz[0-9a-z]{6}\.php` |
+
+   Don't trust an admin's registration date, since one was backdated. Compare the list with the people who should have
+   access. Then weigh each match (the confidence split is this repo's, not Wordfence's):
+
+   - **High confidence:** the fake plugin, the XOR-encrypted mu-plugin, a file with the loader's hash, or the `xjox` files,
+     options or cron hook. Any one is enough to treat the site as compromised: go back to Step 2 in `SKILL.md`, and plan
+     to replace admin passwords, sessions, salts and any keys the site held.
+   - **Low confidence, needs corroboration:** a lone 404 for `/wp-admin/x` in access logs, which a scanner or a broken link
+     can also cause. Look for a high-confidence artifact, an admin nobody can account for, or an admin session at the same
+     time before you call it a compromise. Keep the logs and record it as unconfirmed until then.
+
+   Corroborate any other match before you rule it in or out. No match is not proof of a clean site.
+
+To find other feeds like this in your own stack, use `breach-patterns` Pattern 14 and `owasp-audit`
+[checklist-details.md](../../owasp-audit/references/checklist-details.md#a05-runtime-remote-vendor-content).
+
 ## What not to do with these notices
 
 - Do not state that AI agents carried out the intrusion. That is the vendor's early assessment.
