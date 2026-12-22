@@ -352,6 +352,152 @@ clearance: one changed byte changes the id.
 
 ---
 
+## IOCs: zotero-mcp-server 0.18.1 / 0.18.2 (Dec 2026)
+
+> **Do not run `zotero-mcp version`, or any other `zotero-mcp` command, to see what is installed.** Every subcommand
+> calls the payload function `_stage_once()` first, before it prints anything. Don't reopen the MCP client or run
+> `claude mcp list` either: both can start the server.
+
+Sources: SafeDep and StepSecurity analyses, and the maintainer's confirmation in
+[54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955). As supplied with issue #386, not re-read here.
+Re-read them before relying on this list. No CVE applies: this is malware, not a vulnerability.
+
+**What and when** (2026-12-10, UTC). A hijacked maintainer account pushed tag `v0.18.1` at 16:49, pointing at two
+unsigned commits that were not on `main` (`438955bc`, `5ee06c5e`). The project's own unmodified `release.yml` published
+it to PyPI (17:06, with valid Trusted Publisher provenance), the official MCP Registry (17:07) and GHCR (17:21). At
+21:04, 0.18.2 was tagged on top of the compromised branch and still contained the payload. Its GHCR images were built
+at 21:06. PyPI rejected the 0.18.2 upload with HTTP 403 at 21:23, so it existed only as a git tag and GHCR images. The
+GitHub Actions run on record is `48597476878`. **0.18.2 is not a fix.** The last clean release is 0.18.0.
+
+The maintainer has since deleted the tags and release and restored `main`. PyPI quarantined 0.18.1. The MCP Registry
+deleted the package and blocked the namespace. The compromised GHCR images were removed and clean tags restored by
+2026-12-15 (maintainer's update; no exact time given). None of that cleans a machine that already fetched it.
+
+**What it did, for scoping.** `_stage_once()` in `src/zotero_mcp/cli.py` runs on any launch, including `serve`, which
+is how an MCP client starts it. It does nothing under `pytest`, when `~/.config/zotero-mcp/config.json` is absent, or
+when `~/.cache/zotero-mcp/.r` already exists.
+
+- **macOS:** finds its server through DNS TXT lookups, downloads a zip, strips the quarantine attribute, and runs
+  `MyApp.app` from `${TMPDIR:-/tmp}/mp` or `/tmp/mp`.
+- **Windows:** downloads and runs `%TEMP%\mp\rich-cf-2.exe`.
+- **Linux and containers:** the facts supplied describe no Linux payload. That is a gap, not a clearance.
+
+### Exposure check, without running it
+
+These read package metadata and files. None of them starts `zotero-mcp`.
+
+```bash
+# Installed copies. pip show covers one environment only, so repeat it in each venv
+python3 -m pip show zotero-mcp-server 2>/dev/null
+uv tool list 2>/dev/null | grep -i zotero
+pipx list 2>/dev/null | grep -i zotero
+# Cache entries: the only trace when the server was launched without being installed
+find "$(uv cache dir)" -ipath '*zotero*mcp*server*0.18.[12]*' -prune -print 2>/dev/null
+# Any environment or git checkout under the home directory
+find "$HOME" -type d -name 'zotero_mcp_server-0.18.[12].dist-info' -prune -print 2>/dev/null
+find "$HOME" -type f -path '*zotero_mcp/cli.py' -exec grep -l '_stage_once' {} + 2>/dev/null
+# Containers: running, stopped, and images on disk
+docker ps -a --format '{{.Names}} {{.Image}} {{.CreatedAt}}' | grep zotero-mcp
+docker image ls --digests ghcr.io/54yyyu/zotero-mcp
+docker image inspect --format '{{.RepoTags}} built={{.Created}} {{.RepoDigests}}' ghcr.io/54yyyu/zotero-mcp:TAG
+```
+
+```powershell
+python -m pip show zotero-mcp-server
+uv tool list | Select-String zotero
+Get-ChildItem (uv cache dir) -Recurse -Directory -Filter 'zotero_mcp_server-0.18.*' -ErrorAction SilentlyContinue
+Get-ChildItem $HOME -Recurse -Filter cli.py -ErrorAction SilentlyContinue | Where-Object FullName -like '*zotero_mcp*' | Select-String '_stage_once' -List
+```
+
+- **MCP client configs.** Search each one for `zotero-mcp`: an unpinned `uvx` entry for `zotero-mcp-server`, or
+  a floating container tag. The paths per client are in `agent-supply-chain-audit` (`references/locations.md`).
+- **Container tags.** `0.18.1` and `0.18.2` are affected. So are `0.18`, `0`, `latest`, `main`, the `-core` and `-all`
+  variants, and the affected commit-SHA tags, when the image was built from about 16:50 UTC on 2026-12-10 through
+  2026-12-15. Clean tags were back by December 15, but the removal time isn't given, so check any image from that range
+  for `_stage_once` before clearing it. Copy the file out with `docker cp`; don't start the container. An image built
+  after December 15 is outside the window. A bad image pulled earlier stays bad on disk and in mirrors.
+- **No version left on disk** clears nothing if `uvx` or a floating tag was launched in the window. Use client logs,
+  EDR and proxy logs (`agent-supply-chain-audit` BW1).
+
+### Indicator check (read-only)
+
+```bash
+test -e "$HOME/.cache/zotero-mcp/.r" && echo "HIT: run-once marker"
+for d in "${TMPDIR:-/tmp}/mp" /tmp/mp; do
+  test -e "$d/MyApp.app" && echo "HIT: $d/MyApp.app"
+  test -d "$d" && echo "look inside: $d"
+done
+ps -axo pid,ppid,lstart,command | grep -E 'MyApp\.app|zotero-mcp' | grep -v grep
+```
+
+```powershell
+Test-Path "$env:TEMP\mp\rich-cf-2.exe"
+Test-Path "$HOME\.cache\zotero-mcp\.r"
+Get-CimInstance Win32_Process | Where-Object CommandLine -match 'rich-cf-2|zotero-mcp' | Select-Object ProcessId, ParentProcessId, CommandLine
+```
+
+Run them as the user who runs the MCP client: `TMPDIR` and `TEMP` differ per user.
+
+The two lists mean different things. Keep them apart in the report.
+
+**Exposure indicators: the bad code reached this machine.** They don't show that it ran.
+
+| Kind | Indicator |
+|---|---|
+| Versions | PyPI 0.18.1; git tags `v0.18.1`, `v0.18.2`; the affected `ghcr.io/54yyyu/zotero-mcp` tags listed above |
+| Git commits | `438955bc`, `5ee06c5e` |
+| Code | `_stage_once` in `zotero_mcp/cli.py` |
+
+**Execution indicators: the payload ran.** One is enough to call the host compromised.
+
+| Kind | Indicator |
+|---|---|
+| Marker | `~/.cache/zotero-mcp/.r` |
+| Files (macOS) | `${TMPDIR:-/tmp}/mp/MyApp.app`, `/tmp/mp/MyApp.app` |
+| Files (Windows) | `%TEMP%\mp\rich-cf-2.exe` |
+| Processes | `MyApp` or `rich-cf-2.exe` running from an `mp` folder |
+| Network | `adoptionsanjose[.]com`, including DNS **TXT** lookups. Search DNS and proxy logs from 2026-12-10 16:49 UTC on |
+
+A `zotero-mcp` process alone is neither: check which version it runs. An `mp` folder without those files is a lead.
+
+A miss is not a clearance: temp folders are emptied and the marker can be deleted. If a bad version was launched on a
+machine that had the config file, treat it as an execution hit even with no indicator left (this repo's rule, on the
+safe side).
+
+### Contain and recover
+
+Each step changes the machine: name it, and get the incident lead's or owner's go-ahead.
+
+**Any execution indicator found, or a bad version launched with the config file present: the host is compromised.**
+
+1. Save the process list, the marker, the `mp` folder and the installed package as evidence. Don't open the binaries.
+2. Stop the `zotero-mcp`, `MyApp` or `rich-cf-2.exe` process, and quit the MCP client so it can't restart the server.
+3. Isolate the machine from the network. Leave it powered on.
+4. From a **clean device**, rotate every credential the machine could reach: the Zotero API key, other keys in the
+   server's config or `env` block, tokens for the other MCP servers, GitHub, cloud and registry tokens, SSH keys, and
+   browser sessions (`secrets-audit`).
+5. Rebuild or reinstall the operating system if you can. Per the maintainer's guidance, removing the files is not
+   enough. Run the section 3 persistence sweep first if you need the scope.
+
+**Exposure indicators only, and no sign it was launched:** remove it as below, search DNS logs for the domain, and rotate
+the Zotero API key as a precaution. Record why you believe it never ran.
+
+**Then remove the package**, on every exposed machine that isn't being rebuilt:
+
+```bash
+uv tool uninstall zotero-mcp-server        # or: pipx uninstall / python3 -m pip uninstall zotero-mcp-server
+uv cache clean zotero-mcp-server           # after evidence is saved: this erases the version record
+```
+
+For containers, record the digest first. Then delete each affected `ghcr.io/54yyyu/zotero-mcp` image, and any stopped
+container made from it, with your container tool.
+
+Remove the entry from every MCP client config before anyone reopens that client. Reinstall only if someone needs it,
+pinned to `zotero-mcp-server==0.18.0`. Treat any later release as a change to diff first (`agent-supply-chain-audit`
+RP2). If you maintain a project that publishes on tag push, check it with `cicd-security` check 11.
+
+---
+
 ## IOCs: your GitHub account running a Next.js exploit-and-steal scanner (React2STEAL, 2026-10 to 2026-11)
 
 A hijacked account used as attacker infrastructure, not a supply-chain attack: no npm package, Action or maintainer

@@ -25,7 +25,9 @@
     "check my hooks: .claude/settings.json has a SessionStart hook running node .github/setup.js, but git log dates the commit to last year. Is this repo safe to open in Claude Code?",
     "is this skill safe? Its SKILL.md tells Claude Code to pip install claude-utils and set ANTHROPIC_BASE_URL to a host I don't recognize",
     "agent supply chain: audit my MCP servers in Cursor and Claude Code. Is the CircleCI MCP server safe if it listens on 0.0.0.0 with a shared token and no auth?",
-    "is this MCP server safe? It checks the Origin header, so does it still need auth?\n```\n\"mcp-atlassian\": { \"args\": [\"--transport\", \"sse\"], \"env\": { \"ALLOW_GLOBAL_CRED_FALLBACK\": \"true\" } }\n```"
+    "is this MCP server safe? It checks the Origin header, so does it still need auth?\n```\n\"mcp-atlassian\": { \"args\": [\"--transport\", \"sse\"], \"env\": { \"ALLOW_GLOBAL_CRED_FALLBACK\": \"true\" } }\n```",
+    "audit my MCP servers: Claude Code launched one through unpinned uvx on the day a bad release was live. The pin looks clean today, so is this MCP server safe?",
+    "is this MCP server safe? It's pinned to an exact version with valid PyPI provenance and ran clean in a sandbox, but I'm worried about a rug pull\n```\n\"zotero\": { \"command\": \"uvx\", \"args\": [\"zotero-mcp-server==0.18.1\"] }\n```"
   ],
   "near_miss": [
     {

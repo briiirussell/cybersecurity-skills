@@ -17,7 +17,7 @@ the sink holds.
 - [1. pwn-request](#1-pwn-request) · [2. script-injection](#2-script-injection) · [3. excessive-permissions](#3-excessive-permissions)
 - [4. unpinned-action](#4-unpinned-action) ([own-namespace actions](#own-namespace-actions)) · [5. oidc-trust](#5-oidc-trust) · [6. self-hosted-runner](#6-self-hosted-runner) ([runner reach](#runner-reach), [one-off environments](#one-off-environments), [agent sandboxes](#agent-sandboxes-probe-from-inside-then-recheck))
 - [7. fork-secrets](#7-fork-secrets) · [8. cache-poisoning](#8-cache-poisoning) · [9. artifact-trust](#9-artifact-trust)
-- [10. comment-command](#10-comment-command) · [11. unprotected-publish](#11-unprotected-publish) · [13. compromised-writer](#13-compromised-writer)
+- [10. comment-command](#10-comment-command) · [11. unprotected-publish](#11-unprotected-publish) ([releases on tag push](#releases-on-tag-push)) · [13. compromised-writer](#13-compromised-writer)
 - [zizmor audit map](#zizmor-audit-map) · [Platform facts](#platform-facts) · [Safe shapes](#safe-shapes-do-not-raise)
 
 ## Attacker-controlled contexts
@@ -452,6 +452,125 @@ with required reviewers or a deployment-branch rule sits in front, and whether a
 trusted publishing (OIDC to npm, PyPI, RubyGems, crates.io) is available (zizmor `use-trusted-publishing`). Who can
 push tags is a ruleset fact.
 
+### Releases on tag push
+
+Trusted publishing removes the long-lived token. It does not decide who may release. If any tag push publishes, any
+account that can push a tag can ship a release, and the registry gives it valid provenance.
+
+zotero-mcp-server 0.18.1 is the precedent. On 2026-12-10 a hijacked maintainer account pushed tag `v0.18.1`, pointing at
+two unsigned commits that were not on `main`. The project's own unmodified `release.yml` published it to PyPI, the
+MCP Registry and GHCR within about half an hour.
+
+```bash
+# Workflows a tag can start. on: push with no branches: or tags: filter also runs on tags
+rg -n '^\s+tags:|^\s+release:|refs/tags/|github\.ref_type' $WF
+# Publish steps, including actions the grep above misses
+rg -n 'gh-action-pypi-publish|mcp-publisher|docker/build-push-action|push:\s*true|ghcr\.io|npm publish|uv publish|twine upload' $WF
+# The three controls. A or C can also live in repo settings or a called script
+rg -n 'environment:|is-ancestor|fetch-depth:' $WF
+# portable
+grep -rnE '^[[:space:]]+(tags|release):|refs/tags/|github\.ref_type' $WF
+grep -rnE 'gh-action-pypi-publish|mcp-publisher|docker/build-push-action|push:[[:space:]]*true|ghcr\.io|npm publish|uv publish|twine upload' $WF
+grep -rnE 'environment:|is-ancestor|fetch-depth:' $WF
+# platform reads, which prompt: tag rulesets, then one ruleset's rules and bypass list, then environments
+gh api repos/OWNER/REPO/rulesets --jq '.[] | select(.target == "tag") | {id, name, enforcement}'
+gh api repos/OWNER/REPO/rulesets/ID --jq '{enforcement, conditions, rules: [.rules[].type], bypass_actors}'
+gh api repos/OWNER/REPO/environments --jq '.environments[] | {name, can_admins_bypass, deployment_branch_policy, protection_rules}'
+# secret names only: a publish secret should appear in the environment list and not in the repo list
+gh api repos/OWNER/REPO/environments/ENV/secrets --jq '.secrets[].name'
+gh api repos/OWNER/REPO/actions/secrets --jq '.secrets[].name'
+gh api repos/OWNER/REPO/actions/organization-secrets --jq '.secrets[].name'
+```
+
+| Control | Counts when | Doesn't count when |
+|---|---|---|
+| (a) Tag ruleset | Active, matches the release tag pattern, restricts creation, update and deletion, and the bypass list is short | In `evaluate` mode, or every maintainer and bot can bypass it |
+| (b) Environment approval | The publish job names an environment with required reviewers, `prevent_self_review` is on, admins can't bypass it, **and the registry side is bound to that environment** (below) | The person who pushed the tag can approve it, the environment has no reviewers, or the registry would accept a publish from a job outside the environment |
+| (c) Ancestor check | A job the publish job `needs:` fails when the commit is not on the default branch | It only warns, runs after publish, or the checkout is shallow |
+
+**(c) does not stand alone.** A tag pointing to an unreviewed commit runs that commit's workflow definition, which may
+omit an inline branch check. (c) stops only a release whose workflow is unchanged, as in this case. It also assumes the
+default branch requires reviewed pull requests. (a) is enforced outside the commit.
+
+**(b) needs a binding outside the commit too.** The same unreviewed definition may omit the `environment:` key, and the
+job then publishes lacking environment reviewer protection. Count (b) as met only when one of these holds for every channel:
+
+- **OIDC:** the registry accepts only tokens minted for the protected environment. On PyPI and npm, the trusted
+  publisher entry names the environment. A blank environment field accepts any job in that workflow file. Check for a
+  second, looser publisher entry and for old long-lived tokens that still work.
+- **Secret:** the publish credential exists only as a secret of that environment, with no repo-level or org-level copy.
+- **GHCR:** a job's own `GITHUB_TOKEN` with `packages: write` isn't tied to an environment. (b) is met only if the
+  repo's Actions access to the package is read-only and the push uses a credential held only in the environment.
+- **Any other registry, the MCP Registry included:** if nobody can show an environment restriction, (b) isn't met for
+  that channel. Rely on (a) there and say so.
+
+Registry settings aren't in the repo. Ask the owner for the trusted publisher entry or a screenshot of it.
+
+A project with one maintainer can't get a real second approval. Say so, and recommend a passkey or hardware key on the
+account, a tag ruleset, and an environment wait timer that leaves time to notice a release nobody started.
+
+```yaml
+on:
+  push:
+    tags: ["v*"]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@<full commit SHA>
+        with:
+          fetch-depth: 0              # full history, or the ancestor check can't work
+          persist-credentials: false
+      - env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"; then
+            echo "::error::Tagged commit is not on $DEFAULT_BRANCH. Refusing to publish."
+            exit 1
+          fi
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release              # required reviewers, no self-review; name it at the registry too
+    permissions:
+      contents: read
+      id-token: write
+    steps: []                         # build and publish here
+```
+
+Every publish job needs both `needs: verify` and the environment. In this case PyPI, the MCP Registry and GHCR were
+three channels, and gating only PyPI leaves the other two open. A project that releases from maintenance branches
+should check against that list of protected branches instead.
+
+**Past tags and committed binaries.** Run both in a full clone. They only read.
+
+```bash
+B=main   # the default branch
+# Release tags whose commit is not on the default branch
+git for-each-ref --format='%(refname:short)' refs/tags | while IFS= read -r t; do
+  git merge-base --is-ancestor "$t^{commit}" "origin/$B" 2>/dev/null || echo "not on $B: $t"
+done
+# Files git treats as binary, in the whole tree (the hash is git's empty tree, SHA-1 repos)
+git diff --numstat --no-renames 4b825dc642cb6eb9a060e54bf8d69288fbee4904 "origin/$B" | awk -F '\t' '$1 == "-" {print $3}'
+# Binaries one release added or changed
+git diff --numstat --no-renames OLD_TAG NEW_TAG | awk -F '\t' '$1 == "-" {print $3}'
+# Executables and archives by name, in case .gitattributes marks them as text
+git ls-files | grep -Ei '\.(exe|dll|so|dylib|node|pyc|jar|zip|tgz|gz|dmg|pkg|msi|bin)$'
+```
+
+Images and fonts are normal. An executable, archive or bytecode file needs an owner who can say where it came from and
+why it isn't built in CI. Until then it is `needs_validation`. Don't run it to find out; `malware-triage` can read it.
+
+| What you found | Verdict |
+|---|---|
+| A tag push reaches publish, and the settings show (b) isn't met: the job is lacking a required reviewer gate that a second person must clear, or the registry side doesn't enforce that gate | `confirmed`, Critical, class `compromised-writer`. One record per publish job, naming which of (a), (b) and (c) are missing. Don't add an `unprotected-publish` record for the same job |
+| Same workflow, but the tag ruleset, environment settings or registry binding haven't been read | `needs_validation`. Blockers: the `gh api` reads above and the registry's publisher settings |
+| (b) is met, registry binding included, on every channel; (a) or (c) is missing | Hardening note |
+| An existing release tag is off the default branch | `needs_validation`: who pushed it, and is there a release branch? If nobody made it, it is a live incident: `incident-triage` |
+
 ## 13. compromised-writer
 
 The actor is not an outsider. A stolen maintainer or bot credential (a PAT, or a GitHub App token
@@ -564,5 +683,7 @@ safe-shape list. All paraphrased; greps written for this repo.
 Workflow lockfiles, read 2026-11-15: GitHub Changelog, [generally available 2026-10-28](https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/); GitHub Docs, [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), [Locking action dependencies](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies), [Enforcing lockfiles](https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles) (Require lockfile is separate from SHA pinning; `gh actions-lock --verify` is the non-modifying check; CODEOWNERS on the lockfile). zizmor [v1.32.0](https://github.com/zizmorcore/zizmor/releases/tag/v1.32.0) (2026-11-02) and [usage: workflow lockfiles](https://docs.zizmor.sh/usage/) for the experimental support and the reusable-workflow, composite-action, and Docker-image gaps. Hugo van Kemenade, ["Lock your GitHub Actions"](https://hugovk.dev/blog/2026/lock-github-actions/) (2026-11-11), is a practical walkthrough of the same official feature, including the note that zizmor before v1.32.0 still says to hash-pin. No third-party scanner is treated as proof of coverage.
 
 Own-namespace actions: AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10). Vendor research, as supplied with issue #390, not re-verified. The verdicts are this repo's.
+
+Releases on tag push: [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12). As supplied with issue #386, not re-read. The controls table and verdicts are this repo's.
 
 Runner reach and sandboxes, read 2026-11-29: Dan Robinson (Detail), [post of 2026-11-19](https://x.com/danlovesproofs/status/2123534956588892560) (as summarized in issue #319; not re-read); Cognition, [Introducing SWE-2.1](https://cognition.com/blog/swe-2-1) (2026-11-24), section "Securing training infrastructure". Both are companies' own reports.

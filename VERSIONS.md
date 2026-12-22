@@ -4,12 +4,12 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.20.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.21.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
-| cicd-security | 1.6.0 | 2026-12-22 |
+| cicd-security | 1.7.0 | 2026-12-22 |
 | cloud-audit | 1.5.0 | 2026-12-21 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
@@ -21,7 +21,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.14.0 | 2026-12-22 |
+| incident-triage | 1.15.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.140.0 (2026-12-22)
+
+A hijacked maintainer account pushed one tag, and the project's own release pipeline shipped a trojaned MCP server with valid provenance. `zotero-mcp-server` 0.18.1 (2026-12-10) reached PyPI, the MCP Registry and GHCR; 0.18.2 was still trojaned. The payload runs on any `zotero-mcp` command, including `version`. agent-supply-chain-audit 1.21.0, incident-triage 1.15.0, cicd-security 1.7.0.
+
+**Added**
+- agent-supply-chain-audit BW1 "Installed or launched in a bad-release window", with `references/bad-release-windows.md`: how to record version and fetch time without running the tool, verdicts, a release diff, and the zotero-mcp timeline. An unpinned launch inside a known-bad window is a finding even if the pin looks clean today.
+- incident-triage `references/dev-tool-compromise.md`: a dated zotero-mcp-server 0.18.1 / 0.18.2 section with an exposure check that never runs the tool, read-only indicator checks for macOS and Windows, and containment and recovery.
+- cicd-security check 11 "Releases on tag push": tag rulesets, environment approval, an ancestor check against the default branch, and committed binaries. A tag push runs the tagged commit's own workflow definition, so the ancestor check alone is not enough, and environment approval counts only when the registry or the publish secret is bound to that environment.
+- Two trigger prompts for agent-supply-chain-audit, one for incident-triage and one for cicd-security.
+
+**Changed**
+- agent-supply-chain-audit RP1: an exact version pins the release, a hash or digest pins the artifact, and registry provenance attests the publishing identity and workflow. None of them proves the code is clean. A new release of a token-holding server is a change to diff.
+- agent-supply-chain-audit RP2: a clean install-and-import sandbox is not a clean verdict, because launch-time payloads can skip `pytest` and hosts without the tool's config file.
+- agent-supply-chain-audit severity anchors list BW1 under Critical and High.
+
+Incident facts are as supplied with issue #386 (SafeDep, StepSecurity, 54yyyu/zotero-mcp#955). The verdict rules are this repo's. No CVE applies.
 
 ### 1.139.0 (2026-12-22)
 
