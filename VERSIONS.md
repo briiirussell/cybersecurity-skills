@@ -20,15 +20,15 @@ Current versions of all skills. Agents can compare against local versions to che
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
-| iam-audit | 1.2.0 | 2026-10-27 |
+| iam-audit | 1.3.0 | 2026-12-22 |
 | incident-triage | 1.13.0 | 2026-11-29 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.22.1 | 2026-12-22 |
-| patch-sweep | 1.22.0 | 2026-12-21 |
+| owasp-audit | 1.23.0 | 2026-12-22 |
+| patch-sweep | 1.23.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,19 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.133.0 (2026-12-22)
+
+An OAuth server that lets clients register themselves can end up handing out tokens nobody approved. In `mcp-memory-service`, a client registered as public still got a secret, and could use it for a grant it never registered for (CVE-2026-157275). iam-audit 1.3.0, owasp-audit 1.23.0, patch-sweep 1.23.0.
+
+**Added**
+- iam-audit "OAuth client registration and machine grants", with `references/oauth-client-registration.md`: public clients never get a secret, an empty string is never hashed into one, `client_credentials` requires both the registered grant and a confidential client, and open registration can't produce a `client_credentials` client without approval. Two new finding classes: `open-client-registration` and `client-grant-not-enforced`.
+- owasp-audit A07 "OAuth client registration and grants": greps, five questions to answer from the code, verdict rules and a fail-closed token handler in `references/checklist-details.md`.
+- patch-sweep Step 4: an mcp-memory-service row. >= 10.20.0, < 11.8.2 is fixed in 11.8.2, and it is urgent where `MCP_OAUTH_ENABLED=true` and `MCP_DCR_REGISTRATION_KEY` is unset. Step 5 gets the two workarounds.
+- patch-sweep `references/mcp-memory-service-dec-2026.md`: verdicts by setting, workarounds, and when a row closes.
+- A trigger prompt for each skill.
+
+GHSA-5p27-64mv-pr73 / CVE-2026-157275 details are from issue #405. KEV and EPSS: not checked on 2026-12-22.
 
 ### 1.132.1 (2026-12-22)
 

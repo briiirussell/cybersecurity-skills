@@ -20,7 +20,8 @@
     "PickBucket CVE just dropped. Which of our apps run self-hosted Supabase Storage below 1.89.10 or open-source MinIO? Patch them all",
     "Next.js December security release is out. Which of our Vercel projects are still below 16.5.2 or 15.5.31? Patch them all and redeploy",
     "Pydantic Logfire CVE just dropped. Which of our Python apps and workers are still below logfire 6.0.1? Patch them all",
-    "VS Code Restricted Mode bypass CVE-2026-70094: we updated VS Code everywhere, but which developer machines still run a vulnerable Cursor, Antigravity or Kiro? Patch them all"
+    "VS Code Restricted Mode bypass CVE-2026-70094: we updated VS Code everywhere, but which developer machines still run a vulnerable Cursor, Antigravity or Kiro? Patch them all",
+    "mcp-memory-service CVE just dropped. Which of our servers and developer machines are still below 11.8.2 with OAuth turned on? Patch them all"
   ],
   "near_miss": [
     {

@@ -129,6 +129,66 @@ actually installed, not just that the initializer exists. Initializers wrapped i
 
 For Rails, also verify the middleware is in the runtime stack: `bundle exec rails middleware | grep -i FOO`.
 
+## A07: OAuth client registration and grants
+
+Applies when the app is itself an OAuth authorization server. Find the registration handler, the client store and the token
+handler, then read all three:
+
+```bash
+# registration and token handlers, and the fields they should check
+rg -n -g '!node_modules' -e 'registration_endpoint' -e '/register\b' -e 'client_credentials' \
+  -e 'token_endpoint_auth_method|tokenEndpointAuthMethod' -e 'grant_?types|grantTypes' .
+# where a client secret is generated: is the auth method read first?
+rg -n -i -g '!node_modules' 'client_?secret["\x27]?\s*[:=].*(token_urlsafe|token_hex|randomBytes|randomUUID|uuid4|nanoid|generate)' .
+# an empty secret that gets hashed, and the SHA-256 of "" in code, seeds or fixtures
+rg -n -i -g '!node_modules' -e 'client_?secret\s*(or|\|\||\?\?)\s*(""|\x27\x27)' -e 'e3b0c442' .
+# resolved version of the known-affected package
+rg -n -A2 -e '^name = "mcp-memory-service"' -e '^mcp-memory-service(\[.*\])?==' -g '*.lock' -g '*requirements*.txt' .
+```
+
+The greps find code to read. A hit on `grant_types` in the registration handler doesn't show that the token handler enforces it.
+Answer these from the code:
+
+1. Does registration skip the secret entirely (not generated, stored or returned) when the method is `none`?
+2. Is a missing secret stored as null rather than as the hash of `""`?
+3. Does the `client_credentials` branch check the **stored** `grant_types`?
+4. Does it also reject a stored method of `none`, and authenticate every other client with its registered method? Secret-based
+   methods (`client_secret_basic`, `client_secret_post`, `client_secret_jwt`) need a non-empty provisioned secret.
+   `private_key_jwt`, `tls_client_auth` and `self_signed_tls_client_auth` clients have none, and that isn't a finding.
+5. Can an unauthenticated caller register a confidential `client_credentials` client? If so, 1 to 4 don't help.
+
+CVE-2026-157275 ([GHSA-5p27-64mv-pr73](https://github.com/doobidoo/mcp-memory-service/security/advisories/GHSA-5p27-64mv-pr73),
+critical, CVSS 3.1 9.1) is a "no" to 1 to 4 in `mcp-memory-service` >= 10.20.0, < 11.8.2. It needs `MCP_OAUTH_ENABLED=true` and
+`MCP_DCR_REGISTRATION_KEY` unset.
+
+- **`confirmed`:** a trace from an unauthenticated registration request to an issued token, plus an endpoint that accepts that
+  token. For the package: affected version, with both settings shown in the deployed config.
+- **`needs_validation`:** the code or version is affected, but whether OAuth is on, registration is open or the port is reachable
+  isn't in the repo. The blocker is that setting; the plan is for the owner to report it as set or unset, without the value.
+- **`rejected`:** registration requires a key or admin approval on every path, or the token handler enforces 3 and 4 and
+  self-registration can't request the grant. OAuth switched off also rules it out. An affected package version is still an A03 upgrade.
+- **Hardening note:** a public client gets a secret, but no grant accepts it.
+
+Prove it from code. Registering a client writes to the server, so a live test belongs on the owner's staging copy.
+
+**Fix:** upgrade `mcp-memory-service` to 11.8.2 or later. In your own token handler, fail closed on the stored record.
+This branch is for `client_secret_basic` and `client_secret_post`. Send other confidential methods to their own verifier (signed
+assertion or client certificate), then apply the same `grant_types` check:
+
+```python
+# public client, no provisioned secret, or empty input (a stored hash of "" is truthy)
+if client.token_endpoint_auth_method == "none" or not client.secret_hash or not submitted_secret:
+    raise OAuthError("invalid_client")
+if not verify_secret(submitted_secret, client.secret_hash):   # constant-time
+    raise OAuthError("invalid_client")
+if "client_credentials" not in (client.grant_types or []):
+    raise OAuthError("unauthorized_client")
+```
+
+Test that a `none` client gets no secret at registration, and that the grant is refused for a public client, for an
+`authorization_code`-only client and for an empty secret. The identity-side review is `iam-audit`'s
+`references/oauth-client-registration.md`.
+
 ## A02: Security header baseline (for fixes and hardening notes)
 
 Missing headers are **hardening notes** unless you trace an impact (see SKILL.md A02). When recommending values,
