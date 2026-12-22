@@ -46,13 +46,13 @@ Determine incident type:
 - **Denial of service**
 - **Web compromise:** defacement, skimming, backdoor
 - **Phishing / social engineering**
-- **Dev-tool compromise:** a malicious IDE extension, MCP server, npm `postinstall`, skill or plugin on a developer machine, or a stolen GitHub credential used to push a CI secret stealer. It has its own playbook (scope, contain before cleaning, IOC sweep for SSH keys, reverse tunnels and vendor-named persistence, fleet scope, and committed agent config plus AI-named tokens in every repo the identity could push to) and dated IOC lists for the October 2026 malicious Claude Code extension in Cursor's marketplace, for the November 2026 wfx CI-token campaign, and for React2STEAL (hijacked accounts running a Next.js exploit-and-steal scanner from GitHub Actions): [references/dev-tool-compromise.md](references/dev-tool-compromise.md). What that token could have reached in CI, before you rotate, is `cicd-security` (`compromised-writer`). After a developer machine or token is compromised, check those repos for new agent config before anyone reopens them in an agent.
+- **Dev-tool compromise:** a malicious IDE extension, MCP server, npm `postinstall`, skill or plugin on a developer machine, or a stolen GitHub credential used to push a CI secret stealer. It has its own playbook (scope, contain before cleaning, IOC sweep for SSH keys, reverse tunnels and vendor-named persistence, fleet scope, and committed agent config plus AI-named tokens in every repo the identity could push to) and dated IOC lists for the October 2026 malicious Claude Code extension in Cursor's marketplace, for the November 2026 wfx CI-token campaign, for the December 2026 AI Hulud worm (planted agent config, backdated commits, actions in the victim's own namespace), and for React2STEAL (hijacked accounts running a Next.js exploit-and-steal scanner from GitHub Actions): [references/dev-tool-compromise.md](references/dev-tool-compromise.md). What that token could have reached in CI, before you rotate, is `cicd-security` (`compromised-writer`). After a developer machine or token is compromised, check those repos for new agent config before anyone reopens them in an agent.
 - **Vendor breach:** a SaaS or platform you use says an attacker reached its systems. Your own code and machines may be fine. Inventory what you handed that vendor, rotate at the issuer, and check the issuer's logs: [references/vendor-breach-notice.md](references/vendor-breach-notice.md). If the vendor's script runs on your pages (tag manager, A/B testing, analytics), you also served its code to your visitors: see that file's script-vendor section
 
 **When a coding agent ran it.** If the parent is `claude`, `Cursor Helper`, `codex`, or the ChatGPT app, do not close the alert because that parent is vendor-signed. Judge the child. The hunts are `threat-hunting` AP1–AP5.
 
 - Pull the session transcript (`~/.claude/projects/*/`, Codex session logs, the Cursor transcript). Decide whether a human typed the prompt. It may instead have come from a planted instruction file or an untrusted launch directory (`agent-supply-chain-audit`, issue #234), a hook or MCP result a desktop app added (issue #253), or a remote-control or browser session (issue #254). `prompt-injection` is the audit for that class of input.
-- Rotate what the session could read: keychain items it touched, `.env` files in the project, OAuth tokens for MCP servers. Revoke sessions before issuing new keys.
+- Rotate what the session could read: keychain items it touched, `.env` files in the project, OAuth tokens for MCP servers. Revoke sessions before issuing new keys. If the agent may have run a worm's loader, follow Step 2's "Check before you revoke" first.
 - Then run the persistence checks in [references/dev-tool-compromise.md](references/dev-tool-compromise.md) (issue #223): reverse tunnels, LaunchAgents, `authorized_keys`.
 
 Elastic is explicit that some of this has two readings (a developer exposing their own dashboard, or an intrusion). Keep the alert loud and write both readings down.
@@ -73,7 +73,22 @@ Based on type and severity:
 - **Host:** isolate affected system (network disconnect, NOT power off — volatile memory is evidence)
 - **Account:** disable compromised accounts, force password resets
 - **Application:** disable affected service if safe to do so
-- **Credentials and tokens:** revoke sessions and rotate keys the attacker could hold; `secrets-audit` for where they live
+- **Credentials and tokens:** revoke sessions and rotate keys the attacker could hold; `secrets-audit` for where they live. If a credential-stealing worm may have run on a developer machine, follow the order below first
+
+**Check before you revoke (Shai-Hulud / AI Hulud family).** Some of these worms are reported to leave a token monitor
+that wipes the user's home directory when the stolen token stops working. AIR (2026-12-10) cites earlier reports for
+this and did not observe it directly. Treat it as likely. Isolate the machine at once so the check does not leave the
+attacker connected, then work in this order:
+
+1. **Keep affected repos closed** in VS Code, Cursor, Claude Code and Gemini CLI. Opening one can run the loader.
+2. **Check every machine that may have run the loader** for the token monitor and its runtime (see
+   indicators in the reference). Save evidence, then stop and remove it, or keep the machine isolated, **before**
+   revoking any token.
+3. **Rotate from a clean device:** PATs, OAuth grants, SSH and deploy keys, repo and org secrets. Pause Actions in
+   affected repos first, or an injected step can read the new secrets.
+4. **Clean up last:** injected workflow steps, planted config and loader files, attacker-created repos.
+
+Commands, evidence and indicators: [references/dev-tool-compromise.md](references/dev-tool-compromise.md#check-before-you-revoke).
 
 Contain without tipping off an active attacker when you can: if they're still inside, coordinate the isolate,
 disable and rotate steps to happen together, or they'll pivot to the persistence you haven't found.
@@ -247,6 +262,7 @@ Triage ends when the incident is contained and scoped. Record, for the next owne
 - SANS Incident Handler's Handbook
 - MITRE ATT&CK Framework
 - [Elastic Security Labs, "Living off the coding agent"](https://www.elastic.co/security-labs/threat-command/coding-agent-launchagent-tunnel-detection) (2026-08-07) — do not close on a vendor-signed coding-agent parent
+- [AIR Research Lab, "AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10) — check before you revoke. Vendor research, not re-verified; indicators are in [references/dev-tool-compromise.md](references/dev-tool-compromise.md)
 
 ## Reference files
 

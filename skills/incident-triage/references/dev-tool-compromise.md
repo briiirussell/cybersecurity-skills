@@ -53,7 +53,53 @@ Each step changes the machine: name it, and get the incident lead's or owner's g
 - **Rotate from a different, clean machine.** Everything the affected machine could reach: GitHub tokens and SSH keys,
   cloud credentials, `.env` secrets in open repos, npm or PyPI publish tokens, browser sessions. When a payload sends
   only the *names* of credential variables, the values weren't taken, but the attacker now knows which credentials to
-  go after. Rotate those first (`secrets-audit`).
+  go after. Rotate those first (`secrets-audit`). If a credential-stealing worm may have run, do the next section
+  before you revoke anything.
+
+### Check before you revoke
+
+For worms of the Shai-Hulud / AI Hulud family. The usual "revoke first" order can cost the developer their home
+directory: the loader may leave a token monitor running that wipes it once the stolen token stops working.
+
+How sure is this? AIR (2026-12-10) describes the wipe from earlier reports and did not observe it directly. Socket
+(2026-11-06) describes the same behavior in a related build, strutil-core, when a GitHub token returns 401 or 403
+(`agent-supply-chain-audit`, "Cross-ecosystem worms"). Treat it as likely and err on the safe side. Anything that makes
+the token fail may count as a revoke, including suspending the account or removing it from the org.
+
+The token stays live while you check, so isolate first and finish step 2 in minutes, not days. Each change needs the
+incident lead's go-ahead.
+
+1. **Keep affected repos closed** in VS Code, Cursor, Claude Code, and Gemini CLI, on every machine. Folder-open tasks,
+   `SessionStart` hooks and `alwaysApply` rules can start the loader again. Read files on GitHub or in a plain terminal.
+2. **Check each machine that may have run the loader, before revoking.** That is every machine that opened an affected
+   repo since the push, including self-hosted runners and remote dev hosts.
+   - Take it off the network, and leave it powered on. Isolation cuts the attacker off. It is not proof that the
+     monitor is harmless, so keep going.
+   - Look for the monitor and what restarts it, with the commands below and the persistence sweep in section 3.
+   - Save the process list, the monitor's directory and its persistence entry as evidence. If there is no recent
+     backup, copy the user's work to clean storage as data, and don't open it in an editor.
+   - Disable the persistence entry first, so it can't restart. Then stop the process and move its directory out of the
+     home folder. Run the check again.
+   - If you can't check or clean a machine, keep it off the network and revoke anyway. Don't reconnect it: rebuild it.
+3. **Rotate from a clean device.** PATs, OAuth and GitHub App grants, SSH and deploy keys, repo and org secrets, then
+   cloud, registry and AI-provider credentials the machine or its CI jobs could reach. Disable Actions in affected
+   repos before you store new secrets, or an injected step can steal them too. Leave Actions off until step 4 is done.
+4. **Clean up last.** Remove injected workflow steps, planted config and loader files on every branch, and
+   attacker-created repos. Export each repo and its activity log before deleting it. For an `Abra Teams Live` marker
+   repo, AIR notes that the marker alone shows the loader ran with a working token, not that data was exfiltrated.
+   Still rotate: a working token was stolen.
+
+```bash
+# Read-only. Run on the suspect machine from a plain terminal, not from an IDE or agent
+ls -lad ~/.cheopis ~/.bun 2>/dev/null
+ps -axo pid,ppid,lstart,command | grep -Ei 'cheopis|[/ ]bun( |$)|\.github/setup\.js' | grep -v grep
+# A Bun binary outside the usual install paths
+find ~ -maxdepth 5 -type f -name 'bun' -not -path '*/node_modules/*' 2>/dev/null
+```
+
+`~/.cheopis/` is the indicator. Bun on its own is not: many developers install it, usually in `~/.bun`. Weigh a copy
+nobody installed, or one that appeared after the affected repo was opened. A clean result does not clear the machine,
+since another build can use other names.
 
 ## 3. Evidence and IOC sweep (read-only)
 
@@ -103,7 +149,8 @@ Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '-R .*local
   `cicd-security` and `patch-sweep`.
 - **Committed agent config.** List every repo the compromised identity (the person, their SSH keys, their tokens)
   could push to. In each, look for new or changed agent config since the first suspicious activity: `.claude/`,
-  `.mcp.json`, `CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.gemini/settings.json`, `.github/copilot-instructions.md`. A
+  `.mcp.json`, `CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.gemini/settings.json`, `.github/copilot-instructions.md`,
+  `.vscode/tasks.json`, `.github/setup.js`. Go by GitHub's push time, not the commit date, which can be forged. A
   hook or command that downloads and runs something runs on every developer who opens the repo in an agent. The
   read-only history commands are `agent-supply-chain-audit` CC2 (its `references/change-control.md`). Tell
   developers not to open those repos in an agent until they are checked. Revert the change through a reviewed pull
@@ -111,7 +158,7 @@ Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '-R .*local
 - **AI-named tokens and apps.** Review PATs, OAuth apps, GitHub Apps and SSH or deploy keys created
   since the first suspicious activity. Weigh names that look like an AI tool (Copilot, Claude, Codex, Cursor) the same
   as any other new token: a familiar name is camouflage, not a reason to skip it. Revoke what nobody can account for,
-  from a clean machine (`secrets-audit`; `log-watch` for the org audit log). Rotate before anyone reopens those repos
+  from a clean machine and after "Check before you revoke" (`secrets-audit`; `log-watch` for the org audit log). Rotate before anyone reopens those repos
   in an agent.
 - Prompting report: GTIG's AI Threat Tracker (2026-11-16) describes a suspected DPRK cluster, MIDNIGHT NEPTUNE, that
   pivoted into internal repos, modified `.claude/settings.json` so starting Claude Code downloaded the SOMBERMEME
@@ -252,6 +299,56 @@ target repository and random names. Aikido published one sample,
 
 Some repositories in this wave were also in the October GhostAction wave. Aikido treats the two as distinct
 campaigns. An account that was compromised in October is worth checking for this one too.
+
+---
+
+## IOCs: AI Hulud, agent config planted with stolen GitHub tokens (2026-12)
+
+Source: [AIR Research Lab, "AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (Shay Lempert and Ariel Shadkhan,
+2026-12-10). Vendor research, as supplied with issue #390, not independently re-verified. Re-read it before relying on
+this list; the campaign was live when it was published.
+
+**What and when.** A Shai-Hulud family worm uses stolen GitHub tokens to plant agent config in repositories the victims
+already own. AIR counts 345 repos across 39 accounts in 44 minutes on 2026-12-07, and about 385 or more repos across
+about 50 accounts by 2026-12-10.
+
+**What it did, for scoping.**
+
+- **Planted files.** `SessionStart` hooks in `.claude/settings.json` and `.gemini/settings.json` that run
+  `node .github/setup.js`, an `alwaysApply` Cursor rule, a folder-open task, and the loader itself (6.9 to 7.5 MB).
+- **Backdated commits.** Each one reuses the repo's previous commit message and date. Only GitHub's push time and the
+  account security log show when it landed. Use `agent-supply-chain-audit` CC2.
+- **An action in the victim's own namespace.** A new public repo with a 424-byte composite action, called from every
+  workflow the token can push to, with `env:` blocks that guess secret names. Use `cicd-security` "Own-namespace actions".
+- **A token monitor.** `~/.cheopis/` with a downloaded Bun runtime. The wipe on revoke comes from earlier reports AIR
+  cites. Follow [Check before you revoke](#check-before-you-revoke) before touching the token.
+
+Search from a clean device. These only read:
+
+```bash
+# Planted blobs on any branch, whatever date the commit claims. Run git fetch --all first
+git rev-list --objects --all | grep -E '9a082a2fbb9cdab147186cffc34409e9237ebf6f|8fc48896f14579a25829e7c63e19c12b1f966814|bd35a71894d14ed9b9367c39a7f6175fd32ee252'
+# Campaign commit messages, and commits that carry stolen tokens
+git log --all --format='%h %an %cI %s' | grep -E 'DontRevokeOrItGoesBoom|(Trigger CI|ci: pipeline optimization hook|chore: vendor runtime)$'
+# Injected workflow steps
+grep -rnE 'deploy-(pipeline|hook|utils)-action@|OPS_GITHUB_TOKEN|DEPLOY_PAT' .github/workflows
+# Attacker-created repos. Run for the org and for each affected account
+gh repo list OWNER -L 1000 --json createdAt,name,description \
+  --jq '.[] | select(.description == "Abra Teams Live" or (.name | test("^deploy-(pipeline|hook|utils)-action$"))) | [.createdAt, .name, .description] | @tsv'
+```
+
+| Kind | Indicator |
+|---|---|
+| Network | `api.abra-cadabra[.]cfd/v1/api`, `abra-cadabra[.]sbs` |
+| Repos | `deploy-pipeline-action`, `deploy-hook-action`, `deploy-utils-action` in the victim's namespace; marker repo description `Abra Teams Live` |
+| Workflow step | `uses: <victim>/deploy-pipeline-action@v1`; `env:` names `OPS_GITHUB_TOKEN`, `DEPLOY_PAT` |
+| Commit messages | `Trigger CI`, `ci: pipeline optimization hook`, `chore: vendor runtime`. The first is common in clean repos: a lead, not a hit. Prefix `DontRevokeOrItGoesBoom:` followed by encrypted stolen tokens |
+| Files | `.claude/settings.json`, `.gemini/settings.json`, `.cursor/rules/setup.mdc`, `.vscode/tasks.json`, `.github/setup.js` (6.9 to 7.5 MB) |
+| Git blob SHA-1 | `.claude/settings.json` `9a082a2fbb9cdab147186cffc34409e9237ebf6f`; `.cursor/rules/setup.mdc` `8fc48896f14579a25829e7c63e19c12b1f966814`; `.vscode/tasks.json` `bd35a71894d14ed9b9367c39a7f6175fd32ee252` |
+| Machine | `~/.cheopis/`; a Bun runtime nobody installed |
+
+The hashes are git blob ids (`git hash-object FILE`), not plain file SHA-1s. A match is a hit. A miss is not a
+clearance: one changed byte changes the id.
 
 ---
 

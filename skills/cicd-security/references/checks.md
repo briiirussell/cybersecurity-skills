@@ -15,7 +15,7 @@ the sink holds.
 
 - [Attacker-controlled contexts](#attacker-controlled-contexts)
 - [1. pwn-request](#1-pwn-request) · [2. script-injection](#2-script-injection) · [3. excessive-permissions](#3-excessive-permissions)
-- [4. unpinned-action](#4-unpinned-action) · [5. oidc-trust](#5-oidc-trust) · [6. self-hosted-runner](#6-self-hosted-runner) ([runner reach](#runner-reach), [one-off environments](#one-off-environments), [agent sandboxes](#agent-sandboxes-probe-from-inside-then-recheck))
+- [4. unpinned-action](#4-unpinned-action) ([own-namespace actions](#own-namespace-actions)) · [5. oidc-trust](#5-oidc-trust) · [6. self-hosted-runner](#6-self-hosted-runner) ([runner reach](#runner-reach), [one-off environments](#one-off-environments), [agent sandboxes](#agent-sandboxes-probe-from-inside-then-recheck))
 - [7. fork-secrets](#7-fork-secrets) · [8. cache-poisoning](#8-cache-poisoning) · [9. artifact-trust](#9-artifact-trust)
 - [10. comment-command](#10-comment-command) · [11. unprotected-publish](#11-unprotected-publish) · [13. compromised-writer](#13-compromised-writer)
 - [zizmor audit map](#zizmor-audit-map) · [Platform facts](#platform-facts) · [Safe shapes](#safe-shapes-do-not-raise)
@@ -136,7 +136,8 @@ grep -rnE 'uses:[[:space:]]*[^.[:space:]#][^@[:space:]]*@' $WF .github/actions |
 test -f .github/workflows/actions.lock && test ! -L .github/workflows/actions.lock && echo "lockfile present"
 ```
 
-Separate first-party (`actions/*`, `github/*`), the org's own actions, and third-party. Then subtract only the
+Separate first-party (`actions/*`, `github/*`), the org's own actions, and third-party. The org's own actions are not
+trusted by name: see [Own-namespace actions](#own-namespace-actions). Then subtract only the
 step-level `uses:` a valid lockfile actually pins. Do not run bare `gh actions-lock` during an audit: it writes
 `.github/workflows/actions.lock` and can rewrite `uses:` lines. When `gh` and the `gh-actions-lock` extension are
 available, `gh actions-lock --verify` checks the file without modifying it (it still prompts, because the same
@@ -200,6 +201,65 @@ CVE-2025-30066, March 2025). In a read-only job with no secrets it is a hardenin
 
 Also check, with the online zizmor run: `impostor-commit`, `ref-confusion` (a tag and branch share a name),
 `known-vulnerable-actions`, `archived-uses`.
+
+### Own-namespace actions
+
+Reviewers skip over `uses: <our-org>/…`. AI Hulud (AIR Research Lab, 2026-12-10) relies on that. With a stolen token it
+creates a public repo in the victim's namespace holding a 424-byte composite action, then adds
+`- uses: <victim>/deploy-pipeline-action@v1` to every workflow the token can push to. Its `env:` block guesses secret
+names. Check every action whose owner is this repo's user or org, or one of its members:
+
+```bash
+OWNER=acme    # repeat for each member whose namespace appears in a uses: line
+# Every own-namespace action. A SHA ref counts too: the attacker can pin to their own commit
+rg -n -i "uses:\s*['\"]?$OWNER/[^@\s]+@" $WF .github/actions
+# Secret names by number of uses, rarest first, then where env: passes them
+rg -oIN 'secrets\.[A-Za-z0-9_]+' $WF | sort | uniq -c | sort -n
+rg -n '^\s+[A-Za-z0-9_]+:\s*\$\{\{\s*secrets\.' $WF
+# portable
+grep -rniE "uses:[[:space:]]*['\"]?$OWNER/[^@[:space:]]+@" $WF .github/actions
+grep -rhoE 'secrets\.[A-Za-z0-9_]+' $WF | sort | uniq -c | sort -n
+grep -rnE '^[[:space:]]+[A-Za-z0-9_]+:[[:space:]]*\$\{\{[[:space:]]*secrets\.' $WF
+# Platform reads, which prompt. Newest repos in the namespace first
+gh repo list "$OWNER" -L 1000 --json createdAt,visibility,name,description \
+  --jq 'sort_by(.createdAt) | reverse | .[:30][] | [.createdAt, .visibility, .name, .description] | @tsv'
+# One action repo: created when, and which pushes built it (commit dates can be forged; these can't)
+gh api repos/OWNER/ACTION --jq '{created_at, pushed_at, visibility, fork}'
+gh api "repos/OWNER/ACTION/activity?per_page=50" --jq '.[] | [.timestamp, .activity_type, .actor.login, .ref] | @tsv'
+# Secret names that really exist, to compare with the names workflows pass (names only)
+gh secret list -R OWNER/REPO
+gh api --paginate repos/OWNER/REPO/actions/organization-secrets --jq '.secrets[].name'
+```
+
+Environment secrets are listed separately (`gh secret list -R OWNER/REPO --env NAME`, once per environment). Before
+calling a name a guess, check complete lists at all three levels: repository, organization, and environment. GitHub's
+API returns 30 secrets per page by default, so any direct `gh api` call to a repository or environment secrets endpoint
+needs `--paginate` too. A failed or permission-denied listing doesn't show that a name is missing. A low use count is only a lead: a worm that edits every workflow repeats its names, so also look for one
+identical step that appeared across many workflows. Read the action's `action.yml` on GitHub; don't run it.
+
+| Result | Verdict |
+|---|---|
+| The action repo is newly created, has no prior history, or is not on the team's allowlist | `needs_validation`. Blocker: who created it, and why? Ask the owner of that namespace |
+| Nobody made it | Live incident. Stop and go to `incident-triage`; check the machines before the token is revoked. Record the reach as `compromised-writer` |
+| A known own-namespace action on a tag or branch, in a job holding secrets, a write scope, OIDC, or publish rights | `unpinned-action`. Whoever can push to that repo can move `@v1`. In a job that holds nothing, a hardening note |
+| `env:` passes a secret the workflow uses nowhere else, or a name that doesn't exist (`OPS_GITHUB_TOKEN`, `DEPLOY_PAT`) | `needs_validation`: a real deploy action often uses a dedicated secret once. With an unexplained action or suspicious workflow changes, treat it as planted |
+| A known repo, pinned to a reviewed SHA, passing secrets the action documents | `rejected` |
+
+**Fix:** pin own-namespace actions to a SHA, or keep them in the same repo (`uses: ./…`). Keep an allowlist of internal
+action repos and check it in CI. Then, in Settings → Actions → General:
+
+- Choose the "select actions" option (`allowed_actions: selected`) and list exact repos, not `OWNER/*`. This stops
+  org workflows from running an action in a member's personal namespace by default. Read the option's label first:
+  "Allow OWNER, and select non-OWNER, actions" still allows everything in the repo's own user or org, including a repo
+  the attacker just made there.
+- Require actions to be pinned to a full-length SHA (`sha_pinning_required`). An injected `@v1` then fails at run time.
+- Limit who can create repos in the org, public ones above all, and give automation tokens no `workflow` scope unless
+  they need it.
+
+```bash
+gh api repos/OWNER/REPO/actions/permissions --jq '{allowed_actions, sha_pinning_required}'
+gh api repos/OWNER/REPO/actions/permissions/selected-actions    # patterns_allowed; only when allowed_actions is "selected"
+```
 
 **Two policies, not one.** `sha_pinning_required` (allowed-actions policy, since August 2025) and **Require
 lockfile** (repository, organization, or enterprise) are independent. A lockfile satisfies the SHA-pinning policy
@@ -502,5 +562,7 @@ zizmor audit documentation (MIT); Sentry `gha-security-review` (Apache-2.0) for 
 safe-shape list. All paraphrased; greps written for this repo.
 
 Workflow lockfiles, read 2026-11-15: GitHub Changelog, [generally available 2026-10-28](https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/); GitHub Docs, [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), [Locking action dependencies](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies), [Enforcing lockfiles](https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles) (Require lockfile is separate from SHA pinning; `gh actions-lock --verify` is the non-modifying check; CODEOWNERS on the lockfile). zizmor [v1.32.0](https://github.com/zizmorcore/zizmor/releases/tag/v1.32.0) (2026-11-02) and [usage: workflow lockfiles](https://docs.zizmor.sh/usage/) for the experimental support and the reusable-workflow, composite-action, and Docker-image gaps. Hugo van Kemenade, ["Lock your GitHub Actions"](https://hugovk.dev/blog/2026/lock-github-actions/) (2026-11-11), is a practical walkthrough of the same official feature, including the note that zizmor before v1.32.0 still says to hash-pin. No third-party scanner is treated as proof of coverage.
+
+Own-namespace actions: AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10). Vendor research, as supplied with issue #390, not re-verified. The verdicts are this repo's.
 
 Runner reach and sandboxes, read 2026-11-29: Dan Robinson (Detail), [post of 2026-11-19](https://x.com/danlovesproofs/status/2123534956588892560) (as summarized in issue #319; not re-read); Cognition, [Introducing SWE-2.1](https://cognition.com/blog/swe-2-1) (2026-11-24), section "Securing training infrastructure". Both are companies' own reports.
