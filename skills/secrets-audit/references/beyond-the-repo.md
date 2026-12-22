@@ -89,6 +89,36 @@ betterleaks s3 $F -o .security/out/bucket.json s3://<bucket>/<prefix>/
 Datasets and Spaces often hold a `.env`, notebooks with keys in cell output, or a `config.json` with provider tokens.
 For R2, MinIO and other S3-compatible stores, pass the endpoint URL and `--region`.
 
+## 6. Generated-output repos
+
+Benchmark results, docs builds, CI artifact and site repos are ordinary git repos, but a job writes to them and nobody
+reads the diff. A debug dump or an environment listing lands there as a commit. Julia's December 2026 advisory says its
+reused CI sealing key had leaked in the output of the SciML benchmarks repository.
+
+An org-wide scan needs the org owner's authorization. List candidates first, and have the owner confirm which to scan:
+
+```bash
+gh repo list "$ORG" --limit 1000 --json name --jq '.[].name | select(test("output|bench|docs|site|pages|artifact|results"; "i"))'
+```
+
+Names miss some. Also look in CI for jobs that push to another repo, and for `gh-pages` branches in source repos. Then,
+for each confirmed repo, scan a mirror clone so every branch is covered:
+
+```bash
+: "${SCAN_DIR:?}"
+: "${ORG:?}"
+: "${REPO:?}"
+mkdir -p .security/out
+git clone --mirror "https://github.com/$ORG/$REPO.git" "$SCAN_DIR/$REPO.git"
+betterleaks git "$SCAN_DIR/$REPO.git" --validate=false --analyze=false --redact --silent -o ".security/out/$REPO.json"
+# or, where the team already uses gitleaks:
+gitleaks git "$SCAN_DIR/$REPO.git" --redact --report-path ".security/out/$REPO.json"
+```
+
+Keep `$SCAN_DIR` outside any repo and delete it afterwards. Scanners miss custom unseal keys, so run the history search
+in SKILL.md ("Unseal keys") on the mirror too. Record these as `git-history` or `repo-head`. When you find a key, fix the
+job that printed it as well, or the next run commits the replacement.
+
 ## Cleaning up surfaces that aren't git
 
 The key is exposed from the moment it was posted, so rotate first everywhere. Then:
@@ -120,4 +150,6 @@ it feeds triage steps 3 (exposure window) and 7 (clean):
 - Betterleaks [scanning guide](https://github.com/betterleaks/betterleaks/blob/main/docs/scanning.md) (sources and
   flags)
 - GitHub docs: managing a comment's edit history, deleting workflow run logs, and the Actions artifacts REST API
+- [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871)
+  (2026-12-16), for generated-output repos. As supplied with issue #393, not re-read
 - Proposed by @coreyhaines31 in issue #215

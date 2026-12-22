@@ -88,6 +88,29 @@ A publishable key with correct restrictions is `rejected` (name the restriction 
 publishable key missing its restrictions is a finding only when you can trace the abuse (billing, quota exhaustion,
 data the enabled API returns); otherwise it's a hardening note.
 
+### Unseal keys: one key that opens all the others
+
+Encrypted secrets in a repo are only as safe as the key that opens them. Treat any committed key that decrypts
+repo-stored CI secrets as **Critical**: a sealed-secrets controller key, a `sops` age or PGP private key, or the key of a
+custom scheme. Julia's December 2026 CI compromise traced back in part to an accidentally committed unseal key for its
+`cryptic` scheme. The encrypted files themselves, and public or recipient keys, are not findings.
+
+```bash
+# Commits and file names only, across all history. The value is never printed
+git log --all --format='%h %cI' --name-only -G 'AGE-SECRET-KEY-1|BEGIN PGP PRIVATE KEY BLOCK|sealedsecrets\.bitnami\.com/sealed-secrets-key'
+# Which files does a key like that open?
+git ls-files | grep -iE '\.sops\.|sealed|cryptic|\.(enc|age|gpg)$'
+```
+
+- Scanners don't know custom schemes, and a sealed-secrets key is base64 inside a YAML file. Read the scheme's docs or
+  decrypt step in CI, learn what its private key looks like, and search history for that.
+- Confirm it by matching the key's public half or fingerprint to the recipient on the encrypted files. Don't decrypt
+  anything to prove it. A key that opens nothing real (a test fixture) is `rejected`. If you can't match it, it is
+  `needs_validation`.
+- Blast radius is every secret ever sealed with that key, in every repo that reused it. Replacing the key and
+  re-encrypting is not enough: old ciphertext stays in history, so rotate each secret too. `incident-triage` has the
+  [key-family table](../incident-triage/references/dev-tool-compromise.md#rotate-the-key-family-not-just-the-key).
+
 ### Tooling
 
 Start with Betterleaks. Commands, the v1/v2 flag differences, safety rules and report fields are in
@@ -136,6 +159,7 @@ Secrets leak in places that aren't `.env` files:
 
 - **Docker images** — `docker history <image>` shows every `ENV` line; `--build-arg SECRET=...` ends up in layers
 - **CI environment** — secrets logged by `set -x`, `console.log(process.env)`, error stack traces, debug output
+- **Generated-output repos** — benchmark results, docs builds, CI artifact and site repos. A job commits its own output there and nobody reviews it. Julia's reused sealing key had leaked in the SciML benchmarks output. Scan them with full history, not only the source repos: [references/beyond-the-repo.md](references/beyond-the-repo.md#6-generated-output-repos)
 - **Frontend bundles** — `NEXT_PUBLIC_*` / `VITE_*` / `REACT_APP_*` env vars are shipped to the browser; grep the bundled JS
 - **Crash reports** — Sentry / Datadog / Bugsnag capturing `process.env` snapshots
 - **Logs** — application logs shipped to a SIEM that has weaker access controls than the app
@@ -227,7 +251,7 @@ When you find a leaked secret:
 1. **Identify the key type** — publishable, restricted, or secret, and what it can reach (see "Confirm the key type before rating it")
 2. **Verify it's live** — ask first. If the rule can validate (`betterleaks config show ids --validation`), re-scan the file that holds it with `-v` ([references/betterleaks.md](references/betterleaks.md#commands)). Otherwise use the provider's read-only identity call (`aws sts get-caller-identity`, `stripe balance retrieve`, `curl -H "Authorization: Bearer $TOKEN" ...`). Don't assume; some leaked keys are already revoked or were sandbox-only. `unknown` is not `invalid`: record it as `needs_validation`
 3. **Determine exposure window** — first commit it appeared in, when the repo went public, when CI logs were retained from
-4. **Determine blast radius** — what does this key access? What can be done with it? For rules that support analysis (`config show ids --analysis`), the same re-scan with `-a` returns the identity, account and permissions; copy them into the evidence, redacted. Otherwise check by hand: IAM permissions, Stripe live vs test, GitHub `repo` vs `admin:org`. For a pay-per-use API key, also ask whether a hard cap bounds what it can spend, and whether that cap is on this key, project, or non-default workspace rather than the whole organization. The provider table, SC1–SC3, and the OpenRouter check are in [references/spend-caps.md](references/spend-caps.md). Reading a cap uses the key or the owner's dashboard, so ask first, the same rule as step 2
+4. **Determine blast radius** — what does this key access? What can be done with it? For rules that support analysis (`config show ids --analysis`), the same re-scan with `-a` returns the identity, account and permissions; copy them into the evidence, redacted. Otherwise check by hand: IAM permissions, Stripe live vs test, GitHub `repo` vs `admin:org`. For a pay-per-use API key, also ask whether a hard cap bounds what it can spend, and whether that cap is on this key, project, or non-default workspace rather than the whole organization. The provider table, SC1–SC3, and the OpenRouter check are in [references/spend-caps.md](references/spend-caps.md). Reading a cap uses the key or the owner's dashboard, so ask first, the same rule as step 2. For a cloud IAM or service credential, ask **"Can this key run LLM inference?"** on AWS Bedrock, GCP Vertex AI or Azure OpenAI. That is what the attacker tried with Julia's stolen AWS keys in December 2026: 154–205 attempted calls per key, nearly all blocked by narrow IAM scoping. Check it from the owner's side, not with the key, and recommend an explicit deny on inference for CI roles that don't need it ([SC4](references/spend-caps.md#can-this-key-run-llm-inference))
 5. **Rotate immediately** — generate a new key, deploy it, then revoke the old one (revoke-first breaks prod). Then confirm the old key is dead: re-run the `-v` scan where it was found and expect `invalid`. Never use a scanner's `revoke` command; revocation is the owner's step
 6. **Audit for use** — provider audit logs (CloudTrail, GitHub audit log, Stripe events) for any activity from the leaked credential
 7. **Then clean** — remove from current code, then optionally history-rewrite (low priority once rotated). Issues, CI logs, artifacts, gists and image layers are cleaned differently, and some can't be purged ([references/beyond-the-repo.md](references/beyond-the-repo.md#cleaning-up-surfaces-that-arent-git))
@@ -393,6 +417,7 @@ Dispositions for confirmed findings: Fixed / Deferred / Accepted Risk / Mitigate
 - HashiCorp Vault Architecture / Best Practices
 - AWS Secrets Manager Best Practices
 - "Twelve-Factor App" — Config principles
+- [Julia security advisory, wide-scale compromise of CI secrets](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16): committed unseal key, a key leaked in generated output, stolen AWS keys aimed at Bedrock. As supplied with issue #393, not re-read
 - NVIDIA SkillSpector (Apache-2.0) — agent-config access (AS2) and command-running settings keys (BH4) rules, and its credential-exfiltration webhook signatures: [repo](https://github.com/NVIDIA/SkillSpector)
 
 ## Reference files

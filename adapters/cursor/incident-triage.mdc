@@ -90,6 +90,17 @@ attacker connected, then work in this order:
 
 Commands, evidence and indicators: [references/dev-tool-compromise.md](references/dev-tool-compromise.md#check-before-you-revoke).
 
+**Rotate the key family, not just the key.** After any CI or secrets-store compromise, answer four questions before you
+call rotation done: what else is sealed, encrypted or derived with the same key; where else was that key material
+reused; what did the last incident leave unrevoked on purpose; and which credentials are wider than their job needs.
+Julia's December 2026 CI compromise followed an incomplete rotation in May. The table, with an owner action for each:
+[references/dev-tool-compromise.md](references/dev-tool-compromise.md#rotate-the-key-family-not-just-the-key).
+
+**A push under someone's name may be a deploy key.** GitHub shows deploy-key pushes under the username of whoever
+created the key. Before concluding that person's account was compromised, list the repo's deploy keys
+(`gh api --paginate repos/OWNER/REPO/keys`, which prompts) and look for `read_only: false`:
+[deploy-key attribution](references/dev-tool-compromise.md#deploy-key-attribution).
+
 Contain without tipping off an active attacker when you can: if they're still inside, coordinate the isolate,
 disable and rotate steps to happen together, or they'll pivot to the persistence you haven't found.
 
@@ -263,6 +274,8 @@ Triage ends when the incident is contained and scoped. Record, for the next owne
 - MITRE ATT&CK Framework
 - [Elastic Security Labs, "Living off the coding agent"](https://www.elastic.co/security-labs/threat-command/coding-agent-launchagent-tunnel-detection) (2026-08-07) — do not close on a vendor-signed coding-agent parent
 - [AIR Research Lab, "AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10) — check before you revoke. Vendor research, not re-verified; indicators are in [references/dev-tool-compromise.md](references/dev-tool-compromise.md)
+- [Julia security advisory, wide-scale compromise of CI secrets](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (Keno Fischer, 2026-12-16) — rotate the key family; deploy-key attribution. As supplied with issue #393, not re-read
+- GitHub Docs, [REST API endpoints for deploy keys](https://docs.github.com/en/rest/deploy-keys/deploy-keys)
 
 ## Reference files
 

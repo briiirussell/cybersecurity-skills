@@ -9,7 +9,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
-| cicd-security | 1.7.0 | 2026-12-22 |
+| cicd-security | 1.8.0 | 2026-12-22 |
 | cloud-audit | 1.5.0 | 2026-12-21 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
@@ -21,7 +21,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.16.0 | 2026-12-22 |
+| incident-triage | 1.17.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -36,7 +36,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | recon | 1.1.0 | 2026-11-29 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
 | scanner-pipeline | 1.3.0 | 2026-11-29 |
-| secrets-audit | 1.10.0 | 2026-11-29 |
+| secrets-audit | 1.11.0 | 2026-12-22 |
 | security-comms | 1.0.3 | 2026-10-26 |
 | security-start | 1.0.0 | 2026-10-27 |
 | siem-detection | 1.1.0 | 2026-11-18 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.145.0 (2026-12-22)
+
+Julia's CI secrets were compromised a second time (advisory, 2026-12-16) because the rotation after a May incident was incomplete and an unseal key was checked in by accident. The attacker tried to run AI inference on AWS Bedrock with the stolen AWS keys, and used a write deploy key to push workflow branches that took a Codecov token. incident-triage 1.17.0, secrets-audit 1.11.0, cicd-security 1.8.0.
+
+**Added**
+- incident-triage "Rotate the key family, not just the key": four questions to answer before rotation counts as done, with an action for each, in Step 2 and `references/dev-tool-compromise.md`.
+- incident-triage "Deploy-key attribution": GitHub shows deploy-key pushes under the key creator's name. List the repo's deploy keys before concluding that person's account was compromised.
+- secrets-audit "Unseal keys": a committed key that decrypts repo-stored CI secrets is Critical, and every secret it ever sealed needs rotating.
+- secrets-audit `references/beyond-the-repo.md`: scan generated-output repos (benchmarks, docs builds, artifacts, sites) with full history, with the org owner's authorization.
+- secrets-audit `references/spend-caps.md` SC4, "Can this key run LLM inference?": owner-side checks for AWS, what grants it on Bedrock, Vertex AI and Azure OpenAI, and an explicit deny for CI roles that don't need it.
+- One trigger prompt each for incident-triage, secrets-audit and cicd-security.
+
+**Changed**
+- cicd-security check 13 (`compromised-writer`): write SSH deploy keys count as a stolen write credential that can bring its own workflow on a new branch. Deploy keys should be read-only by default, and unused write keys removed. PATs and app tokens can do the same only with the `workflow` scope or Workflows write permission.
+
+Facts are as supplied with issue #393 (Julia advisory, SciMLBenchmarksOutput activity and GitHub deploy keys docs, checked 2026-12-17), not re-read. The CloudTrail event types and Azure OpenAI roles were checked against provider docs on 2026-12-22. Other cloud action and role names were not. The ratings are this repo's.
 
 ### 1.144.0 (2026-12-22)
 

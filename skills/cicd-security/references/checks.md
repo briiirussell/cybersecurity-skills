@@ -574,7 +574,8 @@ why it isn't built in CI. Until then it is `needs_validation`. Don't run it to f
 ## 13. compromised-writer
 
 The actor is not an outsider. A stolen maintainer or bot credential (a PAT, or a GitHub App token
-that acts as that user) opens a pull request and pushes the way a maintainer would. wfx, from about 12:45 UTC on
+that acts as that user) opens a pull request and pushes the way a maintainer would. A stolen write SSH deploy key can
+push too, but not open pull requests. wfx, from about 12:45 UTC on
 2026-11-10, is the precedent: Aikido and StepSecurity describe valid write tokens, not a GitHub Actions bug, and no
 CVE. How the tokens were obtained is unknown. None of checks 1–12 fire until the workflow file changes, and two of
 the placements never touch a workflow file.
@@ -589,6 +590,7 @@ rg -n '\.sh\b' $WF
 gh api repos/OWNER/REPO/rulesets --jq '.[] | {id, name, enforcement}'
 gh api repos/OWNER/REPO/rulesets/ID --jq '{name, enforcement, bypass_actors}'
 gh api repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules}'
+gh api --paginate repos/OWNER/REPO/keys --jq '.[] | {id, title, read_only, added_by, created_at, last_used}'
 ```
 
 Rate one push to the default branch, and one push to a branch the token can create:
@@ -603,6 +605,30 @@ Rate one push to the default branch, and one push to a branch the token can crea
   then runs in CI. One of the four placements was that hook plus a hidden `.ci-<6 alphanumerics>.sh`.
 - A shell script the workflow already runs (`update.sh`, `tests/*.sh`). An edit there is invisible to a review that
   only diffs `.github/workflows/`.
+- A write SSH deploy key (`read_only: false`). It is a write credential, often older than the PATs, with no owner
+  watching it, and stored in some other system's CI secrets.
+
+**Bring your own workflow.** Some write credentials can push a **new branch with its own workflow file**. Which ones
+depends on the credential:
+
+| Credential | Can add or change workflow files? |
+|---|---|
+| Write SSH deploy key (`read_only: false`) | Yes, by pushing directly to a branch. It has no separate workflow permission. This is the Julia case |
+| Classic PAT | Only with the `workflow` scope. `repo` alone is not enough |
+| Fine-grained PAT or GitHub App token | Only with **Workflows: write**. Contents write alone is not enough |
+
+In every case Actions must be enabled on the repo, and no ruleset may block the push (restricted branch creation, or
+restricted `.github/workflows/**` paths). If you can't see a token's scopes, record that as `needs_validation`. A token
+without the workflow permission can still edit a script or `package.json` hook that an existing workflow runs.
+
+A workflow pushed this way runs on the push and can read any repo or org secret the repo has, even when every
+existing workflow is well locked down. Only secrets held in an environment whose rules exclude that branch, or that
+needs a reviewer, stay out of reach. In December 2026 an attacker used a stolen write deploy key to push workflow
+branches to Julia's `SciMLBenchmarksOutput` and took its Codecov upload token. So list the repo's secret names, not only
+the ones existing workflows reference. A write key on a repo whose reachable secrets are low value is a hardening note.
+
+GitHub attributes a deploy-key push to the person who created the key, so the activity log can point at the wrong
+person. Before blaming an account, use `incident-triage` ("Deploy-key attribution").
 
 **Critical** when that single token can reach publish credentials, cloud OIDC, or org secrets with no human gate.
 Otherwise a hardening note: there is no traced path until the token is actually stolen. Do not open a pull request
@@ -610,7 +636,8 @@ or push a commit to prove it.
 
 **Fix:** secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
 requests for `.github/workflows/**` and the CI scripts the workflows run; no bypass for bots; `--ignore-scripts` on
-CI installs; fine-grained, short-lived tokens for bots. Searching for the campaign's pull requests, commit
+CI installs; fine-grained, short-lived tokens for bots. Make deploy keys read-only by default, remove write keys nobody
+uses, and limit who can create branches where a write key has to stay. Searching for the campaign's pull requests, commit
 messages, and missing run numbers is `incident-triage` (see `incident-triage/references/dev-tool-compromise.md`).
 
 GitLab: a Developer can push an unprotected branch, and variables that are not **Protected** are exposed to it.
@@ -685,5 +712,7 @@ Workflow lockfiles, read 2026-11-15: GitHub Changelog, [generally available 2026
 Own-namespace actions: AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10). Vendor research, as supplied with issue #390, not re-verified. The verdicts are this repo's.
 
 Releases on tag push: [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12). As supplied with issue #386, not re-read. The controls table and verdicts are this repo's.
+
+Write deploy keys: [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16), [SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity), and GitHub Docs, [deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys). As supplied with issue #393 (checked 2026-12-17), not re-read. The rating is this repo's.
 
 Runner reach and sandboxes, read 2026-11-29: Dan Robinson (Detail), [post of 2026-11-19](https://x.com/danlovesproofs/status/2123534956588892560) (as summarized in issue #319; not re-read); Cognition, [Introducing SWE-2.1](https://cognition.com/blog/swe-2-1) (2026-11-24), section "Securing training infrastructure". Both are companies' own reports.

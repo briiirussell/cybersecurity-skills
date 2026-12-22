@@ -233,8 +233,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     [references/checks.md](references/checks.md#8-cache-poisoning) and
     [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md).
 13. **Stolen write token (`compromised-writer`).** Assume one maintainer or bot with write access is stolen (a PAT,
-    or a GitHub App token acting as that user) and rate what a single push to the default branch, or to a throwaway
-    branch, can reach with no review. wfx (from 2026-11-10) is the precedent: valid write tokens, not a workflow bug,
+    a GitHub App token acting as that user, or a write SSH deploy key) and rate what a single push to the default
+    branch, or to a throwaway branch, can reach with no review. wfx (from 2026-11-10) is the precedent: valid write tokens, not a workflow bug,
     and the workflow files were fine until the token edited them. **Critical** when that one push can reach publish
     credentials, cloud OIDC (`id-token: write`), or org secrets with no human gate. Otherwise a hardening note, not
     a record. From [references/checks.md](references/checks.md#13-compromised-writer):
@@ -243,7 +243,14 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     - `npm install` / `npm ci` without `--ignore-scripts`, so a `postinstall` hook added to `package.json` runs.
     - Shell scripts CI already runs (`update.sh`, `tests/*.sh`): an edit there touches no workflow file.
     - `on: push` with no `branches:` filter, so any branch the token can create runs the workflow.
-    Fix: secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
+    - Write SSH deploy keys (`gh api --paginate repos/OWNER/REPO/keys`, `read_only: false`). One can **bring its own
+      workflow**: push a new branch carrying an Actions workflow that sends out the repo's secrets, whatever the
+      existing workflows look like. Julia's `SciMLBenchmarksOutput` lost its Codecov token this way (December 2026).
+      GitHub shows the push under the name of whoever created the key.
+    - Tokens that can change workflow files: a classic PAT needs the `workflow` scope, a fine-grained token needs
+      Workflows write. Without it, a stolen token can still edit the scripts above. For keys and tokens alike, Actions
+      must be enabled and no ruleset may block the push.
+    Fix: deploy keys read-only by default, and unused write keys removed; secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
     requests for `.github/workflows/**` and those CI scripts; no bypass for bots; `--ignore-scripts` on CI installs;
     fine-grained, short-lived tokens for bots. A probe PR, the campaign's commit messages, or a missing run number
     is a live incident: hand it to `incident-triage`.
@@ -261,6 +268,7 @@ gh api repos/OWNER/REPO/actions/runners --jq '.runners[] | {name, labels: [.labe
 gh api repos/OWNER/REPO/actions/oidc/customization/sub        # custom sub claim template, if any
 gh api repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules}'
 gh api repos/OWNER/REPO/rules/branches/BRANCH                 # rulesets on the branch a release runs from
+gh api --paginate repos/OWNER/REPO/keys --jq '.[] | select(.read_only == false) | {id, title, added_by, last_used}'   # write deploy keys
 gh api repos/OWNER/REPO/rulesets --jq '.[] | {id, name, enforcement}'
 # bypass_actors is on each ruleset, not the list: gh api repos/OWNER/REPO/rulesets/ID --jq '{name, enforcement, bypass_actors}'
 ```
@@ -436,5 +444,6 @@ already say.
 - Wiz, [Avoiding mistakes with AWS OIDC integration conditions](https://www.wiz.io/blog/avoiding-mistakes-with-aws-oidc-integration-conditions)
 - AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10): attacker-created actions in the victim's own namespace. Vendor research, not re-verified
 - [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12): an off-branch tag from a hijacked maintainer account, published by the project's own release workflow. As supplied with issue #386, not re-read
+- [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16), [SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity) and GitHub Docs, [deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys): a stolen write deploy key that brought its own workflow. As supplied with issue #393, not re-read
 - Shared references (copied in at build time): [findings-format.md](references/findings-format.md), [findings.schema.json](references/findings.schema.json), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md)
 - This skill: [references/checks.md](references/checks.md), [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md), [references/gitlab-circleci.md](references/gitlab-circleci.md), [references/worked-examples.md](references/worked-examples.md)
