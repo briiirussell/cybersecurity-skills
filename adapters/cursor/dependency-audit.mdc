@@ -260,8 +260,10 @@ Pinned: `some-mcp-server@1.4.2`, `tool==0.9.1`, `image@sha256:...`. Hand each un
 
 **Python startup hooks and release shape:** see [references/python-startup-hooks.md](references/python-startup-hooks.md) (`.pth`, `sitecustomize.py`, wheel-only or untagged bumps, floor-only ranges, and what to rotate after a bad install).
 
+**Python import-directory shadowing:** a package can install into another package's import directory. `anthropic-utils` (malicious, PyPI, 2026-12-12) replaced the real SDK's `anthropic/`, with no change to the lockfile's `anthropic` entry. For every Python environment in scope, run the metadata-only owner check in [references/python-sdk-shadowing.md](references/python-sdk-shadowing.md) §1. A second or wrong owner of an SDK that handles keys (`anthropic`, `openai`, `google-genai`, `boto3`, `stripe`, `supabase`) is High until explained. `__version__` and `pip check` don't clear it. Also check sdist-only releases for `setup.py` `cmdclass` install code (§3), and use `pip install --only-binary :all:` in CI and agent sandboxes; wheels can still shadow. If `anthropic-utils` or `claude-utils` was installed, follow §4: both sweep credentials well beyond the API key.
+
 **Typosquatting:**
-- Close misspellings or lookalike scopes (agent CLIs: source-redirection.md §2)
+- Close misspellings or lookalike scopes (agent CLIs: source-redirection.md §2), and vendor name plus `utils` / `helper` / `community`
 - Recently published packages with very few downloads
 - Packages that changed ownership recently
 
@@ -372,7 +374,7 @@ Disposition values: `Fixed` / `Deferred` / `Accepted Risk` / `Mitigated (platfor
 | Risk | Package/Component | Details | Remediation |
 |------|-------------------|---------|-------------|
 
-Risk types include: Dependency confusion, Source redirection (registry/index/mirror), Typosquat, Malicious install script, Unmaintained, Shipped bytecode without source, **Agent extension (unpinned / unreviewed)** — MCP server, skill, or plugin launched without a version pin or from an unreviewed source (hand content review to `agent-supply-chain-audit`).
+Risk types include: Dependency confusion, Source redirection (registry/index/mirror), Typosquat, Import-directory shadowing, Malicious install script, Unmaintained, Shipped bytecode without source, **Agent extension (unpinned / unreviewed)** — MCP server, skill, or plugin launched without a version pin or from an unreviewed source (hand content review to `agent-supply-chain-audit`).
 
 ### Dev Tool / CI Security
 | Tool | Issue | Severity | Remediation |
@@ -440,6 +442,7 @@ This skill links to supporting files under `references/`. They are not inlined i
 - [references/findings.schema.json](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/findings.schema.json)
 - [references/fixing-safely.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/fixing-safely.md)
 - [references/npm-release-shape.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/npm-release-shape.md)
+- [references/python-sdk-shadowing.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/python-sdk-shadowing.md)
 - [references/python-startup-hooks.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/python-startup-hooks.md)
 - [references/runtime-exposure.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/runtime-exposure.md)
 - [references/severity-calibration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/severity-calibration.md)
