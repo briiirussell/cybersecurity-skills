@@ -21,7 +21,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.18.0 | 2026-12-22 |
+| incident-triage | 1.19.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.147.0 (2026-12-22)
+
+HashiCorp reported unauthorized access inside HCP Terraform (Terraform Cloud) on 2026-12-09 (16:13 UTC update) and suspended the service. It restored service on 2026-12-15. On 2026-12-17 it reported no evidence of customer data access through platform compromise, while noting potential misuse of customer API tokens, so review HCP Terraform API-token activity. Hosted IaC workspaces often hold cloud credentials, and their state files can hold secrets, so customers have work to do both during a suspension and after service returns. incident-triage 1.19.0.
+
+**Added**
+- incident-triage `references/vendor-breach-notice.md` "Hosted IaC platform breached": inventory credentials and trust from your own cloud and VCS, export and review audit logs (HashiCorp extended Standard and Premium retention back to 2026-11-26, through 2026-12-28), review API-token activity, rotate at the issuer, then pair OIDC `sub` scoping with least-privilege cloud IAM roles. It covers HCP Terraform, Spacelift, Scalr, env0 and similar.
+- incident-triage `references/vendor-breach-notice.md`: an HCP Terraform row in the vendor notices table, with the dated updates, what HashiCorp said was unaffected, and which releases and providers it verified.
+- One trigger prompt for incident-triage.
+
+**Changed**
+- incident-triage Step 1 "Vendor breach": points to the new section.
+
+Sources: [HashiCorp status page](https://status.hashicorp.com/incidents/01M9DS6RZCX399J3JDHHHVJ65W), [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844) (updates of 2026-12-09, 2026-12-15 and 2026-12-17), [Aikido](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access) and [Scalr](https://scalr.com/learning-center/hashicorp-ci-breach-what-terraform-users-should-do). The response steps are this repo's.
 
 ### 1.146.0 (2026-12-22)
 

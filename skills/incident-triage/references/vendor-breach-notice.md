@@ -4,7 +4,7 @@ Companion to `incident-triage` Step 1, for when a SaaS or platform you use says 
 
 Read-only inventory first. Revoking a token, rotating a key, or disconnecting an integration changes production: name it and get the incident lead's go-ahead, the same rule as Step 2. Never use a found credential to probe the vendor or anyone else.
 
-The notices below were checked on 2026-11-03 against each vendor's own page, except where a row says otherwise. No CVE is assigned to any of them. How any of these attackers got in, whether the "AI agents" claims are accurate, how many customers are affected, and whether a stolen key was used beyond what customers reported to Northflank are **not known and not claimed**.
+The October and early November notices below were checked on 2026-11-03 against each vendor's own page, except where a row says otherwise. No CVE is assigned to any of them. How any of these attackers got in, whether the "AI agents" claims are accurate, how many customers are affected, and whether a stolen key was used beyond what customers reported to Northflank are **not known and not claimed**.
 
 GitBook, Northflank, and Warp each describe an AI-agent or "agent swarm" attack, but only as that vendor's own early assessment. Northflank also ties the AI-key misuse to Wiz's "Black October" report. Treat the "AI agents" attribution as vendor-reported, not confirmed.
 
@@ -21,6 +21,7 @@ GitBook, Northflank, and Warp each describe an AI-agent or "agent swarm" attack,
 | **Fireworks** ([Oct 10 bulletin](https://fireworks.ai/security/bulletins/october-2026-security-incident), incident identified Oct 6; [Nov 9 update](https://fireworks.ai/security/bulletins/october-2026-security-incident-update)) | Oct 6: unauthorized use of internal credentials, and access to environment variables used in evaluation jobs in a limited number of customer accounts. The Oct 10 bulletin reported no detected unauthorized access to customer models, datasets, training data, personal information, or inference traffic, and described the platform as zero-data-retention by default. The Nov 9 update reported later-discovered impact to account and billing information and, for a limited set of accounts, secrets, datasets, and incomplete model weights. A third-party cloud provider that hosted Fireworks R&D machines had an incident on Oct 23; on Oct 24 the actor reached Fireworks development machines. Fireworks says it has not detected impact to Inference, Training SDK, and Nexus, which it states are zero-data-retention by default. Investigation ongoing. Read 2026-11-11. No CVE. | Direct notice to identified affected customers, with account-specific actions. If you have not received a notice, Fireworks says it has not identified your account as affected based on the investigation to date. |
 | **Notion** ([advisory, updated Nov 10](https://www.notion.com/security/advisories/security-incident-involving-a-third-party-ai-vendor); [help center](https://www.notion.com/help/security-incident-involving-a-third-party-ai-vendor)) | Notion was not the breached party. Nov 2: Fireworks notified Notion of accessed data that Notion first assessed as synthetic testing data only. By the morning of Nov 3 Notion disconnected, deleted data at Fireworks, and stopped communication. Nov 6: Fireworks said malicious actors may have accessed potential customer data. Nov 8: Fireworks confirmed the dataset, which included Notion AI chat transcripts used for the Insights feature. Notion reports less than 1% of workspaces may be affected. Notion used Fireworks for Insights classification and as a general inference provider for open-weight models. Insights is disabled, and Notion is no longer serving open-weight models through Fireworks. Read 2026-11-11. No CVE. | Notion contacted impacted customers on Nov 9. If you have not heard from Notion, it says it has not identified your workspace as affected and no action is needed right now; the investigation is ongoing. Affected workspace owners review the export on desktop: workspace sidebar, then ?, then Security incident review. Treat the data as exposed and rotate passwords, API keys, or other credentials pasted into Notion AI during the incident window. AI Meeting Notes were not affected unless used as input in a Notion AI chat. |
 | **Cursor** ([incident report](https://cursor.com/blog/security-incident-update), published 2026-11-13; incident first disclosed 2026-10-29; last attacker activity 2026-11-01, blocked) | An access key Cursor issued to Fireworks, its AI subprocessor, was exposed by Fireworks. The attacker used it to copy a read-only bucket Cursor used to share data with Fireworks. The bucket held limited coding-agent traces, mostly from 2025, from sessions not in Privacy Mode that Cursor was permitted to use for training. Some traces held unredacted credentials. Those led into select SaaS tools: archived non-production repos, limited support data and email, usage metrics and contact details, summaries of some agent conversations, and some credentials users had sent to Cursor support. A stolen credential from that data let the attacker write malicious copies of the Claude Code extension to the cache serving Cursor's marketplace; Open VSX, the source, never had the malware. At most 5,000 users who requested those cached versions on Oct 29 may have received the build, live about 11 hours. Under 0.05% of users had traces exposed; under 0.01% of customers had API credentials exposed. Cursor does not say which Fireworks incident exposed the key. Cursor's forensics, read 2026-11-18, not re-verified here. No CVE. | If you installed 2.1.312 or 2.1.313, follow the [Oct 30 notice](https://cursor.com/blog/claude-code-extension-security-notice): uninstalling may not be enough, because the payload drops persistence scripts. Where credentials were exposed, Cursor emailed team admins a list of keys to rotate and asked the issuing services to revoke them. Rotate each listed key at the issuer. For agent traces, Cursor says no notification means your data was not in them. |
+| **HashiCorp HCP Terraform (Terraform Cloud)** ([status page](https://status.hashicorp.com/incidents/01M9DS6RZCX399J3JDHHHVJ65W), [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844), updates of 2026-12-09 16:13 UTC, 2026-12-15, and 2026-12-17) | **Dec 9, 16:13 UTC (initial containment):** unauthorized access inside HCP Terraform, detected Dec 5. HashiCorp suspended the service to contain it, and the status page listed a full outage. **Dec 15:** service restored. **Dec 17:** HashiCorp reported no evidence of customer data access through platform compromise, and noted potential misuse of customer API tokens. Stated on Dec 9 as not affected by this access: self-managed Vault, Terraform, Packer, Boundary, Consul, Nomad, and Terraform Enterprise. Release integrity: HashiCorp verified its releases on releases.hashicorp.com and its own providers on the Registry. Do not extend that to partner or community providers, or to modules. The Signore signing key investigation (Dec 8 update) found no evidence the key was exfiltrated and no unauthorized successful release-signing activity Dec 4–8. No CVE. | HashiCorp said it would notify customers if impact was found. It extended Standard and Premium audit log retention back to Nov 26 (through Dec 28): export those records now. Review HCP Terraform API-token activity, then work through [Hosted IaC platform breached](#hosted-iac-platform-breached). |
 
 ## Playbook
 
@@ -133,6 +134,81 @@ Steps 1, 6 and 7 still apply. Add these.
 
 Report URI also lists a restricted `connect-src`, no `'unsafe-eval'` where possible, and CSP reporting. That is
 hardening for afterwards (`breach-patterns` TP5), not containment.
+
+## Hosted IaC platform breached
+
+For HCP Terraform (Terraform Cloud), Spacelift, Scalr, env0, and similar. These platforms run your infrastructure code
+for you, so a workspace often holds long-lived cloud credentials, and its state file can hold secrets in plain text.
+The worked example is HCP Terraform, suspended on 2026-12-09 and restored on 2026-12-15 (row above). A suspension also
+takes away the UI and API you would normally use to look things up and to deploy a rotated key. The steps cover both
+what you can do while the platform is down and what to check once it is back.
+
+Steps 1–7 still apply. Add these.
+
+1. **Inventory every credential and trust relationship in the org.** Read-only first. If the platform is suspended,
+   work from your own side: cloud IAM, VCS settings, the Terraform code that defines the workspaces, and any state
+   backups you hold. Record names, owners, and how fast each can be rotated. Do not print values.
+
+   | What | Where to find it with the platform down |
+   |---|---|
+   | Variable sets and workspace variables | the code or runbook that set them; cloud IAM users and service account keys made for the platform |
+   | Dynamic-credential (OIDC) trust policies | cloud IAM: identity providers for the platform's issuer (`app.terraform.io` for HCP Terraform), and every role that trusts them |
+   | Agent tokens | the hosts or clusters running self-hosted agents, plus the cloud role each host has |
+   | VCS connections | the GitHub or GitLab org's installed apps, OAuth grants, and webhooks |
+   | Secrets in state files | resources in your code that store them: database passwords, API keys, TLS private keys |
+
+2. **Export the platform's audit logs, then review them with your cloud and VCS logs.** A detection date is not
+   necessarily the earliest compromise date. For HashiCorp, Dec 5 is when the access was detected. HashiCorp extended
+   Standard and Premium audit log retention back to Nov 26 (through Dec 28), so export those records immediately and
+   start every review at Nov 26, not Dec 5. Use the HCP Terraform audit log, AWS CloudTrail, GCP Audit Logs, Azure
+   Activity Log, and the GitHub or GitLab audit log. Look for:
+   - HCP Terraform API-token activity you cannot explain: user, team, or organization tokens used from unfamiliar
+     addresses, at odd hours, or by an owner who has left. The Dec 17 update noted potential misuse of customer API
+     tokens, so check this even though it reported no evidence of customer data access through platform compromise
+   - the platform's identities used from unfamiliar addresses, regions, or services, or with no matching run
+   - role assumptions through the platform's OIDC provider (`AssumeRoleWithWebIdentity` in CloudTrail) for a workspace
+     or run you do not recognize
+   - workspace runs nobody started, and repo reads or pushes by the platform's app
+
+   Check each log's retention and export what you need before it expires. No hits is not proof that state was not read:
+   reading a state file on the platform leaves nothing in your cloud logs.
+
+3. **Prepare and execute rotation at the issuer.** Do not wait for the suspended platform to return. Name each change
+   and get the incident lead's go-ahead.
+   - **Static cloud keys and VCS tokens:** rotate at the cloud or VCS provider, broadest permissions first.
+   - **Secrets found in state:** rotate at the database, API provider, or certificate authority that issued them.
+     Moving a secret out of state does not undo an earlier read.
+   - **Platform API tokens:** once the platform is reachable, list them. Revoke any that are unused, unrecognized, or
+     show suspicious activity. Reissue the rest with an expiry and the narrowest scope that works.
+   - **Agent tokens:** the IaC platform issues these, so you may not be able to revoke them while it is down. Stop the
+     agents and narrow their hosts' cloud roles now. Revoke and reissue the tokens when the platform returns.
+   - **OIDC trust policies:** there is no stored key to rotate. Disable or narrow the trust on your cloud side
+     immediately if customer-data impact is confirmed, or if you cannot tolerate exposure while the vendor
+     investigates. Runs that depend on that trust will fail until you restore it.
+
+   Record every change made by hand. Your code and state will not know about it, and the first run after recovery may
+   try to revert it. Review that plan before anyone applies it.
+
+4. **Harden after recovery.** Prefer short-lived OIDC dynamic credentials over static cloud keys. Scope each trust
+   policy to the specific org, project, and workspace, and to the run phase where supported. In HCP Terraform the `sub`
+   claim carries all four:
+   `organization:<org>:project:<project>:workspace:<workspace>:run_phase:<plan or apply>`.
+
+   `sub` scoping limits which roles a workspace can assume. It cannot stop a compromised issuer from asserting claims
+   that match your policy, so in that case every role that trusts the issuer is reachable. Always pair `sub` scoping
+   with least-privilege permissions on the cloud IAM role itself: a read-only role for the plan phase, and an apply
+   role limited to the resources that workspace manages. If the issuer is compromised, those permissions are what
+   limit the damage.
+
+As of the Dec 9 16:13 UTC update, HashiCorp had not said whether customer state or variable-set secrets were read. On
+Dec 17 it reported no evidence of customer data access through platform compromise. That does not clear your own API
+tokens: a misused token can read whatever it is scoped to. Until your token and audit log review is done, record your
+exposure as unknown, neither "our state was stolen" nor "we were not affected". Follow HCSEC-2026-64 for changes.
+
+Sources: [HashiCorp status page](https://status.hashicorp.com/incidents/01M9DS6RZCX399J3JDHHHVJ65W),
+[HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844),
+[Aikido](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access),
+[Scalr](https://scalr.com/learning-center/hashicorp-ci-breach-what-terraform-users-should-do).
 
 ## What not to do with these notices
 
