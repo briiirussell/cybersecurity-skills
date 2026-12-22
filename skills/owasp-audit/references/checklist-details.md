@@ -173,7 +173,8 @@ the protected handler runs. The attacker sees no response, so the impact is the 
 - **`needs_validation`:** the version or a plugin's hook can't be read from the repo. The plan is the staging test in
   `api-audit` ("Verify Fixes at Runtime").
 - **Hardening note:** hook-only authorization on a version or framework with no known way past the hook. Read-only routes
-  go here too.
+  go here too. Exception: Next.js `middleware` / `proxy`, which follows check 2 in
+  [frameworks/nextjs.md](frameworks/nextjs.md).
 
 Fix: upgrade to 5.12.9 or later. Until then, re-check the decision in the handler, and keep async `onSend` /
 `preSerialization` I/O off routes guarded by an async auth hook.
