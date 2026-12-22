@@ -25,6 +25,9 @@ Then **ask** about the rest: home servers, nodes and relays, self-hosted runners
 (`cloud-audit` covers the cluster side). One row per host: provider, distro and release, **running** kernel,
 **installed** kernel, internet-facing listeners, owner.
 
+Hosts that render uploads, print or thumbnail mail also need a Ghostscript row, whatever the kernel says:
+[ghostscript-upload2shell.md](ghostscript-upload2shell.md).
+
 ## Step 4 — Is each host affected?
 
 Read-only, on each host:

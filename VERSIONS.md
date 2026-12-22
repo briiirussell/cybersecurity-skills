@@ -6,34 +6,34 @@ Current versions of all skills. Agents can compare against local versions to che
 |-------|---------|--------------|
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.3.0 | 2026-11-18 |
-| breach-patterns | 1.2.0 | 2026-11-18 |
+| api-audit | 1.5.0 | 2026-11-29 |
+| breach-patterns | 1.4.0 | 2026-11-29 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
-| cicd-security | 1.3.1 | 2026-11-18 |
-| cloud-audit | 1.4.0 | 2026-11-18 |
+| cicd-security | 1.5.0 | 2026-11-29 |
+| cloud-audit | 1.4.1 | 2026-11-29 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.1.2 | 2026-10-27 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.8.0 | 2026-11-18 |
+| dependency-audit | 1.10.0 | 2026-11-29 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
-| finding-triage | 1.5.0 | 2026-11-29 |
+| finding-triage | 1.6.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.2.0 | 2026-10-27 |
-| incident-triage | 1.12.0 | 2026-11-18 |
-| log-watch | 1.1.0 | 2026-11-18 |
+| incident-triage | 1.13.0 | 2026-11-29 |
+| log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
-| osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.10.0 | 2026-11-29 |
+| osint-recon | 1.1.0 | 2026-11-29 |
+| owasp-audit | 1.16.0 | 2026-11-29 |
+| patch-sweep | 1.13.0 | 2026-11-29 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
-| prompt-injection | 1.2.1 | 2026-10-27 |
-| recon | 1.0.1 | 2026-10-26 |
+| prompt-injection | 1.3.0 | 2026-11-29 |
+| recon | 1.1.0 | 2026-11-29 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
 | scanner-pipeline | 1.1.0 | 2026-10-30 |
 | secrets-audit | 1.9.0 | 2026-11-18 |
@@ -45,13 +45,13 @@ Current versions of all skills. Agents can compare against local versions to che
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
-| web-pentest | 1.4.0 | 2026-11-18 |
+| web-pentest | 1.5.0 | 2026-11-29 |
 
 ## Recent Changes
 
 ### 1.115.0 (2026-11-29)
 
-patch-sweep: every Step 5 mitigation gets verify, persist, reaches, doesn't-stop and a removal date, and `Mitigated` rows are read back from the live system before the report goes out (#332). patch-sweep 1.10.0, finding-triage 1.5.0.
+patch-sweep: every Step 5 mitigation gets verify, persist, reaches, doesn't-stop and a removal date, and `Mitigated` rows are read back from the live system before the report goes out (#332). patch-sweep 1.13.0, finding-triage 1.6.0.
 
 **Changed**
 - patch-sweep Step 5: the verify / persist / removal-date rule moves up from the host and web-server pages and applies to every mitigation, with two new lines: **Reaches** (which apps, environments and processes, and what it takes to go live) and **Doesn't stop**. The kernel bullet drops its own copy of the rule.
@@ -62,6 +62,199 @@ patch-sweep: every Step 5 mitigation gets verify, persist, reaches, doesn't-stop
 - finding-triage `references/fix-verification.md`: a 403 or 404 after a fix only counts when the original check reached the vulnerable step in that same environment.
 
 Ideas from Shirudo's docs and the upatch.dev registry; nothing copied. Proposed by @coreyhaines31 in #332.
+
+### 1.114.0 (2026-11-29)
+
+cicd-security treats AI security-review gates as agent steps whose policy can come from the PR they review, and says an estimated cost limit is not a hard cap (#331). cicd-security 1.5.0.
+
+**Added**
+- cicd-security `references/ai-agents-in-ci.md` section 4, security-review gates. `anthropics/claude-code-security-review` and `openai/codex-security` are in the inventory table and the `rg` patterns. New check: a gate that reads its scan, filter or `SECURITY.md` policy from the PR revision can be steered by that PR. It's confirmed when an untrusted contributor can change the file and be gated by the review, needs_validation when only collaborators can. Fix: load instruction files from the base ref, or put them under CODEOWNERS.
+- Next to it: both vendors scope these to trusted PRs, so wrapping them in `pull_request_target` is checks 1 and 7. The `@main` README example is check 4. `upload-results: true` publishes findings for unmerged code on public repos (hardening note). A passing review is not "no vulnerabilities".
+- An estimated cost limit is not a hard cap. codex-security's `max-cost` is an estimated stop threshold that in-flight requests can pass, so a budget that must hold also needs a provider-side spend cap.
+- One-line pointer from check 12 in SKILL.md.
+
+Sources read 2026-11-29 at the commits pinned in the issue.
+
+### 1.113.0 (2026-11-29)
+
+owasp-audit and dependency-audit catch "safe" deserializers that still rebuild structs or objects from client-held tokens (hex.pm, Ash and Flop cursors, Idunno AntiCsrf). owasp-audit 1.16.0, dependency-audit 1.10.0.
+
+**Added**
+- owasp-audit A08 item and `references/decoded-tokens.md`: greps for decode sites (Erlang `binary_to_term`, .NET formatters, pickle/YAML/Marshal and friends); rate it higher when the decode runs before auth, when a "safe" flag still lets structs through (Erlang `[:safe]` only blocks new atoms), or when there's no HMAC check first. Also covers the sinks that turn a decoded struct into impact (`inspect` in loggers and error reporters, method-override middleware, MFA/callback options) and the fixes (sign and verify first, decode into primitive allow-lists, move parsers behind auth, redact before `inspect`).
+- dependency-audit `references/deserializer-advisories-nov-2026.md`, with a one-line pointer in Step 3: rows for hexpm (CVE-2026-129514, service patched 2026-11-23), `ash` 3.38.0 (CVE-2026-124283), `flop` 0.26.7 / 0.27.3 / 0.28.1 / 0.29.2 (CVE-2026-130411) and `Idunno.AntiCsrf` (CVE-2026-131914, on KEV since 2026-11-24, no fix: replace it; a CodePlex DLL, not on NuGet). Ranges checked against the GitHub advisory API and OSV; KEV against the 2026-11-27 catalog; Idunno details against Mandiant MNDT-2026-0048.
+
+Proposed by @coreyhaines31 in #330.
+
+### 1.112.0 (2026-11-29)
+
+recon, osint-recon and web-pentest treat scope as an allowlist: a host you discover is a lead, not a target, redirects are checked one hop at a time, and a scope rule that doesn't parse stops the run instead of passing. recon 1.1.0, osint-recon 1.1.0, web-pentest 1.5.0.
+
+**Added**
+- recon "Scope gate" under the Authorization Check: write the scope as normalized hosts (no scheme, port or path) before Phase 1 and re-print it in the report; stop and ask on a rule that won't normalize or reads two ways; CT, DNS, search and JS hosts go on a leads list and only matching ones get Phase 2 traffic; check each redirect, CNAME and API base URL hop and stop at the first host outside scope; CDN, shared-hosting and third-party SaaS hosts are out unless named.
+- The same rules, shorter, in osint-recon (Domain and Infrastructure OSINT) and web-pentest (Authorization Check, including OAuth/SSO hops).
+- Report templates show the normalized scope list and the out-of-scope leads that were left alone.
+
+The idea comes from the fail-open scope bugs Claude-BugHunter reported in its own scope gate (commit a7e7391, MIT); nothing was copied.
+
+Proposed by @coreyhaines31 in #329.
+
+### 1.111.0 (2026-11-29)
+
+Native libraries bundled inside prebuilt packages (sharp's libvips, wheels, base images) now get their own inventory row, with the August 2026 libheif bug as the example. A lockfile scan can't see them. dependency-audit 1.9.0, owasp-audit 1.15.0, patch-sweep 1.12.0.
+
+**Added**
+- dependency-audit `references/bundled-native-libraries.md`, with a one-line pointer in Step 1: where decoders hide (`@img/sharp-libvips-*`, `<pkg>.libs/` in wheels, base image packages), how to read their versions (`sharp.versions`, `ldd`, `dpkg -l`, an SBOM), and `undetermined` instead of clean when you can't. Distro backports mean the distro tracker beats the upstream number.
+- owasp-audit Next.js playbook: a GHSA-2xp9-vwfh-vxw4 row (critical, no CVE; AVIF in the Image Optimization API via libheif in sharp; fixed 15.5.24 and 16.3.3), plus a note to match on the GHSA id and check `images.formats` for `image/avif`. Affected ranges checked against the GitHub advisory API on 2026-11-29.
+- patch-sweep `references/libheif-aug-2026.md` and a Step 4 row: libheif CVE-2026-84383 (1.22.0 to 1.23.1, fixed 1.23.2, per Hacktron's advisory list), which copy gets patched how, and stopgaps (restrict formats, ImageMagick policy, `VIPS_BLOCK_UNTRUSTED` only on libvips ≥ 8.18.6 with an unpatched libheif, otherwise `sharp.block()` on the HEIF loader, sandboxed image workers). Not in the 2026-11-27 CISA KEV catalog.
+
+Proposed by @coreyhaines31 in #328.
+
+### 1.110.0 (2026-11-29)
+
+owasp-audit and api-audit read how OTP, magic-link and reset tokens are stored and redeemed, not just whether they can be brute-forced. owasp-audit 1.14.0, api-audit 1.5.0.
+
+**Added**
+- owasp-audit A07: plaintext token storage versus a keyed hash (Medium, High with a read path to the table), single-statement redemption so two requests can't redeem the same token (points at the A06 worker-queue claim), constant-time compare, attempt caps, short expiry, single use. Verified from the code path; demonstrating the race goes to `business-logic-testing` with a test account and the owner's go-ahead.
+- api-audit API2: a short version of the same check, pointing to owasp-audit A07.
+
+Proposed by @coreyhaines31 in #326, from the OWASP Forgot Password and Authentication cheat sheets. Idea only, no text copied.
+
+### 1.109.0 (2026-11-29)
+
+owasp-audit Next.js playbook: a layout is not an auth gate (#325). owasp-audit 1.13.0.
+
+**Added**
+- `references/frameworks/nextjs.md` check 5: an auth or role check that lives only in `layout.tsx` doesn't protect the pages, parallel-route slots, `generateMetadata` or loaders under it. The router renders those on its own and they still reach the RSC payload, and layouts don't re-render on navigation. Confirmed when a lower-trust caller gets the page's data with no check in the page or a server-only data access layer; rejected when the data access layer checks session and ownership on every read. High or Critical only when private data is reachable. Per the Next.js authentication docs ("Layouts and auth checks", Cache Components guide).
+
+**Changed**
+- The caching check is now 6 and version advisories are 7.
+
+### 1.108.0 (2026-11-29)
+
+patch-sweep adds a Ghostscript renderer track for Upload2Shell (CVE-2026-125396), and owasp-audit flags uploads that reach Ghostscript on any stack (#324). patch-sweep 1.11.0, owasp-audit 1.12.0.
+
+**Added**
+- patch-sweep `references/ghostscript-upload2shell.md`: find every `gs` (host packages, images, Heroku base images that ship it with no Aptfile), compare against the distro's fixed build rather than `gs --version`, map the routes in (ImageMagick coders and the `gs` delegate, Pillow pixel operations, libvips `magickload` including Rails on `:vips`, PDF and mail thumbnailers, CUPS shared queues), and who can supply the file. Fix order is upgrade or remove `gs`, then rebuild and read the version back. Interim controls (policy denies and what they break, Pillow `formats=`, `VIPS_BLOCK_UNTRUSTED=1`, renderer confinement in observe mode first) never close the row. A board example.
+- patch-sweep Step 4 pointer, a line in the Linux hosts track, and a note in the Active Storage page that the gem's policy denies don't fix an old host `gs`.
+- owasp-audit A02: a bullet for uploads that reach Ghostscript on any stack, pointing at the patch-sweep track.
+- One patch-sweep trigger prompt.
+
+Checked 2026-11-29 against the CVE.org record (before 10.08.0, fix commit 1484854, in the 10.08.0 tag released 2026-09-08), pwn.ai, cve.now (not on KEV, public PoC repos, EPSS 0.44%), Ubuntu USN-8949-1, Ubuntu's CVE page and Heroku changelog item 3847. USN-8949-1 doesn't name CVE-2026-125396 and Ubuntu's CVE page still says "Needs evaluation", so Ubuntu rows read "fixed per USN-8949-1, CVE page pending". No PoC files or payloads.
+
+Proposed by @coreyhaines31 in #324.
+
+### 1.107.0 (2026-11-29)
+
+prompt-injection rates agent severity per session with the Agents Rule of Two, and findings can carry OWASP Agentic (ASI) ids (#322). prompt-injection 1.3.0.
+
+**Added**
+- prompt-injection Step 5: the Agents Rule of Two as a per-session check. Untrusted input, reach into private data or sensitive systems, and the ability to change state or talk to the outside, all in one session with no approval step showing the exact action, is an `excessive-agency` finding rated by what the last two reach. Two of three is a note, and it says lower risk, not safe, following Simon Willison's point that input plus action can still do harm. A fresh session that drops one leg counts as a control; a system-prompt rule does not. Sources: Meta (2025-10-31) and Willison (2025-11-02), checked 2026-11-29.
+- `ext.owasp_agentic` next to `ext.owasp_llm` for OWASP Top 10 for Agentic Applications 2026 ids (ASI01 goal hijack, ASI02 tool misuse, ASI06 memory and context poisoning), shown in the report header line. The shared schema already accepts any flat `ext` key, so it needs no change.
+
+### 1.106.0 (2026-11-29)
+
+owasp-audit: three code checks taken from deepsec's matcher list (#321). owasp-audit 1.11.0.
+
+**Added**
+- A01: file writes to a computed path with no canonical-path check. A symlink inside the allowed root, or a path joined from a variable that nothing resolves, gets past `../` checks. Not a finding with a realpath-and-prefix check or refused symlinks.
+- A01: app or Redis cache keys built from a name or id with no user, team or tenant in them, so one tenant reads or poisons another's cached data.
+- A02: security switches read from an env var as a truthy string. `"false"` is truthy in JS, so `DISABLE_LOGIN_CHECK=false` turns the login check off. `z.coerce.boolean()` and `Boolean()` don't help.
+
+Ideas from vercel-labs/deepsec at 9444b89 (Apache-2.0; `fs-write-symlink-boundary`, `cache-key-scope`, `env-var-as-bool`). No matcher code or text copied.
+
+### 1.105.0 (2026-11-29)
+
+api-audit checks how a JWT verifier picks its algorithm and key. api-audit 1.4.0.
+
+**Added**
+- API2: a verify call with no algorithm allow-list (the RS256-public-key-as-HS256-secret swap), a key chosen from the token's `kid` / `jku` / `x5u` / `jwk` header with no allowlist, and missing `exp` / `iss` / `aud` checks. RFC 8725 §3.1 is cited for the allow-list.
+- API2: a token or reset-code compare against a column that defaults to empty or null and accepts an empty submitted value.
+- A "not a finding" line: an explicit single-algorithm list with a fixed key or fixed-URL JWKS.
+- Grep hints for `algorithms`, `kid`, `jku`, `x5u`, `createRemoteJWKSet`, key callbacks, `ignoreExpiration`, `verify_exp` and `verify_aud`.
+
+Proposed by @coreyhaines31 in #320, from Daniel San's api-security-audit agent and deepsec's algorithm-confusion matcher. Idea only, no text copied.
+
+### 1.104.0 (2026-11-29)
+
+cicd-security asks what a CI runner, a forgotten dev environment and an agent sandbox can reach, not only who can run code on them (#319). cicd-security 1.4.0, cloud-audit 1.4.1, prompt-injection 1.2.2.
+
+**Added**
+- cicd-security `references/checks.md`, under check 6: a runner reach row (networks joined, standing secrets and roles, what its jobs use; finding when it reaches production data stores or admin planes its jobs never touch), a one-off environments row (Coder, Codespaces, previews and trials left running with production credentials, org-wide tokens or tailnet membership), and an agent sandbox row: harmless probes from inside (a denied host fails, an allowed host answers, env var names only) rerun on a schedule, so a sandbox checked once is needs_validation. Sources: Detail's self-test write-up (2026-11-19) and Cognition's SWE-2.1 post (2026-11-24), both companies' own reports.
+- One-line pointer from check 6 in cicd-security SKILL.md.
+
+**Changed**
+- cloud-audit DB7 points at the runner and one-off environment rows for the source side of an overlay ACL. Cross-reference only.
+- prompt-injection Step 5 sandboxing points at the probe row. Cross-reference only.
+
+### 1.103.0 (2026-11-29)
+
+Cheap tripwires for AI probing agents: a probe-path detection that counts breadth per source, and canary credentials, each with what they can't do. log-watch 1.3.0, breach-patterns 1.4.0.
+
+**Added**
+- log-watch D4b, probe-path tripwire. It reads the D4 paths a different way: distinct probe paths per source in 10 minutes, all statuses, because a 404 still means someone looked. Vercel log drain and generic access-log examples, run by hand on a normal day first. Add the app's own never-served names; no scanner list has those.
+- Honest limits next to it: `/.env` hits are constant background noise, a tripwire blocks nothing and a capable agent can skip it, rule out a real exposure with `owasp-audit` first, and a decoy serves only made-up values.
+- breach-patterns Pattern 8: a short "canary credentials" paragraph. A fake key that only works against an endpoint you control, so any use is a certain alert. It detects, it doesn't block.
+- log-watch boundary: tripwires don't fight back. No content aimed at steering an attacker's agent against third parties, no counter-scanning.
+- Two log-watch trigger phrases and one trigger prompt.
+
+**Fixed**
+- log-watch D4 Vercel example: it read top-level fields that `vercel logs --json` never has (records are `{"type","data"}`, and request records come from `vercel logs requests`). It now reads a log drain's `proxy.path`, which carries the query string per Vercel's drain reference, and the "verify field names" marker is gone.
+
+D4 already covered these paths, so this extends it as D4b rather than adding a new number. No vendor text or benchmark figures used.
+
+Proposed by @coreyhaines31 in #318.
+
+### 1.102.0 (2026-11-29)
+
+owasp-audit and finding-triage: a ledger row is the agent's claim, not proof; a run that got cut short is incomplete; and what has to be true before `reproduced: true` (#317). owasp-audit 1.10.0, finding-triage 1.5.0.
+
+**Added**
+- `shared/recon-and-coverage.md`, "Agent-reported vs observed": keep what the agent says it checked apart from what can be seen (commands run, files opened, cited lines that exist, whether the run finished). No credit for an attack class with no observable work on it. A run cut short by budget, context, the user or a failed hunter is partial even if the ledger looks tidy. Idea from Strix `report/coverage.py` at 1152d53.
+- `shared/verification.md`, "What counts as reproduced": the PoC or test runs on an unmodified checkout (`git diff` touches only new test files), it crosses the boundary in the trace rather than calling the sink directly, and it runs only in a sandbox (no outbound network, no real secrets, resource limits, scratch-only writes). No sandbox: `needs_validation` with the PoC as the plan. From Cloudflare's "Build your own vulnerability harness" post and their security-audit-skill README.
+- `shared/orchestration.md`: a hunter result that isn't valid JSON or has no `units` changes nothing in the ledger. Its units are retried once, then `blocked`. Run the verifier on a different model from the hunters where you can.
+
+**Changed**
+- Coverage critic: spot-check a few cited lines on `covered` units, and re-read units from a hunter that came back with zero candidates and minimum checks.
+- `findings-format.md`: the `reproduced` row points at the new rules.
+- owasp-audit report header and partial rule: a cut-short run is partial.
+- finding-triage: treat "reproduced" and "checked, clean" in an agent-written report as claims to check.
+- api-audit gets the regenerated shared copies.
+
+### 1.101.0 (2026-11-29)
+
+patch-sweep gets a reference page for the Ruby 4.0.10 / 3.4.13 / 3.3.14 Regexp and String case-conversion batch (#314). patch-sweep 1.10.0.
+
+**Added**
+- patch-sweep `references/ruby-regexp-nov-2026.md`: affected and fixed ranges per line, the seven GHSA ids grouped by what each one needs (an attacker-written pattern, an attacker-crafted string through case conversion, or a read-only leak), how to read the Ruby the app actually runs, a reachability check (`Regexp.new` / `Regexp.union` / interpolated patterns, `upcase` and friends on untrusted strings) that sets the order but never skips the bump, and a note that PaaS stacks, Docker images and CI setup lag the release. Ruby 3.2 and older go to `Requires major migration`. CVE ids weren't assigned at publication, so `kev` and EPSS stay `not checked`. Checked against the ruby-lang.org advisory; no PoC inputs.
+- patch-sweep Step 4: a one-paragraph pointer to it.
+
+**Fixed**
+- patch-sweep output template: the Ruby 3.2 upgrade target now reads 3.3.14+ instead of 3.3.13+.
+
+Proposed by @coreyhaines31 in #314.
+
+### 1.100.0 (2026-11-29)
+
+React2STEAL: detections, account-side indicators and a breach pattern for the Next.js exploit-and-steal scanner run from hijacked GitHub accounts. log-watch 1.2.0, incident-triage 1.13.0, breach-patterns 1.3.0.
+
+**Added**
+- log-watch D12, Next.js exploit attempts: any inbound `x-middleware-subrequest` header, and `/_next/image?url=` pointing at a metadata address. Vercel log drain, nginx and WAF examples in `references/detections.md`. A hit on a Vercel-hosted app, or on Next.js 16 with the default image config, is "attempt seen, not exploited"; self-hosted on an affected version is high. Edge hotfix: strip the header, enforce IMDSv2.
+- incident-triage `references/dev-tool-compromise.md`: a React2STEAL section for both sides. Victim: rotate everything the Node process could read. Account owner: search by content (`ci-wk-<n>` repos, `scan.yml`, the three `bin/` scripts, `w <w@w>` commits, the unattributed `ci-sync-<6>` branch), treat the account as compromised when a `wfx-docs` probe is also there, and rotate as well as delete, since forks and clones keep the loot.
+- breach-patterns Pattern 12: a patched framework CVE swept by automated scanners within weeks. Time-to-patch, knowing which apps are self-hosted, and what to assume lost.
+- Two log-watch trigger phrases and one trigger prompt.
+
+Indicators checked 2026-11-29 against OpenSourceMalware's post, and the "not a supply-chain attack" line and counts against Chainguard's. Vercel drain and Cloudflare Logpush field names checked against their docs the same day. No payloads or request bodies copied.
+
+Proposed by @coreyhaines31 in #313.
+
+### 1.99.3 (2026-11-29)
+
+Drop a dead link. api-audit 1.3.1, web-pentest 1.4.1.
+
+**Fixed**
+- api-audit and web-pentest linked `coreyhaines31/honeywarden` issue 82, which is no longer public and now returns 404. Both still name honeywarden#82 as the product-side analogue, as plain text with no URL.
+
+Found by the weekly link check in #327.
 
 ### 1.99.2 (2026-11-18)
 
