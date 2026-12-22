@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.19.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.20.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -28,7 +28,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
 | owasp-audit | 1.24.0 | 2026-12-22 |
-| patch-sweep | 1.24.0 | 2026-12-22 |
+| patch-sweep | 1.25.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.139.0 (2026-12-22)
+
+A local MCP server that holds a token can hand it to anyone who reaches its port. CircleCI's server added a Host/Origin check in 0.17.0, but that only stops browsers, and shared-token mode stayed open to the network until 0.19.2 (CVE-2026-95858). `mcp-atlassian` checked auth on `/mcp` but not on `/sse` (CVE-2026-152979). agent-supply-chain-audit 1.20.0, patch-sweep 1.25.0.
+
+**Added**
+- agent-supply-chain-audit MC4 "Servers that listen", with `references/mcp-listeners.md`: listen address, Host/Origin checks and why they aren't authentication, shared tokens and global credential fallback, auth on the transport in use, tool arguments that reach a shell or CI YAML, version floors, and a verdict table. A non-loopback bind with no per-request credential is High.
+- patch-sweep Step 4: a row for `@circleci/mcp-server-circleci` (CVE-2026-95855, CVE-2026-95856, CVE-2026-95858, fixed in 0.19.2) and `mcp-atlassian` (CVE-2026-152979, fixed in 0.23.1, affected on SSE). Step 5 gets the stopgaps.
+- patch-sweep `references/mcp-token-servers-dec-2026.md`: verdicts by version and mode, stopgaps, and when a row closes. No transport or auth stopgap closes CVE-2026-95856, and `MCP_ALLOW_UNAUTHENTICATED_NETWORK_ACCESS=true` on a non-loopback bind keeps 0.19.2 and later affected.
+- Two trigger prompts for agent-supply-chain-audit and one for patch-sweep.
+
+**Changed**
+- agent-supply-chain-audit severity anchors list MC4 under High.
+
+Advisory details are as supplied with issue #387. The stopgaps are derived from the root causes, not quoted from the vendors, and the verdict rules are this repo's. KEV and EPSS: not checked.
 
 ### 1.138.0 (2026-12-22)
 
