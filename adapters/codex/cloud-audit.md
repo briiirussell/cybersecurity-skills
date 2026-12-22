@@ -65,6 +65,8 @@ Check for:
 
 **DB7 — A private overlay is not least privilege.** If Postgres, Redis, or a similar store is reachable over Tailscale or another overlay or VPC, read the ACL or grants policy. For Tailscale that is the policy file or the admin ACL editor. For a VPC it is the security group or network policy. Default-deny, then allow only the service identity and named admin users or devices to that port. A source of `*` or `autogroup:member` to `tag:db:*` or `*://*:5432` is not least privilege.
 
+Check the source side too. A CI runner or a one-off dev environment (Coder, Codespaces, a preview stack) on the same overlay is a node that can use a leaked URL. `cicd-security` lists what each one can reach: [runner reach and one-off environments](../cicd-security/references/checks.md#runner-reach).
+
 On a tailnet the owner authorized:
 
 ```bash

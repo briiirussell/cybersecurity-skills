@@ -46,6 +46,10 @@ While the bump is in flight, the same host-policy denies are the mitigation for 
 FFmpeg advisory, remove `VideoPreviewer` from `config.active_storage.previewers` and `VideoAnalyzer` /
 `AudioAnalyzer` from `config.active_storage.analyzers`. A mitigation does not close the row.
 
+The policy denies keep these two advisories off the Ghostscript route. They don't fix an old host `gs`: below
+10.08.0 or the distro's fixed build, the app still has an open Upload2Shell row
+([ghostscript-upload2shell.md](ghostscript-upload2shell.md)).
+
 ## Secrets, before the row closes
 
 Upgrading closes the hole and does not undo a read that already happened.
