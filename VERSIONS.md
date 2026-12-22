@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.24.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.25.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -21,7 +21,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.15.0 | 2026-12-22 |
+| incident-triage | 1.16.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -48,6 +48,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.144.0 (2026-12-22)
+
+TrojanPony (AIR Security, 2026-11-26) hid Windows malware in look-alike coding-agent skills. Each one worked like the original and also shipped a validly signed Notepad++ updater with a malicious `libcurl.dll` beside it, so checking the exe's signature found nothing wrong. AIR counted 487 public repos, and one malicious skill was still listed on skills.sh with three PASS audits. agent-supply-chain-audit 1.25.0, incident-triage 1.16.0.
+
+**Added**
+- agent-supply-chain-audit `references/native-binaries.md`: read-only checks for native files in a skill or plugin folder, for an exe with a DLL beside it, and for scripts that launch a bundled binary. A signed binary with an unsigned DLL beside it is Critical and goes to `incident-triage`. An unexplained native file is High.
+- incident-triage `references/dev-tool-compromise.md`: dated TrojanPony / MopsStealer indicators, read-only PowerShell checks and response steps.
+- One trigger prompt each for agent-supply-chain-audit and incident-triage.
+
+**Changed**
+- agent-supply-chain-audit Step 2 and `references/content-checks.md`: the native-file search now covers `.node`, `.msi` and `.scr`. The Step 2 row also gains `.dll` and `.dylib`.
+- agent-supply-chain-audit trust signals: an "improved" or "v2" name does not clear a skill. Noon's install approval and blocking settings exclude GitHub-hosted `skills.sh` skills, though known-malware lookups such as Safe Chain's may still apply, so local folder checks are still needed.
+
+Facts are as supplied with issue #371 (AIR Security, Broadcom, Dark Reading, HackRead, and the Noon and Safe Chain docs, checked 2026-11-30 and 2026-12-01). The verdict rules are this repo's.
 
 ### 1.143.0 (2026-12-22)
 
