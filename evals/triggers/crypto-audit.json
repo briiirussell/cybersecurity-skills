@@ -5,7 +5,8 @@
     "review this encryption\n```python\ncipher = AES.new(key, AES.MODE_ECB)\nct = cipher.encrypt(pad(data, 16))\n```",
     "we reuse the same nonce for AES-GCM, how bad is that?",
     "check our TLS configuration and cipher suites",
-    "how should we handle key rotation for our encrypted database columns?"
+    "how should we handle key rotation for our encrypted database columns?",
+    "is this signature verification safe? users upload their own public key\n```js\nconst key = crypto.createPublicKey(req.body.pem)\nconst ok = crypto.verify('sha256', data, key, sig)\n```"
   ],
   "near_miss": [
     {
