@@ -75,6 +75,42 @@ which leaves staging, review apps, and preview deploys serving the admin UI anon
 `unless Rails.env.local?` (Rails 7.1+ helper for `development || test`), and add a fail-closed check that refuses
 access when the auth env vars are unset.
 
+## A03: Exposed dev server
+
+Decide whether the dev server is reachable before filing its advisories under "build-time only":
+
+```bash
+# bind address in scripts and configs
+rg -n --hidden -g '!node_modules' -g 'package.json' -g 'vite.config.*' -g 'webpack.config.*' \
+  -e '--host' -e '\bhost:' -e 'next dev.* -H' .
+# published ports (5173 is Vite's default; add the project's own)
+rg -n --hidden -g '!node_modules' -g 'devcontainer.json' -g '*compose*.y*ml' -g 'Dockerfile*' \
+  -e '5173' -e '--host' -e 'forwardPorts|appPort' .
+# resolved versions, including copies a framework brings in
+npm ls vite vite-plus --all
+```
+
+Read each hit. These greps show the *configured binding*, which is not the same as *verified reachability*:
+
+- `true`, `0.0.0.0`, a bare `--host` or a LAN address listens beyond loopback. A firewall, NAT or an unpublished container
+  port may still block it.
+- `localhost` and `127.0.0.1` listen on loopback only. A tunnel (ngrok, cloudflared, `ssh -R`, a cloud IDE's port
+  forwarding) or a reverse proxy on the same machine can still expose it, so look for those too.
+
+Then pick the verdict for a vulnerable version:
+
+- **`confirmed`:** the path from a network to the server is shown, by the repo (a wide bind plus a port published beyond
+  loopback, or a tunnel or proxy config that targets the port) or by the owner.
+- **`needs_validation`:** exposure is uncertain, such as a wide bind with no evidence of what can reach it, or loopback
+  with signs of a tunnel or proxy. The blocker is "can another host reach the dev server port?". The plan is for the
+  owner to list listeners (`ss -ltnp`, or `lsof -nP -iTCP -sTCP:LISTEN` on macOS), published ports and tunnels, then
+  request the port from a second machine they own. `patch-sweep` records the same case as `unknown`. Recommend the bump
+  and a loopback bind now; neither has to wait for the answer.
+- **Normal-cadence bump, no exposure finding:** loopback, with no tunnel, proxy or published port in the repo. Note that
+  `--host` or a tunnel can be started by hand and the repo won't show it.
+
+For CVE-2026-140097, `vite-plus` is fixed in 1.5.1.
+
 ## A01: SSRF allow-list bypass set
 
 A real allow-list must reject **all** of these:

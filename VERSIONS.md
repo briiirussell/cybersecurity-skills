@@ -27,8 +27,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.17.0 | 2026-11-29 |
-| patch-sweep | 1.15.0 | 2026-11-29 |
+| owasp-audit | 1.18.0 | 2026-12-21 |
+| patch-sweep | 1.16.0 | 2026-12-21 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.126.0 (2026-12-21)
+
+A Vite dev server reachable from the network is a live server, not a build tool, and CVE-2026-140097 in it is being exploited to steal developer credentials. owasp-audit 1.18.0, patch-sweep 1.16.0.
+
+**Added**
+- patch-sweep Step 4: a Vite dev server row. Affected only when exposed (`--host`, `server.host`, a published port). Fixed in `vite` 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7, and `vite-plus` 1.5.1; on Vite 8 the fix is in Rolldown (1.1.7 for 8.1.7, 1.2.17 for 8.2.5 and 8.3.7). Step 5 gets the stopgap: bind to loopback and stop publishing the port, after evidence capture if the server was already exposed.
+- patch-sweep `references/vite-dev-server.md`: version table, per-machine decision, and what to do if a vulnerable server was exposed: isolate, capture evidence and hand off to `incident-triage` before killing the process. The reported `/_sw_rpc` implant hooks Node's HTTP server in memory, so an upgrade doesn't remove it; checks cover SSH keys and sudoers rules (not `docker ps -a`: the implant's container runs with `--rm`), and the row closes only after AI tool logins, `.env`, cloud and SSH credentials are rotated.
+- owasp-audit `references/checklist-details.md`: greps for an exposed dev server, and how to tell a configured binding from verified reachability (`needs_validation` when uncertain).
+- A trigger prompt for each skill.
+
+**Changed**
+- owasp-audit A03 triage: an exposed dev server is must-fix. "Build-time-only" now covers Vite only with the dev server on loopback and no tunnel or proxy in front.
+
+Checked 2026-12-21 against GHSA-p4f5-76q4-ffq7 (CVE-2026-140097): affected and fixed versions, the exposure condition, the Rolldown versions, CVSS v4 9.1. Implant details are Lupovis's research (2026-12-13), read the same day and not reproduced. KEV and EPSS: not checked on 2026-12-21. Issue #374 records KEV added 2026-12-11 (due 2026-12-14), and EPSS 0.018 on 2026-12-01, before the KEV listing.
+
+Proposed by @coreyhaines31 in #374.
 
 ### 1.125.0 (2026-11-29)
 
