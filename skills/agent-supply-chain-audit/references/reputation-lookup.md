@@ -47,6 +47,14 @@ shasum -a 256 .claude/skills/*/SKILL.md AGENTS.md CLAUDE.md .cursorrules 2>/dev/
   more than a month (Databricks, 2026-11-23, about 5,400 packages).
 - **"The registry still serves it":** not evidence either. In the same study npm's takedown came at a median of about
   7 days, 10% took more than 59 days, and 16% were still installable when checked.
+- **Popularity is not reputation.** Marketplace Hot or Trending rank and install counts from CLI telemetry are not trust
+  signals, and neither are GitHub stars, forks, or a directory's audit PASS badge. In the LeaderboardCoup campaign
+  (JFrog, 2026-12-21) about 101 million artificial installs helped put a malicious clone at #1 Trending on `skills.sh`,
+  and most of the skills were unscanned or had passed the directory's audits. None of these moves a verdict toward SAFE.
+  Match the publisher to the canonical upstream instead (SK1, [skill-origin.md](skill-origin.md)).
+- **Look up the source, not only the name.** A clone shares its name with the real skill, so a clean answer for the name
+  may describe the original. Query the recorded repo or the file's SHA-256 as well. A new hash or a static-host source
+  will usually come back unknown, which is still not clean.
 - **A verdict is information, not permission.** No answer authorizes installing, removing, running or blocking
   anything; the owner decides. PromptIntel's own docs say the same: unknown is "not a sign of safety", and nothing in
   an answer authorizes an action.
@@ -74,3 +82,5 @@ Checked 2026-11-29:
 - [OSV API: POST /v1/query](https://google.github.io/osv.dev/post-v1-query/), [MAL-2026-19243](https://osv.dev/vulnerability/MAL-2026-19243), [OpenSSF malicious-packages](https://github.com/ossf/malicious-packages)
 - PromptIntel: [llms.txt](https://promptintel.securitybreak.io/llms.txt), [trust check](https://promptintel.securitybreak.io/references/trust-check.md), [feed and enforcement](https://promptintel.securitybreak.io/references/feed-and-enforcement.md). Vendor docs; one example source, not a dependency
 - [Databricks, "What 5,400 malicious npm packages reveal about software supply chain risk"](https://www.databricks.com/blog/what-5400-malicious-npm-packages-reveal-about-software-supply-chain-risk-2026) (2026-11-23)
+
+Added 2026-12-22, as supplied with issue #395: JFrog Security Research, "LeaderboardCoup" (2026-12-21, updated 2026-12-22)

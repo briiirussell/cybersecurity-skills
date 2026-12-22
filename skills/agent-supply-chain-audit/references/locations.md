@@ -28,6 +28,7 @@ where the agent walks up the tree, every parent and nested directory too.
 | Scope | Path | Notes |
 |---|---|---|
 | Project | `.agents/skills/*/SKILL.md` | Where `npx skills add` installs for agents that read the shared folder. This catalog installs here. |
+| Project / user | `skills-lock.json`, `~/.agents/.skill-lock.json` (names vary by CLI version) | Where each skill was installed from. Read for SK1 ([skill-origin.md](skill-origin.md)) |
 | Project / user | `AGENTS.md` (root and nested), `~/.codex/AGENTS.md` | Read by Codex, Cursor, Copilot, Gemini (when configured) and others |
 
 ## Cursor
@@ -107,6 +108,9 @@ rg --files --hidden -uu -g '!node_modules' -g '!.git' \
   -g 'settings.json' -g 'settings.local.json' -g 'hooks.json' -g 'plugin.json' -g 'marketplace.json' \
   -g 'gemini-extension.json' -g 'config.toml'
 ```
+
+This skips `node_modules` on purpose, including one inside a skill folder. SK2 looks for those separately
+([skill-origin.md](skill-origin.md)).
 
 Portable fallback:
 
