@@ -200,6 +200,19 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
 11. **Publish without a protected identity (`unprotected-publish`).** `npm publish`, `twine upload`, `docker push`,
     `gh release create` in a job any branch can reach, with a long-lived token and no `environment:` reviewers, where
     trusted publishing is available.
+
+    **Releases on tag push.** Flag a workflow that publishes to PyPI, npm, the MCP Registry or GHCR on any tag push
+    and lacks one of these: (a) a tag ruleset that limits who can create, move or delete release tags; (b) a GitHub
+    Environment with required reviewers before publish, with self-review blocked; (c) a step that fails unless the
+    tagged commit is on the default branch (`git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"`).
+    One stolen maintainer account can otherwise tag an off-branch commit and ship trojaned artifacts with **valid
+    Trusted Publisher provenance**. That happened to zotero-mcp-server 0.18.1 (2026-12-10) through an unmodified
+    `release.yml`. A tag push runs the tagged commit's own workflow definition, which may omit (c) or the
+    `environment:` key. So (b) counts only when the registry accepts nothing but tokens minted for that environment,
+    or the publish secret exists only in it. If (b) isn't met, record it once as `compromised-writer`, **critical**;
+    if it is, a missing (a) or (c) is a hardening note. Also list binaries committed to the repo or added by a release tag:
+    each needs an explanation. Greps, the YAML and verdicts:
+    [references/checks.md](references/checks.md#releases-on-tag-push).
 12. **AI agents in CI (`agent-prompt-injection`).** An agent step that reads text a lower-trust actor wrote (issue
     body, PR title, diff, review comment, a PR-modified `CLAUDE.md`) while it holds a write token, secrets in its
     environment, or broad tools. Decide three things from
@@ -422,5 +435,6 @@ already say.
 - Sentry, [gha-security-review](https://github.com/getsentry/skills/tree/main/skills/gha-security-review) (Apache-2.0): the outsider threat model and safe-pattern list. Paraphrased; no text copied
 - Wiz, [Avoiding mistakes with AWS OIDC integration conditions](https://www.wiz.io/blog/avoiding-mistakes-with-aws-oidc-integration-conditions)
 - AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10): attacker-created actions in the victim's own namespace. Vendor research, not re-verified
+- [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12): an off-branch tag from a hijacked maintainer account, published by the project's own release workflow. As supplied with issue #386, not re-read
 - Shared references (copied in at build time): [findings-format.md](references/findings-format.md), [findings.schema.json](references/findings.schema.json), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md)
 - This skill: [references/checks.md](references/checks.md), [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md), [references/gitlab-circleci.md](references/gitlab-circleci.md), [references/worked-examples.md](references/worked-examples.md)
