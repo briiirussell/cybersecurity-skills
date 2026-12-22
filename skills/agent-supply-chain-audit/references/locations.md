@@ -137,5 +137,6 @@ For every item, record where it came from and what version is installed:
 | `npx` / `bunx` / `pnpm dlx` MCP server | `pkg@1.2.3` exact version, ideally with a lockfile or integrity hash |
 | `uvx` / `uv tool run` / `pip` | `pkg==1.2.3` |
 | Docker MCP server | `image@sha256:…` (a numeric tag is weaker; `latest` or no tag is unpinned) |
+| MCP server run from a local clone or path (RP4) | The checked-out commit SHA, and only if someone reviewed that commit and the folder still matches it ([local-clone-mcp.md](local-clone-mcp.md)) |
 | Remote (`url`) MCP server | Cannot be pinned — the vendor can change tools at any time; record it as such |
 | Hand-written / vendored file | Note the commit it was last changed in (`git log -1 --format=%H -- <path>`) |

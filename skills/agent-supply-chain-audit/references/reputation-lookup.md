@@ -51,7 +51,11 @@ shasum -a 256 .claude/skills/*/SKILL.md AGENTS.md CLAUDE.md .cursorrules 2>/dev/
   signals, and neither are GitHub stars, forks, or a directory's audit PASS badge. In the LeaderboardCoup campaign
   (JFrog, 2026-12-21) about 101 million artificial installs helped put a malicious clone at #1 Trending on `skills.sh`,
   and most of the skills were unscanned or had passed the directory's audits. None of these moves a verdict toward SAFE.
-  Match the publisher to the canonical upstream instead (SK1, [skill-origin.md](skill-origin.md)).
+  Match the publisher to the canonical upstream instead (SK1, [skill-origin.md](skill-origin.md)). Commit counts and
+  GitHub search rank can be farmed too, as Apiiro reported for the MIOU MCP servers
+  ([local-clone-mcp.md](local-clone-mcp.md#popularity-is-not-a-trust-signal)).
+- **Git-cloned MCP servers.** A server run from a clone has no registry package record. OSV can also be queried by Git
+  commit hash, but a repo it has not indexed returns no hit. Do the RP4 review whatever OSV says.
 - **Look up the source, not only the name.** A clone shares its name with the real skill, so a clean answer for the name
   may describe the original. Query the recorded repo or the file's SHA-256 as well. A new hash or a static-host source
   will usually come back unknown, which is still not clean.
