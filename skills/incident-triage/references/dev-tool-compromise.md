@@ -252,3 +252,57 @@ target repository and random names. Aikido published one sample,
 
 Some repositories in this wave were also in the October GhostAction wave. Aikido treats the two as distinct
 campaigns. An account that was compromised in October is worth checking for this one too.
+
+---
+
+## IOCs: your GitHub account running a Next.js exploit-and-steal scanner (React2STEAL, 2026-10 to 2026-11)
+
+A hijacked account used as attacker infrastructure, not a supply-chain attack: no npm package, Action or maintainer
+account was tampered with (Chainguard). GitHub Actions workflows in repos created on stolen accounts scanned for
+Next.js servers, tried React2Shell (CVE-2025-55182), the middleware bypass (CVE-2025-29927) and an SSRF through
+`/_next/image` to the metadata address, and committed what they stole to the same public repos. Sources, read
+2026-11-29: [OpenSourceMalware, 2026-11-18](https://opensourcemalware.com/blog/react2steal-github-actions) and
+[Chainguard](https://www.chainguard.dev/unchained/react2steal-what-it-is-and-what-to-check). Both count 45 repos on
+44 accounts in three waves since 2026-10-22 and 1,281+ victim hostnames. The operator and how the tokens were
+obtained are unknown. Re-read the sources before relying on this list.
+
+There are two ways to be in this incident. Run both checks.
+
+**You are a victim** (your Next.js app was hit). The request-side detections are `log-watch` D12. If the app was
+self-hosted on an affected version, assume everything the Node process could read is gone: environment variables,
+`.env` and config files, cloud role credentials reachable through the metadata address, cloud credential files,
+Kubernetes tokens, and AI provider keys. Rotate all of it from a clean machine (`secrets-audit`), then patch
+(`owasp-audit` `references/frameworks/nextjs.md` section 6). The loot sits in public repos, so treat it as public.
+
+**Your account is the weapon.** Search by content, not by name; OpenSourceMalware says the repo name is the least
+reliable marker.
+
+1. Repos on your account or org that you did not create, named `ci-wk-<number>`, or holding
+   `prefilter_nextjs.py`, `batch_output.py` and `fast_recon.js` together, or a `.github/workflows/scan.yml` you did
+   not write.
+2. Commits authored as `w <w@w>` in those repos (result and target-list commits).
+3. A branch `ci-sync-<6 characters>` with one commit `ci: sync config` that adds a small workflow. Unattributed:
+   OpenSourceMalware could not tie it to either campaign, but it follows the same account-takeover pattern.
+4. A `wfx-docs` probe on the same account (the wfx section above). OpenSourceMalware found one on most React2STEAL
+   owner accounts. If both are present, treat the account as compromised, not just one token.
+
+```bash
+gh repo list OWNER -L 500 --json name,createdAt --jq '.[] | select(.name|test("^ci-wk-[0-9]+$")) | .name'
+gh search code --owner OWNER --filename scan.yml --json repository,path
+gh search code --owner OWNER --filename prefilter_nextjs.py --json repository,path
+```
+
+`gh search code` covers only indexed default branches; a miss is not a clearance.
+
+Response, from a clean machine, each step named and approved by the incident lead: revoke the account's PATs, OAuth
+grants, GitHub App grants and SSH keys, and sign out its sessions; delete the repos; and rotate anything the
+account could read. Deleting the repos does not unpublish the loot: forks, clones, caches and git history keep it.
+
+| Kind | Indicator |
+|---|---|
+| Repo | Name `ci-wk-<number>`; workflow `.github/workflows/scan.yml` (`workflow_dispatch`) |
+| Files | `bin/prefilter_nextjs.py`, `bin/batch_output.py`, `bin/fast_recon.js` |
+| Commits | Author `w <w@w>`; messages like `chunk` and `results <unix timestamp>` |
+| Branch (unattributed) | `ci-sync-<6 characters>`, one commit `ci: sync config` |
+| Requests (victim side) | Inbound `x-middleware-subrequest` header (repeated five times); `/_next/image?url=` naming the AWS metadata address (`log-watch` D12) |
+| Overlap | `wfx-docs` branch and `docs/wfx-audit.md` probe on the same accounts; a shared actor is not established |

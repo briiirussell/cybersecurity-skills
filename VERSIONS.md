@@ -7,32 +7,32 @@ Current versions of all skills. Agents can compare against local versions to che
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.4.0 | 2026-11-29 |
-| breach-patterns | 1.2.0 | 2026-11-18 |
+| breach-patterns | 1.4.0 | 2026-11-29 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
-| cicd-security | 1.3.1 | 2026-11-18 |
-| cloud-audit | 1.4.0 | 2026-11-18 |
+| cicd-security | 1.4.0 | 2026-11-29 |
+| cloud-audit | 1.4.1 | 2026-11-29 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.1.2 | 2026-10-27 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
 | dependency-audit | 1.8.0 | 2026-11-18 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
-| finding-triage | 1.4.0 | 2026-11-18 |
+| finding-triage | 1.5.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.2.0 | 2026-10-27 |
-| incident-triage | 1.12.0 | 2026-11-18 |
-| log-watch | 1.1.0 | 2026-11-18 |
+| incident-triage | 1.13.0 | 2026-11-29 |
+| log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.9.0 | 2026-11-18 |
+| owasp-audit | 1.10.0 | 2026-11-29 |
+| patch-sweep | 1.10.0 | 2026-11-29 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
-| prompt-injection | 1.2.1 | 2026-10-27 |
+| prompt-injection | 1.2.2 | 2026-11-29 |
 | recon | 1.0.1 | 2026-10-26 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
 | scanner-pipeline | 1.1.0 | 2026-10-30 |
@@ -45,7 +45,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
-| web-pentest | 1.4.0 | 2026-11-18 |
+| web-pentest | 1.4.1 | 2026-11-29 |
 
 ## Recent Changes
 
@@ -60,6 +60,88 @@ api-audit checks how a JWT verifier picks its algorithm and key. api-audit 1.4.0
 - Grep hints for `algorithms`, `kid`, `jku`, `x5u`, `createRemoteJWKSet`, key callbacks, `ignoreExpiration`, `verify_exp` and `verify_aud`.
 
 Proposed by @coreyhaines31 in #320, from Daniel San's api-security-audit agent and deepsec's algorithm-confusion matcher. Idea only, no text copied.
+
+### 1.104.0 (2026-11-29)
+
+cicd-security asks what a CI runner, a forgotten dev environment and an agent sandbox can reach, not only who can run code on them (#319). cicd-security 1.4.0, cloud-audit 1.4.1, prompt-injection 1.2.2.
+
+**Added**
+- cicd-security `references/checks.md`, under check 6: a runner reach row (networks joined, standing secrets and roles, what its jobs use; finding when it reaches production data stores or admin planes its jobs never touch), a one-off environments row (Coder, Codespaces, previews and trials left running with production credentials, org-wide tokens or tailnet membership), and an agent sandbox row: harmless probes from inside (a denied host fails, an allowed host answers, env var names only) rerun on a schedule, so a sandbox checked once is needs_validation. Sources: Detail's self-test write-up (2026-11-19) and Cognition's SWE-2.1 post (2026-11-24), both companies' own reports.
+- One-line pointer from check 6 in cicd-security SKILL.md.
+
+**Changed**
+- cloud-audit DB7 points at the runner and one-off environment rows for the source side of an overlay ACL. Cross-reference only.
+- prompt-injection Step 5 sandboxing points at the probe row. Cross-reference only.
+
+### 1.103.0 (2026-11-29)
+
+Cheap tripwires for AI probing agents: a probe-path detection that counts breadth per source, and canary credentials, each with what they can't do. log-watch 1.3.0, breach-patterns 1.4.0.
+
+**Added**
+- log-watch D4b, probe-path tripwire. It reads the D4 paths a different way: distinct probe paths per source in 10 minutes, all statuses, because a 404 still means someone looked. Vercel log drain and generic access-log examples, run by hand on a normal day first. Add the app's own never-served names; no scanner list has those.
+- Honest limits next to it: `/.env` hits are constant background noise, a tripwire blocks nothing and a capable agent can skip it, rule out a real exposure with `owasp-audit` first, and a decoy serves only made-up values.
+- breach-patterns Pattern 8: a short "canary credentials" paragraph. A fake key that only works against an endpoint you control, so any use is a certain alert. It detects, it doesn't block.
+- log-watch boundary: tripwires don't fight back. No content aimed at steering an attacker's agent against third parties, no counter-scanning.
+- Two log-watch trigger phrases and one trigger prompt.
+
+**Fixed**
+- log-watch D4 Vercel example: it read top-level fields that `vercel logs --json` never has (records are `{"type","data"}`, and request records come from `vercel logs requests`). It now reads a log drain's `proxy.path`, which carries the query string per Vercel's drain reference, and the "verify field names" marker is gone.
+
+D4 already covered these paths, so this extends it as D4b rather than adding a new number. No vendor text or benchmark figures used.
+
+Proposed by @coreyhaines31 in #318.
+
+### 1.102.0 (2026-11-29)
+
+owasp-audit and finding-triage: a ledger row is the agent's claim, not proof; a run that got cut short is incomplete; and what has to be true before `reproduced: true` (#317). owasp-audit 1.10.0, finding-triage 1.5.0.
+
+**Added**
+- `shared/recon-and-coverage.md`, "Agent-reported vs observed": keep what the agent says it checked apart from what can be seen (commands run, files opened, cited lines that exist, whether the run finished). No credit for an attack class with no observable work on it. A run cut short by budget, context, the user or a failed hunter is partial even if the ledger looks tidy. Idea from Strix `report/coverage.py` at 1152d53.
+- `shared/verification.md`, "What counts as reproduced": the PoC or test runs on an unmodified checkout (`git diff` touches only new test files), it crosses the boundary in the trace rather than calling the sink directly, and it runs only in a sandbox (no outbound network, no real secrets, resource limits, scratch-only writes). No sandbox: `needs_validation` with the PoC as the plan. From Cloudflare's "Build your own vulnerability harness" post and their security-audit-skill README.
+- `shared/orchestration.md`: a hunter result that isn't valid JSON or has no `units` changes nothing in the ledger. Its units are retried once, then `blocked`. Run the verifier on a different model from the hunters where you can.
+
+**Changed**
+- Coverage critic: spot-check a few cited lines on `covered` units, and re-read units from a hunter that came back with zero candidates and minimum checks.
+- `findings-format.md`: the `reproduced` row points at the new rules.
+- owasp-audit report header and partial rule: a cut-short run is partial.
+- finding-triage: treat "reproduced" and "checked, clean" in an agent-written report as claims to check.
+- api-audit gets the regenerated shared copies.
+
+### 1.101.0 (2026-11-29)
+
+patch-sweep gets a reference page for the Ruby 4.0.10 / 3.4.13 / 3.3.14 Regexp and String case-conversion batch (#314). patch-sweep 1.10.0.
+
+**Added**
+- patch-sweep `references/ruby-regexp-nov-2026.md`: affected and fixed ranges per line, the seven GHSA ids grouped by what each one needs (an attacker-written pattern, an attacker-crafted string through case conversion, or a read-only leak), how to read the Ruby the app actually runs, a reachability check (`Regexp.new` / `Regexp.union` / interpolated patterns, `upcase` and friends on untrusted strings) that sets the order but never skips the bump, and a note that PaaS stacks, Docker images and CI setup lag the release. Ruby 3.2 and older go to `Requires major migration`. CVE ids weren't assigned at publication, so `kev` and EPSS stay `not checked`. Checked against the ruby-lang.org advisory; no PoC inputs.
+- patch-sweep Step 4: a one-paragraph pointer to it.
+
+**Fixed**
+- patch-sweep output template: the Ruby 3.2 upgrade target now reads 3.3.14+ instead of 3.3.13+.
+
+Proposed by @coreyhaines31 in #314.
+
+### 1.100.0 (2026-11-29)
+
+React2STEAL: detections, account-side indicators and a breach pattern for the Next.js exploit-and-steal scanner run from hijacked GitHub accounts. log-watch 1.2.0, incident-triage 1.13.0, breach-patterns 1.3.0.
+
+**Added**
+- log-watch D12, Next.js exploit attempts: any inbound `x-middleware-subrequest` header, and `/_next/image?url=` pointing at a metadata address. Vercel log drain, nginx and WAF examples in `references/detections.md`. A hit on a Vercel-hosted app, or on Next.js 16 with the default image config, is "attempt seen, not exploited"; self-hosted on an affected version is high. Edge hotfix: strip the header, enforce IMDSv2.
+- incident-triage `references/dev-tool-compromise.md`: a React2STEAL section for both sides. Victim: rotate everything the Node process could read. Account owner: search by content (`ci-wk-<n>` repos, `scan.yml`, the three `bin/` scripts, `w <w@w>` commits, the unattributed `ci-sync-<6>` branch), treat the account as compromised when a `wfx-docs` probe is also there, and rotate as well as delete, since forks and clones keep the loot.
+- breach-patterns Pattern 12: a patched framework CVE swept by automated scanners within weeks. Time-to-patch, knowing which apps are self-hosted, and what to assume lost.
+- Two log-watch trigger phrases and one trigger prompt.
+
+Indicators checked 2026-11-29 against OpenSourceMalware's post, and the "not a supply-chain attack" line and counts against Chainguard's. Vercel drain and Cloudflare Logpush field names checked against their docs the same day. No payloads or request bodies copied.
+
+Proposed by @coreyhaines31 in #313.
+
+### 1.99.3 (2026-11-29)
+
+Drop a dead link. api-audit 1.3.1, web-pentest 1.4.1.
+
+**Fixed**
+- api-audit and web-pentest linked `coreyhaines31/honeywarden` issue 82, which is no longer public and now returns 404. Both still name honeywarden#82 as the product-side analogue, as plain text with no URL.
+
+Found by the weekly link check in #327.
 
 ### 1.99.2 (2026-11-18)
 
