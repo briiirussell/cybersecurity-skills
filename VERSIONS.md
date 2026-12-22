@@ -21,7 +21,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.20.0 | 2026-12-22 |
+| incident-triage | 1.21.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -30,7 +30,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | owasp-audit | 1.24.0 | 2026-12-22 |
 | patch-sweep | 1.25.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
-| personal-opsec | 1.4.0 | 2026-11-18 |
+| personal-opsec | 1.5.0 | 2026-12-22 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
 | prompt-injection | 1.3.0 | 2026-11-29 |
 | recon | 1.1.0 | 2026-11-29 |
@@ -41,13 +41,29 @@ Current versions of all skills. Agents can compare against local versions to che
 | security-start | 1.0.0 | 2026-10-27 |
 | siem-detection | 1.1.0 | 2026-11-18 |
 | soc-operations | 1.0.4 | 2026-10-26 |
-| threat-hunting | 1.4.0 | 2026-11-18 |
+| threat-hunting | 1.5.0 | 2026-12-22 |
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.149.0 (2026-12-22)
+
+Microsoft Threat Intelligence (2026-12-08) described a Windows ClickFix campaign that installs a legitimate coding agent, OpenCode, as the malware's runtime. A PowerShell runner writes an allow-all config, and an hourly scheduled task runs the agent unattended with prompts from a remote server. No CVE: OpenCode was not exploited. The existing hunts asked what an agent launched. This adds the question of who launched the agent. threat-hunting 1.5.0, personal-opsec 1.5.0, incident-triage 1.21.0.
+
+**Added**
+- threat-hunting AP6 "Agent the user didn't start": an unattended coding agent with a script or scheduler as its parent, a non-standard path, a redirected config, or an overridden home folder. High where the user never installed that agent. On a machine with no developer, any coding agent install is a lead.
+- personal-opsec C3: check for allow-all agent configs the owner didn't write, and for scheduled tasks or LaunchAgents that set an agent-config variable or override the home folder.
+- incident-triage `references/dev-tool-compromise.md`: a dated ClickFix + OpenCode section with indicators, read-only PowerShell checks, and a response order: isolate the host and revoke sessions on the server side in parallel, then remove the scheduled task before the files.
+- One trigger prompt each for threat-hunting and incident-triage.
+
+**Changed**
+- threat-hunting intro and AP1: `opencode` joins the agent ancestry list.
+- incident-triage "When a coding agent ran it": covers `opencode`, and an agent the user never installed.
+
+Source: [Microsoft Threat Intelligence](https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/) (2026-12-08). The campaign was seen on Windows; the LaunchAgent and cron equivalents, the ratings and the response steps are this repo's.
 
 ### 1.148.0 (2026-12-22)
 

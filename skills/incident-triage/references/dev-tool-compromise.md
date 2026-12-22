@@ -707,3 +707,67 @@ A miss is not a clearance. If the bundled binary ran, treat the host as compromi
    developer repos pushed to with a stolen token, one with a workflow that sent CI secrets to Telegram. If you find one,
    rotate that repo's CI secrets too (`cicd-security` `compromised-writer`).
 4. Check other machines for the same skill with `agent-supply-chain-audit` (`references/native-binaries.md`).
+
+---
+
+## IOCs: ClickFix + OpenCode runner (Microsoft, 2026-12-08)
+
+Source: [Microsoft Threat Intelligence](https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/)
+(2026-12-08). Take the file hashes directly from Microsoft's post: none are copied here. No CVE: OpenCode was not
+exploited. The attacker installed it and used it as built.
+
+**What it did, for scoping.** A ClickFix lure on Windows led to a PowerShell runner, `run-ai.ps1`, that installs OpenCode
+as the malware's runtime. The runner writes an allow-all config, points `OPENCODE_CONFIG` at it, overrides `HOME` and
+`USERPROFILE`, and runs OpenCode unattended (`--auto`) every hour with a prompt from a remote server, so what it does can
+change from one hour to the next. It uses free-tier models, so there is no paid API key to trace or
+revoke. A browser extension installed alongside it steals browser cookies.
+
+| Kind | Indicator |
+|---|---|
+| Persistence | Scheduled task `PDFViewerMaintenance`, hourly. It reinstalls the extension and the runner |
+| Files | `%LOCALAPPDATA%\PDFViewer\run-ai.ps1`, `%LOCALAPPDATA%\PDFViewer\opencode`, `%LOCALAPPDATA%\PDFViewerExt` |
+| Browser extension | Unpacked "PDF Viewer" 1.0.5, ID `kklpcoclpjjfiboodbmcpogicnanoopp`, in Chrome, Edge, Brave or Opera |
+| Process | `opencode` with `--auto`, started by PowerShell, with `OPENCODE_CONFIG` set and `HOME` / `USERPROFILE` overridden |
+| Network | `wln[.]ink` (including `ws://wln[.]ink:8791/ws/core`), `pt[.]macbookboost[.]pro`, `pt[.]macosboost[.]pro`, `c[.]doghodl[.]com` |
+
+Read-only checks, in PowerShell. Run them as the affected user: `LOCALAPPDATA` and the browser profiles differ per user.
+
+```powershell
+Get-ScheduledTask -TaskName 'PDFViewerMaintenance' -ErrorAction SilentlyContinue | Format-List TaskName, TaskPath, State, Author, Date
+Get-ScheduledTask -TaskName 'PDFViewerMaintenance' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Actions
+Get-ScheduledTask -TaskName 'PDFViewerMaintenance' -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo
+Get-ChildItem "$env:LOCALAPPDATA\PDFViewer","$env:LOCALAPPDATA\PDFViewerExt" -Force -ErrorAction SilentlyContinue
+# Hashes to compare with Microsoft's list
+Get-ChildItem "$env:LOCALAPPDATA\PDFViewer","$env:LOCALAPPDATA\PDFViewerExt" -Recurse -Force -File -ErrorAction SilentlyContinue |
+  Get-FileHash -Algorithm SHA256
+Get-CimInstance Win32_Process | Where-Object CommandLine -match 'opencode|run-ai\.ps1' | Select-Object ProcessId, ParentProcessId, CreationDate, CommandLine
+# Browser profiles that list the extension ID. Prints file paths only
+$roots = "$env:LOCALAPPDATA\Google\Chrome\User Data", "$env:LOCALAPPDATA\Microsoft\Edge\User Data",
+  "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data", "$env:APPDATA\Opera Software"
+Get-ChildItem $roots -Recurse -Depth 2 -File -ErrorAction SilentlyContinue | Where-Object Name -in 'Preferences','Secure Preferences' |
+  Select-String -SimpleMatch 'kklpcoclpjjfiboodbmcpogicnanoopp' -List | Select-Object Path
+Get-DnsClientCache | Where-Object Entry -match '(^|\.)(wln\.ink|pt\.macbookboost\.pro|pt\.macosboost\.pro|c\.doghodl\.com)$'
+```
+
+An unpacked extension loads from its own folder, so don't expect it in the browser's `Extensions` folder. An `opencode`
+process alone is not a hit: on a developer's machine, check its path, its parent and its config first (`threat-hunting`
+AP6). The DNS cache is short-lived, so search DNS and proxy logs for the domains too. A miss is not a clearance: names and
+domains are easy to change.
+
+**Response.** Name each change and get the incident lead's go-ahead.
+
+1. Contain now, with both actions in parallel:
+   - **Host:** isolate it.
+   - **Sessions:** from a clean device, revoke the user's active sessions on the server side, starting with email, the
+     identity provider, and any exchange or wallet service. Isolating the host or removing the files does not end a
+     session cloned from a stolen cookie, and a password change alone may not either.
+2. Save the task definition, both folders and the process list as evidence, before you remove anything.
+3. Remove the `PDFViewerMaintenance` task before the files. While it exists, it puts the extension and the runner back
+   within the hour. Then stop the runner by process ID. `run-ai.ps1` is a script, not a process name: stop the
+   `powershell.exe` or `pwsh.exe` process whose command line runs it, and any `opencode` process it started.
+4. Remove the extension from every browser that lists it, then the `PDFViewer` and `PDFViewerExt` folders. Run the checks
+   again, and once more after an hour has passed.
+5. The remote prompts could have told the agent to do anything the user could. Rotate the credentials that user could
+   reach (`secrets-audit`), run the section 3 persistence sweep, and rebuild the host if you can't account for what ran.
+6. Search the fleet for the task name, the paths, the extension ID and the domains, then hunt for the pattern under other
+   names with `threat-hunting` AP6.
