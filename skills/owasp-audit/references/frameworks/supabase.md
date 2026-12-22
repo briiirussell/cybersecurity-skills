@@ -132,6 +132,9 @@ client chunk. Misuse is confirmed with the usual A01 trace from request to servi
 - Upload policies without an owner or path check, and no content-type limits (HTML/SVG served from the storage
   domain)
 - Long-lived signed URLs stored or sent where other users can see them
+- Self-hosted Storage below 1.89.10 (GHSA-3m3f-pjv4-x2fp) where the app hands out presigned PUT URLs signed with an S3
+  access key: the holder can copy any object that key reaches, in any bucket. Hosted projects are already fixed
+  ([presigned upload URLs that can copy](../checklist-details.md#a01-presigned-upload-urls-that-can-copy))
 
 **Find candidates:**
 

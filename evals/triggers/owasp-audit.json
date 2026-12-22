@@ -9,7 +9,8 @@
     "do a security review of this Rails upload code. config.active_storage.variant_processor = :mini_magick and anyone can attach a file. Is that an OWASP finding?",
     "do a security review of this login code. We sign the state query parameter with the app secret, and the email verification link uses that same secret. Is that an authentication failure?",
     "do a security review of this repo. package.json has \"dev\": \"vite --host 0.0.0.0\" and the devcontainer publishes 5173. Is that an OWASP finding or just build tooling?",
-    "do a security review of this export code. We quote every value, but the PDF options come straight from the request:\n```js\nwkhtmltopdf(html, req.body.options).pipe(res);\n```\nIs that an injection finding?"
+    "do a security review of this export code. We quote every value, but the PDF options come straight from the request:\n```js\nwkhtmltopdf(html, req.body.options).pipe(res);\n```\nIs that an injection finding?",
+    "do a security review of this file upload code. We give the browser a presigned PUT URL for our MinIO server:\n```js\nreturn getSignedUrl(s3, new PutObjectCommand({ Bucket, Key }));\n```\nIs it an OWASP access control finding if someone can read other users' files with it?"
   ],
   "near_miss": [
     {

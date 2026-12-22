@@ -10,7 +10,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | breach-patterns | 1.5.0 | 2026-11-29 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
 | cicd-security | 1.5.0 | 2026-11-29 |
-| cloud-audit | 1.4.1 | 2026-11-29 |
+| cloud-audit | 1.5.0 | 2026-12-21 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.3.0 | 2026-12-21 |
@@ -27,8 +27,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.19.0 | 2026-12-21 |
-| patch-sweep | 1.18.0 | 2026-12-21 |
+| owasp-audit | 1.20.0 | 2026-12-21 |
+| patch-sweep | 1.19.0 | 2026-12-21 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,21 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.129.0 (2026-12-21)
+
+A presigned upload URL can be turned into a read. On 30+ S3-compatible servers, one unsigned `x-amz-copy-source` header makes a presigned PUT copy any object the signing key can reach, in any bucket (PickBucket). AWS S3 rejects the same request with 403. cloud-audit 1.5.0, owasp-audit 1.20.0, patch-sweep 1.19.0.
+
+**Added**
+- cloud-audit Storage: what the key behind presigned uploads can read, and which server and version is behind the endpoint. A broad signer on AWS S3 or a fixed version is a hardening note. New class `presigned-upload-copy` and `ext.provider` value `self-hosted`.
+- owasp-audit A01 "Presigned upload URLs that can copy": greps for the signer and the backend, verdict rules, and a safe test on your own objects in `references/checklist-details.md`. A 200 alone doesn't prove the bug, and a 403 may only show the key's scope. The Supabase playbook's storage check covers self-hosted versions.
+- patch-sweep Step 4: a storage row. Supabase Storage is fixed in `@supabase/storage-api` 1.89.10 (hosted already fixed). Open-source MinIO (CVE-2026-97731) has no upstream fix: move to a fixed fork, such as Chainguard's RELEASE.2026-09-22T19-25-18Z (CVE-2026-122267). Step 5 gets the stopgap: scope the signing key to one user's prefix.
+- patch-sweep `references/pickbucket-dec-2026.md`: fixed versions for every implementation in the issue, what goes first, and when a row closes.
+- A trigger prompt for each skill.
+
+Supabase Storage GHSA-3m3f-pjv4-x2fp (affected <= 1.89.9, patched 1.89.10) verified via the GitHub Advisories API (the `supabase/storage` repository advisory) on 2026-12-21. Act Security's PickBucket post was reachable (HTTP 200) the same day. Remaining vendor and CVE details are from issue #391, which checked them on 2026-12-15. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #391.
 
 ### 1.128.0 (2026-12-21)
 

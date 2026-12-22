@@ -178,6 +178,46 @@ the protected handler runs. The attacker sees no response, so the impact is the 
 Fix: upgrade to 5.12.9 or later. Until then, re-check the decision in the handler, and keep async `onSend` /
 `preSerialization` I/O off routes guarded by an async auth hook.
 
+## A01: Presigned upload URLs that can copy
+
+PickBucket (Act Security, 2026-12-14). A presigned PUT URL usually signs only `host`. On an affected S3-compatible server, an
+extra unsigned `x-amz-copy-source: /<bucket>/<key>` header turns the upload into CopyObject, run as the key that signed the
+URL, across buckets if that key reaches them. Find the signing code and the backend it targets:
+
+```bash
+# who signs
+rg -n -g '!node_modules' -i -e 'presign' -e 'getSignedUrl' -e 'createSignedUploadUrl' .
+# which backend: a custom endpoint or path-style addressing usually means it isn't AWS S3
+rg -n -g '!node_modules' -i -e 'force_?path_?style' -e 'endpoint(_?url)?["\x27]?\s*[:=]' -e 'storage/v1/s3' \
+  -e 'image:.*(minio|storage-api|ceph|rustfs)' .
+```
+
+Affected: `@supabase/storage-api` <= 1.89.9 (GHSA-3m3f-pjv4-x2fp, fixed in 1.89.10, hosted already fixed), open-source MinIO
+(CVE-2026-97731, no upstream fix), Chainguard's MinIO fork before RELEASE.2026-09-22T19-25-18Z (CVE-2026-122267). Full
+table: `patch-sweep`'s `references/pickbucket-dec-2026.md`. The Supabase advisory covers SigV4 presigned PUT URLs from the S3
+endpoint; it doesn't describe supabase-js `createSignedUploadUrl`, so don't confirm on that call alone.
+
+- **`confirmed`:** the URL reaches an untrusted client, the backend is an affected version, and the signer can read objects
+  that client shouldn't (MinIO root, a Supabase S3 access key, any bucket-wide key).
+- **`needs_validation`:** the server version or the key's policy isn't in the repo. The plan is reading both, or the test below.
+- **`rejected`:** the backend is AWS S3 or a fixed version, or the signer's policy, cited by line, reads nothing beyond that
+  user's prefix. A broad signer on a fixed backend is a hardening note.
+
+**Safe test** (authorized targets, your own objects, a throwaway upload key, because it overwrites the destination):
+
+```bash
+# source: an object you own that the signing key can read
+curl -sS -X PUT -H 'x-amz-copy-source: /<bucket>/<object-you-own>' "$PRESIGNED_PUT_URL" -w '\nHTTP %{http_code}\n'
+```
+
+Then read the uploaded object back. It is vulnerable when the source's content is there. A 200 alone isn't proof, since a
+server may ignore the header and store the empty body. A 403 is inconclusive, even when the signer can read the source:
+other authorization or signature failures return the same response. Keep the verdict at `needs_validation` until something
+independent clears the backend: its running version checked against the advisory, or server logs or docs confirming that it
+rejects the copy header itself.
+
+Fix: upgrade the storage server, and sign uploads with a key scoped to that user's prefix with no read access beyond it.
+
 ## A01: SSRF allow-list bypass set
 
 A real allow-list must reject **all** of these:
