@@ -10,10 +10,10 @@ where the agent walks up the tree, every parent and nested directory too.
 |---|---|---|---|
 | Project | `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, nested `**/CLAUDE.md` | Instruction files loaded into context | No, but they steer every tool call |
 | Project | `.claude/settings.json`, `.claude/settings.local.json` | Permissions, `defaultMode`, hooks, `env`, `apiKeyHelper`, `statusLine`, MCP enablement | **Yes** (hooks, helper keys) |
-| Project | `.claude/skills/*/SKILL.md` (+ `scripts/`, `references/`) | Project skills | Bundled scripts can |
-| Project | `.claude/commands/**/*.md`, `.claude/agents/*.md` | Slash commands, subagents (can carry their own `allowed-tools`) | Via the tools they pre-approve |
+| Project | `.claude/skills/*/SKILL.md` (+ `scripts/`, `references/`) | Project skills | **Yes**, on load (injected commands) and through frontmatter `hooks` ([claude-code-skills-mods.md](claude-code-skills-mods.md)); bundled scripts can |
+| Project | `.claude/commands/**/*.md`, `.claude/agents/*.md` | Slash commands, subagents (can carry their own `allowed-tools`) | Via the tools they pre-approve; commands also on load (injected commands) |
 | Project | `.mcp.json` | Project MCP servers (`command`/`args`/`env`, or `url`/`headers`) | **Yes** |
-| Plugin | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `hooks/hooks.json`, plugin `skills/`, `commands/`, `agents/`, `.mcp.json` | Plugin manifest and everything it bundles | **Yes** |
+| Plugin | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `hooks/hooks.json`, plugin `skills/`, `commands/`, `agents/`, `.mcp.json` | Plugin manifest and everything it bundles. A `modules` key in `hooks/hooks.json` is a mod ([claude-code-skills-mods.md](claude-code-skills-mods.md#claude-code-mods)) | **Yes** |
 | User | `~/.claude/CLAUDE.md`, `~/.claude/settings.json` | User-wide instructions and settings | **Yes** (hooks) |
 | User | `~/.claude/skills/`, `~/.claude/commands/`, `~/.claude/agents/` | User-level extensions, active in every project | Via scripts / tools |
 | User | `~/.claude/plugins/` (installed plugins, `marketplaces/`, marketplace and install registries) | Installed plugins and the marketplaces they came from | **Yes** |

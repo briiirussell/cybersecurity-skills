@@ -4,7 +4,7 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.23.0 | 2026-12-22 |
+| agent-supply-chain-audit | 1.24.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
 | api-audit | 1.7.0 | 2026-12-21 |
 | breach-patterns | 1.5.0 | 2026-11-29 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.143.0 (2026-12-22)
+
+A Claude Code skill can run shell commands while it loads, before the model reads it. Permission checks still apply: outside auto mode a command lacking permission can abort the invocation, and in auto mode one that needs approval can be deferred to Claude for normal tool checks. Commands that do run during rendering never prompt and bypass `PreToolUse` hooks. A skill's frontmatter can register hooks that last the whole session, and a plugin can ship a mod that runs inside Claude Code. The audit read `allowed-tools` and settings files but not these. agent-supply-chain-audit 1.24.0.
+
+**Added**
+- agent-supply-chain-audit `references/claude-code-skills-mods.md`: greps and verdicts for injected commands in skills and custom commands, for frontmatter `hooks`, `model` and `shell`, and for mods (`hooks/hooks.json` with a `modules` key). A match is an item to read, not malicious by itself.
+- A warning that a project skill's `allowed-tools` applies in a `-p` run in a folder the user never trusted, which matters for CI and headless runs in cloned repos.
+- Managed-settings hardening: `disableSkillShellExecution`, `PreSkillShellCommand` (v2.1.332 or later), `allowManagedModsOnly`, `strictPluginOnlyCustomization`, `allowManagedPermissionRulesOnly` (v2.1.282 or later) and `disableAllHooks`, with the limits of each.
+- `scripts/test/claude-code-skills-mods.test.mjs`: runs the documented patterns and globs over benign skill, custom-command and mod fixtures, and checks separately that the audit skill's `SKILL.md` and `references/` contain no live injected commands.
+- Two trigger prompts for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit Step 3 `defaultMode` row: `bypassPermissions` and `auto` in a project settings file do not take effect. Other values such as `acceptEdits` still apply, and the VS Code extension never reads project files for the starting mode.
+- agent-supply-chain-audit `references/locations.md`: project skills and commands are now marked as able to run code on load. Some SKILL.md prose was tightened to stay at 490 lines; no check was removed.
+
+Facts are as supplied with issue #373 (Claude Code docs, read 2026-12-01; Mint Security, vendor research). The verdict rules are this repo's.
 
 ### 1.142.0 (2026-12-22)
 
