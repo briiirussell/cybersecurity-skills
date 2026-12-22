@@ -6,7 +6,7 @@ Current versions of all skills. Agents can compare against local versions to che
 |-------|---------|--------------|
 | agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.3.0 | 2026-11-18 |
+| api-audit | 1.3.1 | 2026-11-29 |
 | breach-patterns | 1.2.0 | 2026-11-18 |
 | business-logic-testing | 1.1.0 | 2026-10-30 |
 | cicd-security | 1.3.1 | 2026-11-18 |
@@ -45,9 +45,18 @@ Current versions of all skills. Agents can compare against local versions to che
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
-| web-pentest | 1.4.0 | 2026-11-18 |
+| web-pentest | 1.4.1 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.99.3 (2026-11-29)
+
+Drop a dead link. api-audit 1.3.1, web-pentest 1.4.1.
+
+**Fixed**
+- api-audit and web-pentest linked `coreyhaines31/honeywarden` issue 82, which is no longer public and now returns 404. Both still name honeywarden#82 as the product-side analogue, as plain text with no URL.
+
+Found by the weekly link check in #327.
 
 ### 1.99.2 (2026-11-18)
 
