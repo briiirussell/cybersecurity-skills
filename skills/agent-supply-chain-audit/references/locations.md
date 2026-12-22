@@ -72,6 +72,14 @@ where the agent walks up the tree, every parent and nested directory too.
 | User | Copilot CLI: `~/.copilot/settings.json` (`extraKnownMarketplaces`, `enabledPlugins`) and `~/.copilot/installed-plugins` | **Yes** |
 | Repo settings | Coding-agent MCP config (repo Settings UI) and `.github/workflows/copilot-setup-steps.yml` | **Yes**, in CI |
 
+## Docker Sandboxes and MCP Gateway (SB1–SB3)
+
+| Scope | Path | Notes |
+|---|---|---|
+| User | `~/.config/sbx/` | Docker Sandboxes (`sbx`) config. Record the version and each kit's source ([docker-sandboxes.md](docker-sandboxes.md)) |
+| User | The `sbx` approvals YAML (`~/.config/sbx/`, file `credentials` with `.yaml` extension) | Credential approvals per service. Service names and domains only, through the SB2 check in [docker-sandboxes.md](docker-sandboxes.md). Don't print the file |
+| User / host | `docker/mcp-gateway` image, or the `docker mcp` CLI plugin | Runs code. Proxies other MCP servers and holds their secrets. Record version, transport and published port |
+
 ## Browser extensions (WB2)
 
 Chromium extension manifests, per profile. The version directory changes on every update, so glob `*/*`. A name that
