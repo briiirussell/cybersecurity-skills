@@ -63,6 +63,8 @@ PHP:        composer.json, composer.lock
 - Monorepos: read every `packages/*/package.json` and `apps/*/package.json`, not just the root
 - `engines` field — older-than-LTS Node makes other audits moot
 
+**Bundled native libraries** (decoders inside prebuilt packages, wheels and base images, which no lockfile lists): [references/bundled-native-libraries.md](references/bundled-native-libraries.md). Unreadable version = `undetermined`, never clean.
+
 ### Step 2: Run Automated Audit Tools
 
 Run the appropriate audit command for the project:
@@ -139,6 +141,8 @@ Beyond CVEs in packages, check for known vulnerability patterns specific to the 
 For every direct dependency, cross-reference the installed version against:
 - `https://github.com/advisories?ecosystem=npm&query=<package>`
 - `https://github.com/<org>/<repo>/security/advisories`
+
+**"Safe" deserializers that still decode structs** (`ash`, `flop`, `Idunno.AntiCsrf` with no fix and on KEV): [references/deserializer-advisories-nov-2026.md](references/deserializer-advisories-nov-2026.md).
 
 The framework-specific patterns below cover *evergreen* anti-patterns (mass assignment, debug-in-prod, etc.). Recent CVEs need a fresh check because hardcoded advisory lists rot fast and LLM training data is often 6+ months behind the latest.
 
@@ -410,6 +414,7 @@ For CI/release trust handoffs (Step 5b), each row names the lower-trust actor, t
 - National Vulnerability Database (NVD)
 - GitHub Advisory Database
 - CISA KEV, FIRST EPSS, OSV API: [references/exploitation-signals.md](references/exploitation-signals.md)
+- npm known-malware lookup, release shape and cooldowns: [references/npm-release-shape.md](references/npm-release-shape.md)
 - Snyk Vulnerability Database
 - npm audit / pip-audit / bundler-audit documentation
 - SLSA (Supply-chain Levels for Software Artifacts) framework
@@ -422,13 +427,16 @@ For CI/release trust handoffs (Step 5b), each row names the lower-trust actor, t
 This skill links to supporting files under `references/`. They are not inlined in this adapter; open them on GitHub (or in `skills/dependency-audit/references/` if you have the repo checked out):
 
 - [references/better-auth-expo.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/better-auth-expo.md)
+- [references/bundled-native-libraries.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/bundled-native-libraries.md)
 - [references/ci-release.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/ci-release.md)
+- [references/deserializer-advisories-nov-2026.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/deserializer-advisories-nov-2026.md)
 - [references/diff-review.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/diff-review.md)
 - [references/enrich-advisories.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/enrich-advisories.mjs)
 - [references/exploitation-signals.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/exploitation-signals.md)
 - [references/findings-format.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/findings-format.md)
 - [references/findings.schema.json](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/findings.schema.json)
 - [references/fixing-safely.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/fixing-safely.md)
+- [references/npm-release-shape.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/npm-release-shape.md)
 - [references/python-startup-hooks.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/python-startup-hooks.md)
 - [references/runtime-exposure.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/runtime-exposure.md)
 - [references/severity-calibration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/dependency-audit/references/severity-calibration.md)

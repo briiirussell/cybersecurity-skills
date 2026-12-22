@@ -67,12 +67,18 @@ The #1 API vulnerability by exploitation frequency. Every endpoint that accepts 
 ### API2: Broken Authentication
 
 - JWT with `alg: none` accepted by the verifier
+- JWT verifier with no algorithm allow-list — `jwt.verify(token, key)` with no `algorithms` option lets a token signed HS256 with the RS256 public key as the secret pass. Look for `algorithms: [...]` (jsonwebtoken, jose) or `algorithms=[...]` (PyJWT) on every verify call (RFC 8725 §3.1)
+- Verification key picked from the token's own header — `kid` used in a DB/file lookup with no allowlist, `jku` / `x5u` fetched as given, an embedded `jwk` trusted. A remote JWKS is fine when its URL is fixed in config, not read from the header
+- `exp`, `iss` or `aud` never checked — `ignoreExpiration: true`, `verify_exp: False`, no `issuer` / `audience` option, so an expired token or one minted for another service is accepted
+- Token or reset-code check against a column that defaults to empty or null, where an empty or missing submitted value matches it
+- Not a finding: a verifier that passes an explicit single-algorithm list and a fixed key (or a fixed-URL JWKS)
 - JWT secret comparison without `crypto.timingSafeEqual` / equivalent
 - Refresh tokens that never rotate or have no revocation list
 - Password reset that returns a token in the response body instead of mailing it
+- OTP, magic-link or reset token stored as plaintext instead of a keyed hash (HMAC with a server secret), or redeemed with read-then-update so two parallel requests both succeed — claim it in one `DELETE … RETURNING` / `UPDATE … WHERE used = false RETURNING`. Also check constant-time compare, per-token and per-account attempt caps, short expiry, single use. Full check and severity: `owasp-audit` A07
 - API keys passed in URL query string (logged everywhere — access logs, CDN, proxies)
 - Bearer-token compare against `process.env.X` without a presence check — when X is unset, `"Bearer ${undefined}"` is a valid literal
-- Grep for: `jwt.verify`, `jsonwebtoken`, `Bearer ${process.env`, `jwt.decode` (without verify), `verify.*alg`
+- Grep for: `jwt.verify`, `jsonwebtoken`, `Bearer ${process.env`, `jwt.decode` (without verify), `verify.*alg`, `jwtVerify(`, `algorithms`, `header.kid` / `.kid`, `jku`, `x5u`, `createRemoteJWKSet`, `getKey` / `secretOrPublicKey` callbacks, `ignoreExpiration`, `verify_exp`, `verify_aud`
 
 ### API3: Broken Object Property Level Authorization (BOPLA / BFLA / Excessive Data Exposure)
 
@@ -216,7 +222,11 @@ The paired owner-vs-non-owner rule above does not change. When a model will see 
 2. **Keep stable identity markers**, such as `<identity-A-cookie>` and `<identity-B-cookie>` (and the same pair for bearer tokens). The model can still tell which principal a request used, and can still require the pair above, without seeing the secret.
 3. **Swap identities outside the model.** The model may name which captured request to replay as the other user. Replacing the stored A credential with the stored B credential is a deterministic step for the human or the tooling. The model does not invent a third cookie and does not paste a live JWT.
 
-HoneyWarden tracks the product-side version of this as [honeywarden#82](https://github.com/coreyhaines31/honeywarden/issues/82). That issue is an analogue, not a dependency. Do not copy unlicensed tooling, and do not treat any product's hit rate as measured here.
+HoneyWarden tracks the product-side version of this as honeywarden#82 (not public). That issue is an analogue, not a dependency. Do not copy unlicensed tooling, and do not treat any product's hit rate as measured here.
+
+### Test-object log
+
+When a live test creates objects (accounts, API keys, OAuth clients, records, uploads, invites, tenants), keep the test-object log from `web-pentest` ("Test-object log"): seed it with the two supplied identities, add one line per create (identifier, kind, creating request, time; never a secret), change or delete only ids that are on it, and list it under "Left on target" in the report.
 
 ## Verify Every Finding (refutation pass — before the report)
 
@@ -271,6 +281,7 @@ Render the report from the validated `findings.json`. The header states the run 
 4. **Rejected (do not re-raise)** — ruled out, with the control + `file:line` that rules it out. Kept so re-runs don't re-surface them.
 5. **Items checked and found clean** — generated from the `covered` and `not_applicable` coverage units (what was checked, per surface × boundary). Not a bare category line. A unit with a confirmed or needs_validation finding stays `candidate` and isn't listed here.
 6. **Deferred / out of scope** — surfaces not reached, with reason. State plainly when the audit is partial.
+7. **Left on target** (live runs only) — every test-object log entry, and anything created that couldn't be logged.
 
 Each confirmed finding:
 

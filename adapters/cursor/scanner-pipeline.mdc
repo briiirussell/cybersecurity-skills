@@ -92,6 +92,23 @@ select schemaname, tablename from pg_tables
 where schemaname = 'public' and rowsecurity = false;
 ```
 
+### Before adopting someone else's rule pack
+
+A third-party Semgrep pack that calls itself "high-precision" still has to earn a place in CI. Before it gates
+anything:
+
+- **Pin and vendor it.** Copy it at a fixed commit into `.semgrep/vendor/<name>/` and record the commit. Never clone
+  the pack's HEAD at run time (pinning in general: `cicd-security`).
+- **Check the license twice**, on the LICENSE file and in each rule's metadata. If they disagree (MIT on the repo, "all
+  rights reserved" in the rules), don't vendor it until the author fixes that.
+- **Look for tests.** `semgrep --validate` only proves the rules parse. With no `ruleid:` / `ok:` fixtures, write a
+  few for the rules you care about (`variant-analysis`).
+- **Run it once on a repo you know well** and record the hit count and how many were real. Generic rules misfire on
+  ordinary code: a "webhook not verified" rule on a handler that verifies, an "eval" rule on every `setTimeout`, a key
+  rule on lockfile integrity hashes.
+- **Start it non-blocking**: `continue-on-error: true`, SARIF upload only, until you know its noise rate.
+- **No autofix** from a third-party pack.
+
 ## 2. Secrets, done carefully
 
 - **Betterleaks or gitleaks.** Same rule ids, same `gitleaks:allow` comments. Betterleaks adds fewer generic-secret false positives, a value hash on every finding, and liveness checks. v2 is still a release candidate (`betterleaks version`; package managers may install v1.9.0), drops SARIF, and doesn't read `.betterleaks.toml` unless you pass `--config`. Flags, safety rules and report fields: `secrets-audit` → `references/betterleaks.md`.
