@@ -61,6 +61,59 @@ if (!orderBy) return res.status(400).end();
 const options = { pageSize: req.body.size === 'letter' ? 'Letter' : 'A4' };
 ```
 
+## A05: Mapping args in Python logging
+
+The attacker controls the *keys* of a dict that gets logged. If the logging integration merges those keys into the
+attributes it uses internally, one of them can replace the message template. Find the integration, then the calls:
+
+```bash
+# Logfire integrations, including logging configs outside Python files
+rg -n -g '*.{py,ini,cfg,conf,toml,yaml,yml,json}' 'LogfireLoggingHandler|loguru_handler|StructlogProcessor|LogfireProcessor' .
+# Loguru is affected only with this
+rg -n -g '*.py' 'enqueue\s*=\s*True' .
+# %(key)s messages, messages with no placeholder plus an argument, and **kwargs (-U: calls can span lines)
+rg -nU -g '*.py' \
+  -e '(?i)log\w*(\(\w*\))?\.(debug|info|warn(ing)?|error|exception|critical|log)\([^)]*%\(' \
+  -e '(?i)log\w*(\(\w*\))?\.(debug|info|warn(ing)?|error|exception|critical|log)\(\s*([\w.]+,\s*)?f?["\x27][^"\x27%]*["\x27],\s*[^"\x27=]+?\)' \
+  -e '(?i)log\w*(\(\w*\))?\.(debug|info|warn(ing)?|error|exception|critical|log|bind)\([^)]*\*\*\w' .
+# resolved version
+rg -n -A2 -e '^name = "logfire"' -e '^logfire(\[.*\])?==' -g '*.lock' -g '*requirements*.txt' .
+```
+
+The greps find calls to read; they don't show who controls the keys. CVE-2026-156488
+([GHSA-jr2p-9px8-3rhq](https://github.com/pydantic/logfire/security/advisories/GHSA-jr2p-9px8-3rhq), critical, CVSS 4.0
+9.2, CWE-134) affects `logfire` >= 0.27.0, < 6.0.1:
+
+| Integration | Affected call, when the keys are user-controlled | Not affected |
+|---|---|---|
+| `LogfireLoggingHandler` (stdlib `logging`) | `logger.info('signup from %(username)s', body)`, `logger.info('webhook received', body)` | `logger.info('form: %s', body)`, `extra=` |
+| Loguru handler, only with `enqueue=True` | `logger.info('webhook', **body)` | `enqueue` off |
+| structlog processor | `logger.info('webhook', **body)` | Fixed keyword names |
+
+The handler sets its own attributes, merges the mapping over them, then reads the template back and, under some
+conditions, formats it. Templates follow `str.format()` syntax, so a field can look up attributes and items and set a
+format spec.
+
+- **`confirmed`:** affected version, the integration attached to that logger, and a trace from request data to a mapping
+  whose keys the caller picks (parsed JSON body, webhook payload).
+- **`needs_validation`:** the resolved version, the handler setup or the source of the keys can't be read from the repo.
+- **`rejected`:** the keys are fixed in code (`{'username': body['username']}`) or the call is in the "Not affected"
+  column. On an affected version that is still an A03 upgrade.
+- **Another handler or in-house processor:** the same bug only if it merges caller keys over its own attributes *and* later
+  formats or evaluates one of them. Read its code and cite both lines. Plain stdlib handlers don't do this.
+
+Prove it from code. Don't send template strings to a running app.
+
+**Fix:** upgrade `logfire` to 6.0.1 or later, preferably 6.1.0, which restricts template formatting further. Until then,
+and as a habit after, keep caller-chosen keys out of the logging call:
+
+```python
+logger.info('webhook: %s', payload)            # stdlib: one positional argument
+logger.info('webhook received', body=payload)  # Loguru, structlog: one fixed keyword, not **payload
+# stopgap if the call must stay as it is
+safe = {k: v for k, v in payload.items() if not k.startswith('logfire.')}
+```
+
 ## A06: Configured-but-not-loaded check
 
 Before declaring a security middleware (rate-limit, auth, CSRF, throttle) "already configured," verify the package is

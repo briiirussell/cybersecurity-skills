@@ -27,8 +27,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.21.0 | 2026-12-21 |
-| patch-sweep | 1.20.0 | 2026-12-21 |
+| owasp-audit | 1.22.0 | 2026-12-21 |
+| patch-sweep | 1.21.0 | 2026-12-21 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.4.0 | 2026-11-18 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.131.0 (2026-12-21)
+
+Passing a request's dict to a Python logger looks harmless in review. With Pydantic Logfire's logging integrations, its keys could replace the message template and lead to code execution (CVE-2026-156488). owasp-audit 1.22.0, patch-sweep 1.21.0.
+
+**Added**
+- owasp-audit A05 "Mapping args in Python logging": user-keyed dicts passed as stdlib `logging` args through `LogfireLoggingHandler`, or as `**kwargs` through structlog or Loguru with `enqueue=True`. Positional arguments and `extra` are not affected. Greps, verdict rules and the fix are in `references/checklist-details.md`. Another handler counts only if its code merges caller keys over its own attributes and then formats one.
+- patch-sweep Step 4: a Logfire row. `logfire` >= 0.27.0, < 6.0.1 is fixed in 6.0.1, and 6.1.0 restricts templates further. The advisory lists no backport, so 0.x to 5.x is a major upgrade. Step 5 gets the stopgap: pass the dict positionally, or drop keys starting with `logfire.`.
+- patch-sweep `references/logfire-dec-2026.md`: version table, what goes first, stopgaps and when a row closes.
+- A trigger prompt for each skill.
+
+GHSA-jr2p-9px8-3rhq (CVE-2026-156488, affected >= 0.27.0, < 6.0.1, patched 6.0.1) verified via `/repos/pydantic/logfire/security-advisories/GHSA-jr2p-9px8-3rhq` on 2026-12-21. Remaining details are from issue #396. The issue's grep patterns were rewritten because they didn't work as posted. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #396.
 
 ### 1.130.0 (2026-12-21)
 
