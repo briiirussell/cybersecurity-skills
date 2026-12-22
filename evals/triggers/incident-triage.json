@@ -19,7 +19,8 @@
     "incident triage: malware detected on a developer laptop, an AI Hulud style worm. What do we check before revoking the stolen token, in case revoking it wipes the home directory?",
     "incident triage: malware detected on a developer Mac that ran zotero-mcp-server 0.18.1. Which indicators of compromise do we check without launching it, and how do we contain the incident?",
     "incident triage: malware detected on a developer's Windows laptop. Defender alerted on Trojan:Win64/DLLHijack.MK!MTB and there's a RuntimeBroker.exe in C:\\ProgramData\\Windows\\Microsoft after they installed a coding-agent skill. How do we contain it?",
-    "incident triage: our CI sealing key was compromised, and a deploy key pushed workflows under a maintainer's name. Was their account compromised too? We left some keys unrevoked after the last security incident and they may share key material. How do we contain the incident?"
+    "incident triage: our CI sealing key was compromised, and a deploy key pushed workflows under a maintainer's name. Was their account compromised too? We left some keys unrevoked after the last security incident and they may share key material. How do we contain the incident?",
+    "we think our CI was compromised like Fivetran's. A short-lived branch committed testdata/acceptance_environment.json, and the job logs have compat-check: lines with long encrypted blobs, but no outbound connections. Which indicators of compromise do we check, and how do we contain the incident?"
   ],
   "near_miss": [
     {

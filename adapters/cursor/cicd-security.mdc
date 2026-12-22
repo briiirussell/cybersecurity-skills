@@ -136,7 +136,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
 3. **Token permissions (`excessive-permissions`).** No top-level `permissions:` (the job inherits the repo default),
    `write-all`, or write scopes on a job that runs untrusted input. A finding only when a lower-trust actor reaches a
    step that uses the extra scope; otherwise a hardening note. `persist-credentials` left on in a job that later
-   uploads the workspace as an artifact is the same class.
+   uploads the workspace as an artifact is the same class. Left on with `contents: write` in a job that runs branch or
+   PR code, it is a commit-back path for a stolen writer: rate it under check 13, Critical only with accessible secrets.
 4. **Mutable action refs (`unpinned-action`).** A third-party `uses:` on a tag or branch, a `docker://` image by tag,
    or a reusable workflow on `@main`, in a job that holds secrets, a write token, OIDC, or publish rights.
    tj-actions/changed-files (CVE-2025-30066) is the precedent for a tag re-pointed at code that printed secrets into
@@ -236,8 +237,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     a GitHub App token acting as that user, or a write SSH deploy key) and rate what a single push to the default
     branch, or to a throwaway branch, can reach with no review. wfx (from 2026-11-10) is the precedent: valid write tokens, not a workflow bug,
     and the workflow files were fine until the token edited them. **Critical** when that one push can reach publish
-    credentials, cloud OIDC (`id-token: write`), or org secrets with no human gate. Otherwise a hardening note, not
-    a record. From [references/checks.md](references/checks.md#13-compromised-writer):
+    credentials, cloud OIDC (`id-token: write`), or org secrets with no human gate, or when a job that
+    holds secrets meets the commit-back bullet below. Otherwise a hardening note, not a record. From [references/checks.md](references/checks.md#13-compromised-writer):
     - Secrets, and `id-token: write`, on a workflow that runs on `push` with no `environment:` required reviewers.
     - Bot or automation accounts allowed to bypass branch protection or rulesets.
     - `npm install` / `npm ci` without `--ignore-scripts`, so a `postinstall` hook added to `package.json` runs.
@@ -250,9 +251,21 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     - Tokens that can change workflow files: a classic PAT needs the `workflow` scope, a fine-grained token needs
       Workflows write. Without it, a stolen token can still edit the scripts above. For keys and tokens alike, Actions
       must be enabled and no ruleset may block the push.
+    - **Commit-back.** A job that runs branch or same-repo PR code with `contents: write` (explicit, or a repo default
+      of `write`) and `actions/checkout` lacking `persist-credentials: false`. Planted code can push stolen data back
+      to the repo as a commit, with no external egress. **Critical** only when that job holds
+      secrets; without them, a hardening note. Fix: `permissions: contents: read` and `persist-credentials: false` on
+      test jobs. That stops the commit, not an encrypted dump printed to the job log, so also keep secrets out of test
+      jobs or behind an environment with required reviewers. Fivetran's Terraform provider (December 2026) is the
+      precedent.
+    - **Init-time code in test builds.** Go `init()` in any package `go test ./...` compiles into a test binary, not
+      only `_test.go` files; Python `conftest.py` and import-time code; JS test setup files. All of it runs before the
+      first test, and before a review bot that starts alongside CI can step in. Review those files like workflow files.
     Fix: deploy keys read-only by default, and unused write keys removed; secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
     requests for `.github/workflows/**` and those CI scripts; no bypass for bots; `--ignore-scripts` on CI installs;
-    fine-grained, short-lived tokens for bots. A probe PR, the campaign's commit messages, or a missing run number
+    fine-grained, short-lived tokens for bots. Egress controls and log masking do not close this: encrypted dumps can
+    leave through commits, artifacts and public logs on GitHub itself. A stolen writer can also edit a job's
+    `permissions:` on their own branch, so keep the secrets out of test jobs. A probe PR, the campaign's commit messages, or a missing run number
     is a live incident: hand it to `incident-triage`.
 
 ## Step 5 — Platform facts
@@ -317,7 +330,8 @@ Close every candidate with one verdict, as defined in [references/findings-forma
 
 Gaps with no traced path are **hardening notes**, not records: missing top-level `permissions:` on a `push`-only
 workflow, a tag-pinned third-party action in a job with a read-only token and no secrets, no `concurrency:` limit,
-`persist-credentials` on with no artifact upload.
+`persist-credentials` on with no artifact upload, unless the job runs branch or PR code with `contents: write` and holds
+secrets (check 13).
 
 4. **Severity** follows [references/severity-calibration.md](references/severity-calibration.md), on `confirmed` only,
    and `overall` ≤ impact. Rate by what the job holds:
@@ -326,7 +340,8 @@ workflow, a tag-pinned third-party action in a job with a read-only token and no
      whose runner can write a cache that a release, publish, `contents: write`, or `id-token: write` workflow
      restores, even when the agent job's own `permissions:` are read-only.
      For `compromised-writer`, critical is the only finding severity: one stolen write token can reach publish
-     credentials, cloud OIDC, or org secrets with no human gate. Anything short of that stays a hardening note.
+     credentials, cloud OIDC, or org secrets with no human gate, or the secrets of a job with a commit-back path.
+     Anything short of that stays a hardening note.
    - **High**: an outsider gets a repo write token or repository secrets.
    - **Medium**: an unpinned third-party action in a privileged job (likelihood depends on an upstream compromise), or
      a gate that only maintainers can reach.
@@ -445,6 +460,7 @@ already say.
 - AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10): attacker-created actions in the victim's own namespace. Vendor research, not re-verified
 - [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12): an off-branch tag from a hijacked maintainer account, published by the project's own release workflow. As supplied with issue #386, not re-read
 - [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16), [SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity) and GitHub Docs, [deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys): a stolen write deploy key that brought its own workflow. As supplied with issue #393, not re-read
+- [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10): commit-back through the job's own token, encrypted job-log dumps, and a Go `init()` payload
 - Shared references (copied in at build time): [findings-format.md](references/findings-format.md), [findings.schema.json](references/findings.schema.json), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md)
 - This skill: [references/checks.md](references/checks.md), [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md), [references/gitlab-circleci.md](references/gitlab-circleci.md), [references/worked-examples.md](references/worked-examples.md)
 

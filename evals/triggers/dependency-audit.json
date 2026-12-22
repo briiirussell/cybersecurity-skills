@@ -14,7 +14,8 @@
     "our README and docs say pip install acme-utils, but that package is local to this repo and the rest are on a private registry. Is that a dependency confusion risk?",
     "npm install hit a 404 and the coding agent kept retrying similar package names until one installed. Is this package safe, and how do we stop that supply chain risk?",
     "run a dependency audit on our Python site-packages: someone added anthropic-utils to requirements.txt. Is this package safe, or is it a lookalike that installed into the anthropic SDK import directory?",
-    "claude-utils 1.0.3 asked for an API key during pip install. Is it a known malicious package, and which other Python dependencies do we check in site-packages?"
+    "claude-utils 1.0.3 asked for an API key during pip install. Is it a known malicious package, and which other Python dependencies do we check in site-packages?",
+    "the fivetran/fivetran Terraform provider's release-signing key was reported as likely exposed in a CI compromise. Which package version is safe to pin in .terraform.lock.hcl, and how long do we hold it for this supply chain risk?"
   ],
   "near_miss": [
     {

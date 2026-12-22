@@ -123,7 +123,30 @@ privilege without that path is a hardening note: recommend `permissions: {}` or 
 per-job grants.
 
 `actions/checkout` stores the token in `.git/config` unless `persist-credentials: false`. That matters when a later
-step uploads the workspace as an artifact (zizmor `artipacked`) or runs PR code.
+step uploads the workspace as an artifact (zizmor `artipacked`) or runs PR code. Newer major versions of the action
+keep the token in a separate file on the runner; code in the same job can still use it.
+
+**Test jobs that keep the token and can write contents.** Find the jobs that run branch or PR code, then the workflows
+that never turn credential storage off, then the scope:
+
+```bash
+rg -n 'go test|pytest|npm test|npm run test|make test' $WF
+rg --files-without-match 'persist-credentials: false' $WF
+rg -n 'contents: write|write-all' $WF
+# portable
+grep -rnE 'go test|pytest|npm test|npm run test|make test' $WF
+grep -rL 'persist-credentials: false' $WF
+grep -rnE 'contents: write|write-all' $WF
+# platform read, which prompts: the scope a job gets when no permissions: block applies
+gh api repos/OWNER/REPO/actions/permissions/workflow --jq '.default_workflow_permissions'
+```
+
+The second command works per file. A workflow with two checkouts can set the option on one and miss the other, so read
+each checkout in a test workflow. A job with all three (branch or PR code, stored token, `contents: write`) gives a
+stolen writer a way to push data out through the repo. With secrets in the job, record it once, as
+[compromised-writer](#13-compromised-writer), Critical. With no secrets, it is a hardening note. If the default
+permission hasn't been read, it is `needs_validation`. Fork PRs get a read-only token by default, so this path needs
+write access to the repo.
 
 ## 4. unpinned-action
 
@@ -630,13 +653,44 @@ the ones existing workflows reference. A write key on a repo whose reachable sec
 GitHub attributes a deploy-key push to the person who created the key, so the activity log can point at the wrong
 person. Before blaming an account, use `incident-triage` ("Deploy-key attribution").
 
-**Critical** when that single token can reach publish credentials, cloud OIDC, or org secrets with no human gate.
-Otherwise a hardening note: there is no traced path until the token is actually stolen. Do not open a pull request
+**The repo as the way out.** Stolen data doesn't need an outside server. On 2026-12-08/09 three accounts with write access
+pushed six payloads to `fivetran/terraform-provider-fivetran` and `fivetran/go-fivetran`. Nothing was merged. Four ran in
+the existing `go test` workflow; two workflow-file attempts failed with zero jobs.
+
+- **Commit-back.** Two payloads encrypted their dump and pushed it to the repo as a commit, using the job's own
+  `GITHUB_TOKEN` that `actions/checkout` had left in `.git/config`. Find these jobs with the section 3 commands.
+- **Encrypted log dumps.** Two more printed theirs to public job logs. Log masking looks for the secret's known text, so
+  it misses encrypted output.
+- **Egress controls see nothing.** An allowlist such as Harden-Runner's has to permit GitHub, and that is where the
+  data went.
+- **Init-time code.** One payload was an `init()` in a non-test package. Go runs `init()` in the package under test and in
+  everything it imports, before the first test. Python `conftest.py` and import-time code, and JS test setup files
+  (Jest `setupFiles`, Vitest `setupFiles`), behave the same way. A review that only reads `_test.go` files misses it.
+- **Review bots were too late.** They flagged three of four PRs within 90 seconds, after the data had left. A bot that
+  starts with CI is detection. Prevention is a job with nothing to steal.
+
+```bash
+rg -n '^func init\(\)' -g '*.go'
+rg --files -g 'conftest.py' -g 'jest.config.*' -g 'vitest.config.*' -g '*setup*.ts' -g '*setup*.js'
+```
+
+An `init()` is normal Go. In a PR or branch diff, look for a new one that reads the environment, runs a command, or
+opens a network connection.
+
+**What the token settings stop.** `contents: read` and `persist-credentials: false` stop commit-back through the job's
+token. They do not stop log exfiltration: planted code can still print an encrypted dump of any secret the job can read
+to the job log. A writer can also edit the workflow on their own branch, `permissions:` included: one payload changed
+`testing.yml` to pass `GPG_PRIVATE_KEY` and `PASSPHRASE` to the test step. So also keep secrets out of test jobs, or put
+them in an environment with required reviewers. Keep signing keys there too, and out of repo-level secrets.
+
+**Critical** when that single token can reach publish credentials, cloud OIDC, or org secrets with no human gate, or
+when a job that holds secrets also has the commit-back path. Otherwise a hardening note: there is no traced path until the token is actually stolen. Do not open a pull request
 or push a commit to prove it.
 
 **Fix:** secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
 requests for `.github/workflows/**` and the CI scripts the workflows run; no bypass for bots; `--ignore-scripts` on
-CI installs; fine-grained, short-lived tokens for bots. Make deploy keys read-only by default, remove write keys nobody
+CI installs; fine-grained, short-lived tokens for bots. Give test jobs `permissions: contents: read` and
+`persist-credentials: false`, and keep secrets out of them or behind required reviewers. Make deploy keys read-only by default, remove write keys nobody
 uses, and limit who can create branches where a write key has to stay. Searching for the campaign's pull requests, commit
 messages, and missing run numbers is `incident-triage` (see `incident-triage/references/dev-tool-compromise.md`).
 
@@ -714,5 +768,7 @@ Own-namespace actions: AIR Research Lab, ["AI Hulud"](https://www.air.security/b
 Releases on tag push: [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12). As supplied with issue #386, not re-read. The controls table and verdicts are this repo's.
 
 Write deploy keys: [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16), [SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity), and GitHub Docs, [deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys). As supplied with issue #393 (checked 2026-12-17), not re-read. The rating is this repo's.
+
+Commit-back and init-time payloads: [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10). The ratings are this repo's.
 
 Runner reach and sandboxes, read 2026-11-29: Dan Robinson (Detail), [post of 2026-11-19](https://x.com/danlovesproofs/status/2123534956588892560) (as summarized in issue #319; not re-read); Cognition, [Introducing SWE-2.1](https://cognition.com/blog/swe-2-1) (2026-11-24), section "Securing training infrastructure". Both are companies' own reports.
