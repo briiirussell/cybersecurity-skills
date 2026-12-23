@@ -21,8 +21,8 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.23.0 | 2026-12-22 |
-| log-watch | 1.3.0 | 2026-11-29 |
+| incident-triage | 1.24.0 | 2026-12-22 |
+| log-watch | 1.4.0 | 2026-12-22 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
@@ -41,13 +41,26 @@ Current versions of all skills. Agents can compare against local versions to che
 | security-start | 1.0.0 | 2026-10-27 |
 | siem-detection | 1.1.0 | 2026-11-18 |
 | soc-operations | 1.0.4 | 2026-10-26 |
-| threat-hunting | 1.6.0 | 2026-12-22 |
+| threat-hunting | 1.7.0 | 2026-12-22 |
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.154.0 (2026-12-22)
+
+Intrusions driven by an AI agent can run several attack chains at once and come back through new paths after a block. In several ARTEX-driven Storm-0940 intrusions, Microsoft saw privileged access in less than three hours. The containment advice now covers that pace, and the hunts cover the web server as well as the cloud account. No CVE. incident-triage 1.24.0, threat-hunting 1.7.0, log-watch 1.4.0 (#370).
+
+**Added**
+- incident-triage Step 2 "Machine-speed intrusions": contain identities and hosts in parallel rather than relying on IP blocks first, assume more than one chain, keep watching after containment, pre-approve urgent actions in the IR plan, and rotate keys in old backups and exports.
+- threat-hunting "Web foothold": web server processes starting shells, new scripts in web or upload directories (including through a redirected database log), short-lived web shells with incrementing names, and outbound calls to webhook or file-sharing services.
+- threat-hunting `references/agent-speed-aws.md`: the default ARTEX web user agents `artex-enrich/*` and `norma/*`, which raise confidence and must never be the only alert.
+- log-watch D4b: Microsoft's starting web hunt (100 or more distinct paths with 50 or more client errors from one IP in one minute) as the high-volume end. D4b's own threshold is unchanged.
+- One trigger prompt each for incident-triage and threat-hunting.
+
+Sources: [Microsoft Threat Intelligence, ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25) and [CrowdStrike, VAPOR PANDA](https://www.crowdstrike.com/en-us/blog/vapor-panda-uses-artex-to-scale-global-campaign/) (2026-10-29).
 
 ### 1.153.0 (2026-12-22)
 
