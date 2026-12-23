@@ -205,6 +205,15 @@ Hunt the burst as one unit. A valid identity that issues hundreds of `List` / `G
 - **Public Cognito pools.** A burst of `SignUp` / `PreSignUp` trigger failures, then `CognitoIdentityCredentials` sessions trying `ListBuckets`, `ListSecrets`, `ListFunctions`, `DescribeLogGroups`.
 - **Scripting SDK from a new hosting ASN.** A Boto3/Botocore or curl user agent from a hosting provider never seen for that identity raises confidence. User agents are trivial to change. Never use one alone.
 
+**Web foothold.** The same agents also break in through web apps, so hunt the server as well as the cloud account. These are the system-side signs Microsoft published for ARTEX (November 2026). None of them depends on an agent being involved.
+
+- **Web server process starting a shell.** `php-fpm`, `httpd` / `apache2`, a Java app server or `w3wp.exe` as the parent of `sh`, `bash`, `cmd.exe` or PowerShell. Some apps do this normally (image conversion, PDF export), so baseline each app first.
+- **New or changed scripts in web or upload directories.** `.php`, `.jsp`, `.aspx` and similar, outside a deploy. Include files written by a database process after its log path was pointed at a web directory.
+- **Short-lived web shells with incrementing names.** Several in a row, each running a different command, as the agent fixes errors until one runs cleanly. Search file-creation events, because the files may already be gone from disk.
+- **Outbound requests from the server to webhook or file-sharing services.** Check egress logs against the collector domain list in `secrets-audit` (webhook.site and others), and add the file-sharing services your servers have no reason to call.
+
+The request side of the same activity is `log-watch` D4b. Two default ARTEX user agents can raise confidence but must never be the only alert: [web user agents](references/agent-speed-aws.md#artex-web-user-agents-microsoft-november-2026).
+
 **Web foothold to cloud.** When you find a web shell or an app compromise, pull the app's credentials (config files, env vars, SDK profiles, Secrets Manager references) and hunt each one in CloudTrail from the compromise time forward. Arctic Wolf saw cloud activity begin soon after config discovery.
 
 Dated indicators, and the remediation that already lives in `cloud-audit`, `iam-audit`, and `incident-triage`: [references/agent-speed-aws.md](references/agent-speed-aws.md). A small team without a SIEM pages a narrower form of the denial burst and the secret read with `log-watch` (D11).
@@ -285,7 +294,7 @@ Dated indicators, and the remediation that already lives in `cloud-audit`, `iam-
 - [Microsoft Threat Intelligence, ClickFix campaign with an AI coding agent](https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/) (2026-12-08) — OpenCode as an attacker-installed runtime on Windows (AP6)
 - [Jamf Threat Labs, LawfulRAT](https://www.jamf.com/blog/lawfulrat-macos-rat/) (2026-12-07) — global Git hooks and DevTools-driven browser profiles on macOS
 - [Arctic Wolf Labs, AntiFox alert pack](https://github.com/rtkwlf/wolf-tools/tree/main/pack_alerts/202611-antifox-alibaba-hosted-platforms-facilitate-web-cloud-intrusions) (2026-11-10) — burst shape and embedded successes
-- [Datadog Security Labs, "On the hunt for ARTEX"](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) (2026-11-09) — anonymous S3 reads, `FilterLogEvents`, Cognito, perishable IOCs in [references/agent-speed-aws.md](references/agent-speed-aws.md)
+- [Microsoft Threat Intelligence, ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25) — web foothold signs and default web user agents- [Datadog Security Labs, "On the hunt for ARTEX"](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) (2026-11-09) — anonymous S3 reads, `FilterLogEvents`, Cognito, perishable IOCs in [references/agent-speed-aws.md](references/agent-speed-aws.md)
 
 ## Reference files
 

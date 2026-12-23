@@ -103,6 +103,28 @@ created the key. Before concluding that person's account was compromised, list t
 (`gh api --paginate repos/OWNER/REPO/keys`, which prompts) and look for `read_only: false`:
 [deploy-key attribution](references/dev-tool-compromise.md#deploy-key-attribution).
 
+**Machine-speed intrusions.** Use this when the alert is a burst: `log-watch` D4b or D11, or a `threat-hunting`
+agent-speed hunt. An AI agent may be driving. In several ARTEX-driven Storm-0940 intrusions, Microsoft saw privileged
+access less than three hours after initial targeting.
+
+1. **Contain identities and hosts in parallel.** Prioritize identity and credential containment (revoke sessions, disable
+   or rotate compromised keys) alongside isolating affected hosts or routes. Keep replacement credentials off a host that
+   is still compromised. Don't rely on IP blocks first: alone they are short-lived, because these actors rotate through
+   VPN, proxy and Tor exits (T1090). If a credential-stealing worm may have run, follow "Check before you revoke" above
+   first.
+2. **Assume more than one chain.** Microsoft saw two or three active at once. Scope the web app, cloud credentials, CI
+   and mail in parallel, not one after another.
+3. **Keep watching after containment.** Expect new attempts through other paths. Hold the incident open and keep the
+   burst detections paging for a window the team picks after the first block. Microsoft gives no fixed number.
+4. **Decide ahead of time what can run without waiting.** The window is hours, not days. The IR plan should name
+   pre-approved actions and who may take them: disable a key, revoke sessions, put a route in maintenance mode. That is
+   the go-ahead the Authorization section asks for, given in advance. Anything not on the list still needs the incident
+   lead.
+5. **Rotate old copies too.** Keys in historical backups, directory exports and old dumps stay live until rotated. In
+   CrowdStrike's VAPOR PANDA case, the operator gave the agent a 2022 mail-server directory export whose authentication
+   keys had likely not been rotated, and the agent forged an admin token. Cover signing keys, preauthentication keys and
+   service credentials.
+
 Contain without tipping off an active attacker when you can: if they're still inside, coordinate the isolate,
 disable and rotate steps to happen together, or they'll pivot to the persistence you haven't found.
 
@@ -280,7 +302,7 @@ Triage ends when the incident is contained and scoped. Record, for the next owne
 - [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10) — stolen secrets sent out through the repo itself
 - [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) and [The Register](https://www.theregister.com/security/2026/12/07/hashicorps-keys-to-the-kingdom-allegedly-nicked-in-github-raid/5314969) (2026-12-07) — HashiCorp bot accounts, encoded secrets in job logs
 - [Jamf Threat Labs, LawfulRAT](https://www.jamf.com/blog/lawfulrat-macos-rat/) (2026-12-07) — global Git hooks, a watchdog LaunchAgent and DevTools-driven browser profiles on macOS
-- GitHub Docs, [REST API endpoints for deploy keys](https://docs.github.com/en/rest/deploy-keys/deploy-keys)
+- [Microsoft Threat Intelligence, ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25) and [CrowdStrike, VAPOR PANDA](https://www.crowdstrike.com/en-us/blog/vapor-panda-uses-artex-to-scale-global-campaign/) (2026-10-29) — machine-speed intrusions: parallel chains, re-entry after containment, old keys in exports- GitHub Docs, [REST API endpoints for deploy keys](https://docs.github.com/en/rest/deploy-keys/deploy-keys)
 
 ## Reference files
 

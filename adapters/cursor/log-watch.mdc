@@ -73,7 +73,7 @@ Starter thresholds are deliberately conservative. Run every detection in **shado
 
 D12 is for apps that run Next.js. One shape targets a patched bug (CVE-2025-29927); the other tries the image optimizer as an SSRF proxy to the metadata address, which a current version and a tight `images` config refuse. Automated scanners sweep both, so a hit is mostly a prompt to check the version, the image config, and where the app is hosted. Queries and the severity split: [references/detections.md](references/detections.md).
 
-D4b is a free tripwire: it says someone is looking, it blocks nothing, and a capable agent can skip the obvious paths. Rule out a real `.env` or `.git` exposure first (`owasp-audit`), and if you put a decoy at a probe path, it serves only made-up values. Queries and limits: [references/detections.md](references/detections.md).
+D4b is a free tripwire: it says someone is looking, it blocks nothing, and a capable agent can skip the obvious paths. Its threshold is the low, early end. Microsoft's starting hunt for ARTEX is the high-volume end: one client IP requesting 100 or more distinct paths with 50 or more client errors in one minute. Rule out a real `.env` or `.git` exposure first (`owasp-audit`), and if you put a decoy at a probe path, it serves only made-up values. Queries and limits: [references/detections.md](references/detections.md).
 
 D10 matters because exfiltration from a compromised dependency or a prompt-injected agent usually goes to one of these. Only add it if egress logs exist; don't pretend.
 
@@ -259,7 +259,7 @@ Optional scaffold: a GitHub Actions workflow plus a single-file Python runner wi
 - @astuyve on X (2026-10-26), quoted by @jessethanley: agent reading CloudTrail/SIEM every ~5 minutes with a cheap-classifier-then-strong-model pipeline (paraphrased)
 - AWS CloudTrail `lookup-events` CLI reference and CloudTrail event record contents. `LookupEvents` returns management events only ([API reference](https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_LookupEvents.html)); Secrets Manager logs `GetSecretValue` ([CloudTrail entries](https://docs.aws.amazon.com/secretsmanager/latest/userguide/cloudtrail_log_entries.html))
 - Arctic Wolf Labs AntiFox pack and Datadog's ARTEX article — the burst shape D11 is the small-team slice of. Hunt procedure and perishable IOCs: `threat-hunting`
-- GitHub REST API: organization audit log; GitHub Actions `schedule` event docs
+- [Microsoft Threat Intelligence, ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25) — the high-volume web hunt cited with D4b- GitHub REST API: organization audit log; GitHub Actions `schedule` event docs
 - Vercel CLI `logs` and Cron Jobs docs
 - Stripe API: List events; PagerDuty Events API v2; Pushover Message API
 - Anthropic pricing page (re-check before quoting costs)

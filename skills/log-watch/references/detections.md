@@ -189,6 +189,8 @@ awk '$7 ~ /^\/(\.env|\.git|wp-admin|wp-login\.php|admin|api\/internal)|\.(bak|sq
 
 Run it by hand over a normal day first: count how many sources cross the line, and set the threshold above that. Starter: ≥8 distinct probe paths from one source in 10 minutes → medium, one page per source. Add the app's own never-served names to the pattern (an old admin path, a retired API version); those are the highest-signal tripwires because no generic scanner list has them. Dedupe key: `D4b:ip:<ip>`.
 
+The high-volume end: Microsoft's [starting hunt for ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25) is one client IP requesting **100 or more distinct paths with 50 or more client errors (4xx) in one minute**. It counts distinct paths in general, not only the probe list, so it can catch fuzzing that avoids the obvious names. D4b catches the slower, smaller sweep. Keep D4b's threshold, and add this one if your logs carry client IP, path and status. Tune both on a normal day, since a crawler following stale links can cross it.
+
 Honest limits:
 - `/.env` and `/.git/config` hits are constant background noise from old scanners. A single hit is not an agent.
 - This tells you someone looked. It blocks nothing, and a capable agent that skips the obvious paths won't trip it.
