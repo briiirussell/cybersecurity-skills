@@ -15,7 +15,17 @@
     "Railway RCA says to check vendor build history, not just dashboard env vars, and rotate keys",
     "vendor AI breach: zero data retention didn't cover our Notion Insights transcripts",
     "we got a Fireworks notice about stored chats sent for classification, what do we rotate?",
-    "vendor breach: Cursor's incident report told us to rotate keys after its AI provider was hacked, what do we do first?"
+    "vendor breach: Cursor's incident report told us to rotate keys after its AI provider was hacked, what do we do first?",
+    "incident triage: malware detected on a developer laptop, an AI Hulud style worm. What do we check before revoking the stolen token, in case revoking it wipes the home directory?",
+    "incident triage: malware detected on a developer Mac that ran zotero-mcp-server 0.18.1. Which indicators of compromise do we check without launching it, and how do we contain the incident?",
+    "incident triage: malware detected on a developer's Windows laptop. Defender alerted on Trojan:Win64/DLLHijack.MK!MTB and there's a RuntimeBroker.exe in C:\\ProgramData\\Windows\\Microsoft after they installed a coding-agent skill. How do we contain it?",
+    "incident triage: our CI sealing key was compromised, and a deploy key pushed workflows under a maintainer's name. Was their account compromised too? We left some keys unrevoked after the last security incident and they may share key material. How do we contain the incident?",
+    "we think our CI was compromised like Fivetran's. A short-lived branch committed testdata/acceptance_environment.json, and the job logs have compat-check: lines with long encrypted blobs, but no outbound connections. Which indicators of compromise do we check, and how do we contain the incident?",
+    "HashiCorp suspended HCP Terraform after unauthorized access in HCSEC-2026-64 and our production workspaces are locked out. How should we triage and contain the incident right now?",
+    "one of our bot accounts opened and closed a PR in two seconds with a zz_probe_6582_test.go file. The job log had long base64 and hex strings, and now the run page is a 404. Were we compromised, and how do we contain the incident?",
+    "malware detected on a Windows laptop after someone pasted a ClickFix command. A PDFViewerMaintenance scheduled task runs run-ai.ps1 every hour and starts OpenCode, which nobody installed. How do we contain the incident?",
+    "malware detected on a developer's Mac after they opened a fake TradingView app. git config --global --get core.hooksPath returns ~/.githooks and something is driving Chrome with --remote-debugging-port. How do we contain the incident, and is changing passwords enough?",
+    "active incident: a denial burst paged us, we blocked the IP, and the attacker came back from a Tor exit twenty minutes later through a different app. It looks like an AI agent running several attack paths at once. What do we contain first, sessions and keys or the network?"
   ],
   "near_miss": [
     {

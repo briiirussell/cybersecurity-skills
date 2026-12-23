@@ -10,7 +10,7 @@ Audit how cryptography is implemented in an application — algorithm choices, p
 
 Most crypto failures are not "they used MD5." Most failures are: right primitive, wrong mode (ECB instead of GCM), right algorithm, wrong parameter (PBKDF2 with 1,000 iterations in 2026), right library, wrong call order (init the cipher after the data was loaded).
 
-Cross-references: `owasp-audit` A04 (baseline) + A07 (timing-safe comparison), `secrets-audit` (key storage), `iam-audit` (KMS / HSM patterns), `native-code-review` (memory safety in C, C++ and Rust crypto code, and wiping secrets from memory), `fuzzing-harness` (round-trip and tamper-rejection property tests for encode/decode and sign/verify).
+Cross-references: `owasp-audit` A04 (baseline) + A07 (timing-safe comparison), `secrets-audit` (key storage), `iam-audit` (KMS / HSM patterns), `native-code-review` (memory safety in C, C++ and Rust crypto code, and wiping secrets from memory), `patch-sweep` (Node.js runtime floors for TLS and crypto CVEs), `fuzzing-harness` (round-trip and tamper-rejection property tests for encode/decode and sign/verify).
 
 ## Authorization
 
@@ -63,6 +63,7 @@ Wrong IV / nonce handling is one of the top three sources of "the crypto looks r
 - **JWT:** verify `alg` is exactly what your code expects. Never call `jwt.decode` and use the claims without `jwt.verify`. Many libraries accept `alg: none` (un-signed) by default — verify the library version doesn't have this
 - **Webhook signatures:** verify the signature BEFORE doing anything else with the body. Many implementations parse-then-verify, leaving a JSON-parsing attack surface
 - Constant-time comparison for the signature byte string
+- **Untrusted PEM in Node:** a caller-supplied key or cert passed to `crypto.createPublicKey()`, `crypto.verify()`, `Verify#verify()`, `publicEncrypt()`, `publicDecrypt()` or `encapsulate()` can hang the process below Node 22.24.0 / 24.24.0 / 26.15.0 (CVE-2026-143948), and `try/catch` does not help. Until the runtime is patched, reject PEM with `Proc-Type` or `DEK-Info` headers, or parse it off the request path. Patch to the floors in `patch-sweep`, which are higher for 26.x
 - Timestamp tolerance window — accept signatures from within ± 5 minutes (Stripe, GitHub, Slack all do this), not "forever" (replay attack)
 - See `owasp-audit` A04 type-coercion in signature paths (`parseInt → NaN`)
 - Grep for: `jwt.decode` (without subsequent `verify`), `alg: 'none'`, `verify.*sig` without `timingSafeEqual` nearby
@@ -80,6 +81,7 @@ Wrong IV / nonce handling is one of the top three sources of "the crypto looks r
 - **Versions:** TLS 1.3 preferred, TLS 1.2 minimum, refuse TLS 1.0 / 1.1 / SSLv3 / SSLv2
 - **Cipher suites (TLS 1.2):** ECDHE only, AEAD ciphers only (AES-GCM, ChaCha20-Poly1305). Reject CBC, RC4, NULL, EXPORT, anonymous
 - **Certificate validation:** `VERIFY_PEER`, full chain, hostname check enabled (see `owasp-audit` A04 for managed-service caveat)
+- **mTLS in Node app code:** `socket.authorized` is not an identity check by itself. Tie identity to the verified chain, and prefer `rejectUnauthorized: true`. CVE-2026-143942 (same fixed versions as CVE-2026-143948 above) needs all of these: `requestCert: true`, a configured `ca`, `rejectUnauthorized: false`, TLS 1.2 renegotiation, and app code that authenticates users from `socket.authorized` plus the peer cert. A client could then renegotiate to an untrusted cert and stay `authorized: true`. If one is missing, don't report the CVE
 - **Certificate pinning:** for high-trust connections (mobile apps to your backend, sensitive internal services); pair with backup pin (rotation)
 - **HSTS preload:** verified every subdomain serves HTTPS first; preload submission is sticky (months to remove)
 - **OCSP stapling** for performance and privacy
@@ -192,8 +194,10 @@ Write `findings.json` first and validate it. Render the report from it, plus you
 [Summary of saved testssl.sh / sslyze output, with the evidence file path, or "not run"]
 
 ### Key inventory
-| Key | Purpose | Location | Algorithm | Rotation |
-|-----|---------|----------|-----------|----------|
+| Key | Purpose | Location | Algorithm | Rotation | Swap path | Controlled by | Data lifetime |
+|-----|---------|----------|-----------|----------|-----------|---------------|---------------|
+
+Swap path: what changing the algorithm would take (a config flag, a library upgrade, re-issuing a cert, rotating the JWT signing key while old tokens expire, coordinating with clients or partners). Controlled by: the app, the platform or provider, or a third party or network. Data lifetime: how long the data a key protects stays confidential, for anything someone could record now and decrypt later. A high-stakes key with no swap path is a hardening note, not a finding.
 
 ### Prioritized remediation plan
 1. [Critical / High confirmed findings]
@@ -210,7 +214,10 @@ Dispositions for confirmed findings (set later, usually by `finding-triage`): Fi
 - Refuse to help break, weaken, or build backdoors into cryptography
 - For TLS testing — only test endpoints the user has authorization for
 - If the audit surfaces a fundamentally broken design (custom crypto, ROT13-as-protection), the recommendation is "replace, don't patch" — don't try to incrementally improve broken designs
-- Quantum-resistant migration: track NIST PQC standardization but don't recommend specific PQC primitives until they're standardized and library-supported; the field is changing
+- Post-quantum: ML-KEM, ML-DSA and SLH-DSA are final NIST standards (FIPS 203, 204, 205, August 2024), and OpenSSL 3.5 LTS supports all three. The classical choices under "Algorithm and mode" stay the default.
+  - **Key exchange:** where the app runs its own TLS, prefer a terminator that offers hybrid X25519MLKEM768 (Chrome has offered it by default since Chrome 131). On a managed edge (Vercel, Cloudflare, the Heroku router) it's the provider's setting: record it as platform-controlled, not as a finding.
+  - **Signatures:** check library and platform support before recommending a swap to ML-DSA or SLH-DSA. Chrome isn't adding standard post-quantum X.509 certificates to its root store and is working on Merkle Tree Certificates instead. For now record signatures as "watch".
+- Unconfirmed cryptanalysis claims: don't file findings, rotate keys or change algorithms because of a rumor or a social post. Wait for a primary source (the paper, NIST, a CIRG statement, or the library's or vendor's own advisory), record whether it's a theoretical improvement or a practical break at deployed key sizes, then use the key inventory to find what's affected.
 
 ## References
 
@@ -224,4 +231,7 @@ Dispositions for confirmed findings (set later, usually by `finding-triage`): Fi
 - "Cryptography Engineering" — Ferguson, Schneier, Kohno (the book to read)
 - "Real-World Cryptography" — David Wong
 - libsodium / Tink / BoringSSL documentation
+- NIST [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) (ML-KEM), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) (ML-DSA), [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) (SLH-DSA); [OpenSSL 3.5 release](https://openssl-library.org/post/2025-04-08-openssl-35-final-release/); [Cloudflare PQC support](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/) (Chrome X25519MLKEM768 and certificates), checked 2026-11-29
+- [Node.js security releases, 2026-12-09](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) (CVE-2026-143942, CVE-2026-143948)
+- [Cryptography Incident Review Group](https://cirg.org/) (no statement published as of 2026-11-29)
 - Shared references (copied into `references/` at build time): [findings-format.md](references/findings-format.md), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [findings.schema.json](references/findings.schema.json)

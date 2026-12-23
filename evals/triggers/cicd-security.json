@@ -10,7 +10,12 @@
     "review our GitLab CI pipeline for security problems",
     "our issue-labeler runs codex in a read-only sandbox, but the release workflow restores the Actions cache. Does ACTIONS_RUNTIME_TOKEN make that critical?",
     "a bot account can bypass branch protection and a stolen write token can push to any branch; what secrets and id-token can that one push reach?",
-    "our workflows still say uses: actions/checkout@v4 but we committed .github/workflows/actions.lock — does that count as pinned, and what does gh actions-lock not cover?"
+    "our workflows still say uses: actions/checkout@v4 but we committed .github/workflows/actions.lock — does that count as pinned, and what does gh actions-lock not cover?",
+    "is this workflow safe? every GitHub Actions workflow got a new step, uses: our-org/deploy-pipeline-action@v1, with env: secrets OPS_GITHUB_TOKEN and DEPLOY_PAT, and nobody remembers creating that repo",
+    "is this workflow safe? our GitHub Actions release.yml publishes to PyPI and GHCR on any tag push with OIDC id-token. Could a stolen write token push a tag that isn't on main and ship it?",
+    "audit our GitHub Actions repos for write SSH deploy keys: like a stolen write token, could one push a branch with its own workflow and steal our CI secrets?",
+    "audit our GitHub Actions PR test workflows: they run go test with contents: write and checkout leaves the GITHUB_TOKEN in .git/config. Could a stolen write token plant a Go init() in a non-test package and push our secrets back to the repo as a commit?",
+    "our release signing key is a repo-level GitHub Actions secret, not in an environment with a deployment-branch policy. Could a bot with a stolen write token push its own workflow on a new branch, or run a workflow_dispatch job with a script from that branch, and print the key as base64 or hex so log masking misses it?"
   ],
   "near_miss": [
     {

@@ -77,6 +77,37 @@ When the org runs Active Directory or a hybrid Entra tenant, list the Tier 0 ass
 - ABAC where the access decision depends on resource attributes (record owner, tenant, status) — ReBAC tools (Cerbos, OpenFGA, Oso, SpiceDB) when role explosion threatens
 - Permission checks logged for the audit trail
 
+### OAuth client registration and machine grants
+
+When the app runs its own OAuth 2.0 / 2.1 authorization server (remote MCP servers often do), read the registration, client-store and token handlers together:
+
+- **Public clients get no secret.** `/oauth/register` (Dynamic Client Registration, RFC 7591) never generates, stores or returns a `client_secret` when `token_endpoint_auth_method` is `none`, and never hashes an empty string into a stored secret.
+- **`client_credentials` checks the stored client twice.** The grant is in its registered `grant_types`, **and** it is confidential: method not `none`, and authenticated with the method it registered. Secret-based methods (`client_secret_basic`, `client_secret_post`, `client_secret_jwt`) need a non-empty provisioned secret. `private_key_jwt`, `tls_client_auth` and `self_signed_tls_client_auth` need a valid assertion or certificate, not a secret.
+- **Open registration can't hand out machine access.** Self-registering a `client_credentials` client needs admin approval or a registration key.
+
+Example: `mcp-memory-service` >= 10.20.0, < 11.8.2 (CVE-2026-157275 / GHSA-5p27-64mv-pr73, critical). Checks, evidence and verdict rules: [references/oauth-client-registration.md](references/oauth-client-registration.md).
+
+### Multi-mode authentication and SSO-only apps
+
+When an app supports both a local login and SSO, OIDC, JWT or proxy auth, check what happens once the local credential is gone:
+
+- **SSO-only still means auth is on.** The app's `authDisabled` or `signInRequired` decision covers every mode, not just the static or Basic credentials, and the SSO exchange always verifies signature and issuer.
+- **An unset local credential never matches.** The local login refuses everyone when nothing is configured, rather than accepting an empty username and password.
+- **No auth is an explicit choice.** Running unauthenticated needs its own setting, and startup fails when an enabled mode is incomplete.
+
+Example: `redis-commander` >= 0.7.0, < 1.0.2 (CVE-2026-157031 / GHSA-ffqj-cp2f-gx9w / GHSA-59pm-w6r9-r9qm). Checks, evidence, verdict rules and the migration test: [references/multi-mode-auth.md](references/multi-mode-auth.md).
+
+### OIDC login callbacks and account linking
+
+When an app maps an external OAuth or OIDC login to a local account, read every flow that ends in a session, not just the web callback:
+
+- **Identity is (`iss`, `sub`).** Flag a callback that finds the local user only by `email`, `preferred_username` or the part of the email before the `@`.
+- **No email lookup without `email_verified`.** It must be `true`, from an issuer trusted for that domain, before any lookup or auto-link. Secondary flows (Flow APIs, mobile callbacks, headless endpoints) are where the check goes missing.
+- **Linking needs proof of ownership.** The user signs in to the existing account first, or links from settings while signed in. A matching email isn't proof.
+- **Permissive defaults count.** Look for non-strict modes, an empty `allowedDomains` that allows everyone, and auto-create with an admin role.
+
+Examples: Hanko < 3.1.0 (CVE-2026-157933) and PiGallery2 >= 3.5.2, < 4.0.0 (CVE-2026-157907 / GHSA-9h9r-9997-89pw). Checks, greps, verdict rules and fix: [references/oidc-account-linking.md](references/oidc-account-linking.md).
+
 ### Common audit findings
 
 - **Role explosion** — every new requirement spawned a new role; nobody knows what they all do; nobody dares delete one
@@ -134,7 +165,7 @@ For a new project, design these in this order:
 3. **Set up the target in parallel.** New IdP / IAM Identity Center / etc. lives alongside the current setup. No cutover yet.
 4. **Pilot with a small group.** 5-10 people use the new path, find friction, fix it.
 5. **Migrate in waves.** By team or by app, not big bang. Each wave has a rollback procedure.
-6. **Deprecate the old path with a deadline.** Set a "by X date, the old IAM users are disabled" — and enforce it. Migrations without deadlines never finish.
+6. **Deprecate the old path with a deadline.** Set a "by X date, the old IAM users are disabled" — and enforce it. Migrations without deadlines never finish. After removing an app's local login, confirm that a request with no session is still refused ([references/multi-mode-auth.md](references/multi-mode-auth.md#during-an-sso-migration)).
 7. **Audit-trail the cutover.** Document who moved, when, what they had, what they got, who approved.
 
 ## Verify, then record
@@ -173,7 +204,7 @@ iam-audit/mfa-not-enforced/okta/acme.okta.com/policy/default-sign-on
 iam-audit/tenant-role-isolation/src/auth/can.ts/can
 ```
 
-Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`. Add a new one when none fits.
+Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`, `open-client-registration`, `client-grant-not-enforced`, `auth-mode-fail-open`, `empty-local-credential`, `mutable-claim-binding`, `unverified-email-link`, `permissive-oidc-matching`. Add a new one when none fits.
 
 **6. Domain fields go under `ext`:**
 
@@ -255,6 +286,9 @@ Write `findings.json` first (Audit mode). The report is rendered from it and nev
 - GCP IAM Best Practices
 - Microsoft Entra ID — privileged access strategy
 - Active Directory tiering and AD CS hardening: see [references/ad-tier0-paths.md](references/ad-tier0-paths.md) for its sources
+- OAuth client registration (RFC 7591, RFC 6749): see [references/oauth-client-registration.md](references/oauth-client-registration.md) for its sources
+- Multi-mode authentication and SSO-only apps: see [references/multi-mode-auth.md](references/multi-mode-auth.md) for its sources
+- OIDC login callbacks and account linking: see [references/oidc-account-linking.md](references/oidc-account-linking.md) for its sources
 - NIST SP 800-63 (Digital Identity Guidelines)
 - NIST SP 800-207 (Zero Trust Architecture)
 - OWASP Authentication Cheat Sheet

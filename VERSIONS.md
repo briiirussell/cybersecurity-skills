@@ -4,50 +4,870 @@ Current versions of all skills. Agents can compare against local versions to che
 
 | Skill | Version | Last Updated |
 |-------|---------|--------------|
-| agent-supply-chain-audit | 1.12.0 | 2026-11-18 |
+| agent-supply-chain-audit | 1.25.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.3.0 | 2026-11-18 |
-| breach-patterns | 1.2.0 | 2026-11-18 |
-| business-logic-testing | 1.1.0 | 2026-10-30 |
-| cicd-security | 1.3.1 | 2026-11-18 |
-| cloud-audit | 1.4.0 | 2026-11-18 |
+| api-audit | 1.8.0 | 2026-12-22 |
+| breach-patterns | 1.6.0 | 2026-12-22 |
+| business-logic-testing | 1.2.0 | 2026-11-29 |
+| cicd-security | 1.10.0 | 2026-12-22 |
+| cloud-audit | 1.6.0 | 2026-12-22 |
 | container-audit | 1.4.0 | 2026-11-18 |
 | control-audit | 1.2.1 | 2026-10-30 |
-| crypto-audit | 1.1.2 | 2026-10-27 |
+| crypto-audit | 1.3.0 | 2026-12-21 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.8.0 | 2026-11-18 |
+| dependency-audit | 1.17.0 | 2026-12-22 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
-| finding-triage | 1.4.0 | 2026-11-18 |
+| finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
-| iam-audit | 1.2.0 | 2026-10-27 |
-| incident-triage | 1.12.0 | 2026-11-18 |
-| log-watch | 1.1.0 | 2026-11-18 |
+| iam-audit | 1.5.0 | 2026-12-22 |
+| incident-triage | 1.24.0 | 2026-12-22 |
+| log-watch | 1.4.0 | 2026-12-22 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
-| osint-recon | 1.0.2 | 2026-10-26 |
-| owasp-audit | 1.9.0 | 2026-11-18 |
-| patch-sweep | 1.9.0 | 2026-11-18 |
+| osint-recon | 1.1.0 | 2026-11-29 |
+| owasp-audit | 1.26.0 | 2026-12-22 |
+| patch-sweep | 1.26.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
-| personal-opsec | 1.4.0 | 2026-11-18 |
+| personal-opsec | 1.6.0 | 2026-12-22 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
-| prompt-injection | 1.2.1 | 2026-10-27 |
-| recon | 1.0.1 | 2026-10-26 |
+| prompt-injection | 1.3.0 | 2026-11-29 |
+| recon | 1.1.0 | 2026-11-29 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
-| scanner-pipeline | 1.1.0 | 2026-10-30 |
-| secrets-audit | 1.9.0 | 2026-11-18 |
+| scanner-pipeline | 1.3.0 | 2026-11-29 |
+| secrets-audit | 1.12.0 | 2026-12-22 |
 | security-comms | 1.0.3 | 2026-10-26 |
 | security-start | 1.0.0 | 2026-10-27 |
 | siem-detection | 1.1.0 | 2026-11-18 |
 | soc-operations | 1.0.4 | 2026-10-26 |
-| threat-hunting | 1.4.0 | 2026-11-18 |
+| threat-hunting | 1.7.0 | 2026-12-22 |
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
-| web-pentest | 1.4.0 | 2026-11-18 |
+| web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.155.0 (2026-12-22)
+
+Two login bypasses published on 2026-12-22 share one mistake: the app picks the local account from an email or username nobody verified, instead of the provider's stable (`iss`, `sub`) pair. Hanko < 3.1.0 (CVE-2026-157933, CVSS 4.0 9.3) skipped the email verification check on Flow API logins. PiGallery2 >= 3.5.2, < 4.0.0 (CVE-2026-157907 / GHSA-9h9r-9997-89pw, CVSS 4.0 9.2 per the CNA, Moderate per the maintainer) matched by username or email local-part by default. KEV: not checked. iam-audit 1.5.0, owasp-audit 1.26.0, patch-sweep 1.26.0 (#410).
+
+**Added**
+- iam-audit "OIDC login callbacks and account linking", with a new `references/oidc-account-linking.md`: six checks, greps, a verdict table, remediation and both CVEs as worked examples. Three new finding classes: `mutable-claim-binding`, `unverified-email-link` and `permissive-oidc-matching`.
+- owasp-audit A07: federated login that trusts an email. `references/checklist-details.md` has the per-flow questions, greps, verdicts and a fix pattern.
+- patch-sweep Steps 4 and 5, with a new `references/oidc-email-linking-dec-2026.md`: finding installs, verdict tables, interim measures and a close rule that includes reviewing accounts linked or created while vulnerable. PiGallery2 also needs strict security and allowed domains after the upgrade.
+- One trigger prompt each for iam-audit, owasp-audit and patch-sweep.
+
+Sources: [CVE-2026-157933](https://cve.now/CVE-2026-157933), [VulnCheck on Hanko](https://www.vulncheck.com/advisories/hanko-before-3.1.0-account-takeover-via-unverified-third-party-email-linking), [CVE-2026-157907](https://cve.now/CVE-2026-157907) and [GHSA-9h9r-9997-89pw](https://github.com/bpatrik/pigallery2/security/advisories/GHSA-9h9r-9997-89pw), checked 2026-12-22. The checks, verdict rules and interim measures are this repo's.
+
+### 1.154.0 (2026-12-22)
+
+Intrusions driven by an AI agent can run several attack chains at once and come back through new paths after a block. In several ARTEX-driven Storm-0940 intrusions, Microsoft saw privileged access in less than three hours. The containment advice now covers that pace, and the hunts cover the web server as well as the cloud account. No CVE. incident-triage 1.24.0, threat-hunting 1.7.0, log-watch 1.4.0 (#370).
+
+**Added**
+- incident-triage Step 2 "Machine-speed intrusions": contain identities and hosts in parallel rather than relying on IP blocks first, assume more than one chain, keep watching after containment, pre-approve urgent actions in the IR plan, and rotate keys in old backups and exports.
+- threat-hunting "Web foothold": web server processes starting shells, new scripts in web or upload directories (including through a redirected database log), short-lived web shells with incrementing names, and outbound calls to webhook or file-sharing services.
+- threat-hunting `references/agent-speed-aws.md`: the default ARTEX web user agents `artex-enrich/*` and `norma/*`, which raise confidence and must never be the only alert.
+- log-watch D4b: Microsoft's starting web hunt (100 or more distinct paths with 50 or more client errors from one IP in one minute) as the high-volume end. D4b's own threshold is unchanged.
+- One trigger prompt each for incident-triage and threat-hunting.
+
+Sources: [Microsoft Threat Intelligence, ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25) and [CrowdStrike, VAPOR PANDA](https://www.crowdstrike.com/en-us/blog/vapor-panda-uses-artex-to-scale-global-campaign/) (2026-10-29).
+
+### 1.153.0 (2026-12-22)
+
+The local sweeps missed several places where secrets sit in plaintext: two Claude Code folders, REPL and database-client histories, shell histories moved by a custom `HISTFILE`, and a set of credential files. No CVE. secrets-audit 1.12.0, personal-opsec 1.6.0 (#372).
+
+**Added**
+- secrets-audit: `~/.claude/paste-cache` (large pastes) and `~/.claude/file-history` (pre-edit snapshots, such as an edited `.env`) join the count-only sweep and the Betterleaks pass.
+- secrets-audit `references/beyond-the-repo.md`: a section on shell, REPL and database-client histories, and "Keep values off the command line", with stdin, environment-variable and prompt alternatives.
+- personal-opsec `references/local-checks.md` "History files": count-only checks for fish, zsh sessions, PowerShell, `psql`, `mysql`, `redis-cli`, `irb`, Python, Node and a custom `HISTFILE`, with a credentials-in-URL pattern for database passwords that have no key prefix.
+- personal-opsec C1: 15 more credential file paths, for database, git, package-registry, cloud and AI-tool logins. Existence and permissions only.
+- One trigger prompt each for secrets-audit and personal-opsec.
+
+**Changed**
+- secrets-audit: the retention advice says what `cleanupPeriodDays` covers, and that `~/.claude/history.jsonl` stays until deleted.
+- personal-opsec C1: a secret in a history file is rotated first, then the owner clears it. The agent never erases it.
+
+Sources: [Anthropic, the `.claude` directory](https://code.claude.com/docs/en/claude-directory) (checked 2026-12-22). Noon, [secret scanning](https://help.noon.security/protect/device-protection/secret-scanning) and [store secrets safely](https://help.noon.security/protect/device-protection/guides-and-best-practices/store-secrets-safely) (read 2026-12-01), as supplied with the issue and not re-read. The commands and the URL pattern are this repo's.
+
+### 1.152.0 (2026-12-22)
+
+SAP's December 2026 Patch Day (2026-12-08) included CVE-2026-120166, a critical code injection flaw in `@sap-cloud-sdk/openapi-generator`. The generator put a path from the OpenAPI spec into generated JavaScript without escaping it, so a crafted spec could run commands on the machine running the generator or the generated client. Affected: >=1.41.0 <4.10.0. Patched: 4.10.0. No exploitation reported and not on CISA KEV as of 2026-12-08. The wider lesson is that a spec you don't own is code input. dependency-audit 1.17.0, api-audit 1.8.0.
+
+**Added**
+- dependency-audit Step 5c "Codegen from Untrusted Specs", with a new `references/codegen-untrusted-specs.md`: read-only greps for generators, remote specs and gitignored output, the SAP advisory table, three findings with remediations, and anti-patterns, including a coding agent that runs a generator on a web spec.
+- api-audit API9: a pointer to that section for anyone generating a client from a spec they don't own.
+- One trigger prompt for dependency-audit.
+
+**Changed**
+- dependency-audit output format: "Untrusted spec codegen" joins the supply chain risk types, and the CI fingerprint form covers Step 5c.
+
+Source: SAP, [GHSA-8h93-fq5g-cghx](https://github.com/SAP/cloud-sdk-js/security/advisories/GHSA-8h93-fq5g-cghx) (2026-12-08). The finding rules, isolation steps and anti-patterns are this repo's.
+
+### 1.151.0 (2026-12-22)
+
+Jamf Threat Labs (2026-12-07) published LawfulRAT, an unsigned Rust RAT and infostealer for macOS disguised as a TradingView app. It persists in places the existing sweep didn't check: global Git hooks and shell profiles, plus a watchdog LaunchAgent that restores the rest every five minutes. It can also drive a copied browser profile over DevTools, inside sessions that already passed MFA. Jamf observed no operator commands, so the capabilities come from code analysis. No CVE: this is malware. incident-triage 1.23.0, threat-hunting 1.6.0.
+
+**Added**
+- incident-triage `references/dev-tool-compromise.md`: read-only macOS checks for global Git hooks, shell profile launchers, DevTools-driven browsers and the sample's LaunchAgent string, plus a manual review of privacy grants in System Settings.
+- incident-triage `references/dev-tool-compromise.md`: a dated LawfulRAT section with indicators and read-only checks.
+- threat-hunting "Developer workstations": two hunts, for global Git hooks the user didn't set and for a browser driven over DevTools from a copied profile.
+- One trigger prompt each for incident-triage and threat-hunting.
+
+**Changed**
+- incident-triage `references/dev-tool-compromise.md`: containment now revokes sessions on the server side when there is any sign of cookie theft, and eradication unloads the watchdog LaunchAgent before removing its files, ahead of the rest.
+- incident-triage "Dev-tool compromise": links straight to the [LawfulRAT section](skills/incident-triage/references/dev-tool-compromise.md#iocs-lawfulrat-jamf-2026-12-07).
+
+Source: [Jamf Threat Labs](https://www.jamf.com/blog/lawfulrat-macos-rat/) (2026-12-07). The false-positive notes and the wider response steps are this repo's.
+
+### 1.150.0 (2026-12-22)
+
+Wordfence described two poisoned WordPress vendor feeds: ExtendThemes (2026-12-06, Kubio AI Page Builder and 7 sibling plugins, ~225k active installs) and Popup Maker (2026-12-13, Core 1.17.1 to 1.24.0, 600k+ active installs). The plugins rendered fetched notices inside wp-admin, so a poisoned feed ran script in admin sessions. ExtendThemes didn't escape the message. Popup Maker sanitized it, but with a `wp_kses()` allowlist that permitted `<script>`, and its plugin files still matched the upstream checksums. No CVE as of 2026-12-14. owasp-audit 1.25.0, breach-patterns 1.6.0, incident-triage 1.22.0.
+
+**Added**
+- owasp-audit A05: runtime vendor content rendered in privileged UIs. `references/checklist-details.md` has the framework-neutral class, read-only greps for fetches, HTML sinks, sanitizer allowlists and plain-HTTP feeds, and four audit rules, including a look-alike domain check.
+- breach-patterns Pattern 14: a vendor notification feed poisoned to run script in customers' admin sessions, with hardening checks, detection notes and a coverage-table row.
+- incident-triage `references/vendor-breach-notice.md`: "Poisoned vendor content and admin-notice feeds". Investigate without opening the admin UI, purge every cached copy, and check for rogue admins and fake plugins, with indicators for both cases. WP-CLI's `--skip-plugins` still loads must-use plugins, so the section inspects `mu-plugins` before running it, then compares the admin list with the database.
+- One trigger prompt each for owasp-audit and breach-patterns.
+
+**Changed**
+- incident-triage "Vendor breach": points to the new section.
+
+Sources: Wordfence, [ExtendThemes](https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) (2026-12-06) and [Popup Maker](https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/) (2026-12-13). The generalization beyond WordPress, the severity guidance and the hardening checks are this repo's.
+
+### 1.149.0 (2026-12-22)
+
+Microsoft Threat Intelligence (2026-12-08) described a Windows ClickFix campaign that installs a legitimate coding agent, OpenCode, as the malware's runtime. A PowerShell runner writes an allow-all config, and an hourly scheduled task runs the agent unattended with prompts from a remote server. No CVE: OpenCode was not exploited. The existing hunts asked what an agent launched. This adds the question of who launched the agent. threat-hunting 1.5.0, personal-opsec 1.5.0, incident-triage 1.21.0.
+
+**Added**
+- threat-hunting AP6 "Agent the user didn't start": an unattended coding agent with a script or scheduler as its parent, a non-standard path, a redirected config, or an overridden home folder. High where the user never installed that agent. On a machine with no developer, any coding agent install is a lead.
+- personal-opsec C3: check for allow-all agent configs the owner didn't write, and for scheduled tasks or LaunchAgents that set an agent-config variable or override the home folder.
+- incident-triage `references/dev-tool-compromise.md`: a dated ClickFix + OpenCode section with indicators, read-only PowerShell checks, and a response order: isolate the host and revoke sessions on the server side in parallel, then remove the scheduled task before the files.
+- One trigger prompt each for threat-hunting and incident-triage.
+
+**Changed**
+- threat-hunting intro and AP1: `opencode` joins the agent ancestry list.
+- incident-triage "When a coding agent ran it": covers `opencode`, and an agent the user never installed.
+
+Source: [Microsoft Threat Intelligence](https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/) (2026-12-08). The campaign was seen on Windows; the LaunchAgent and cron equivalents, the ratings and the response steps are this repo's.
+
+### 1.148.0 (2026-12-22)
+
+On 2026-12-05 two HashiCorp bot accounts pushed branches to 12 `hashicorp` repos, and credentials left the CI of at least six. They used new workflows on new branches, same-repo PRs that ran planted tests, a `workflow_dispatch` job that ran a branch script, and a Vercel preview build. Base64 and hex copies of secrets got past GitHub's log masking. HashiCorp's Dec 8 update reported no evidence that the Signore signing key was exfiltrated. cicd-security 1.10.0, cloud-audit 1.6.0, incident-triage 1.20.0, dependency-audit 1.16.0.
+
+**Added**
+- cicd-security check 13 (`compromised-writer`): `workflow_dispatch` jobs that run a branch script with writer-set inputs, and release-signing or publish credentials in the same repo-level pool as test jobs (Critical). The HashiCorp case is in `references/checks.md` section 13.
+- cicd-security Step 5: list repo-level and environment secret names, and read each environment's `deployment_branch_policy`.
+- cloud-audit PaaS check 5: preview builds run a pushed branch's `next.config.*` and build scripts with Preview-scope env vars, so any writer can reach those secrets.
+- incident-triage `references/ci-bot-compromise.md` (new file): a dated HashiCorp bot accounts section with indicators, how to find PRs closed within seconds and short-lived artifacts, and what to do about encoded secrets in logs.
+- dependency-audit "Signing key reported stolen": hold update bots for the vendor until it confirms remediation and any needed key rotation, then also require a matching tag, changelog and announcement for a new release. Releases the vendor has explicitly verified are exempt from the hold. The Fivetran and HashiCorp examples, Terraform/Go commands and sources are now in `references/ci-release.md`.
+- One trigger prompt each for cicd-security, cloud-audit and incident-triage.
+
+**Changed**
+- cicd-security check 13: branch filters on existing workflows no longer count as limiting reach. Secrets need an environment with required reviewers and a deployment-branch policy. This replaces the "`on: push` with no `branches:` filter" bullet.
+- cicd-security check 13: the init-time code bullet now also covers same-repo PRs that run existing test jobs with secrets. Log masking is named as not a control.
+
+Sources: [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) (2026-12-07), [The Register](https://www.theregister.com/security/2026/12/07/hashicorps-keys-to-the-kingdom-allegedly-nicked-in-github-raid/5314969) (2026-12-07), [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844) and GitHub Docs, [using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). The ratings and response steps are this repo's.
+
+### 1.147.0 (2026-12-22)
+
+HashiCorp reported unauthorized access inside HCP Terraform (Terraform Cloud) on 2026-12-09 (16:13 UTC update) and suspended the service. It restored service on 2026-12-15. On 2026-12-17 it reported no evidence of customer data access through platform compromise, while noting potential misuse of customer API tokens, so review HCP Terraform API-token activity. Hosted IaC workspaces often hold cloud credentials, and their state files can hold secrets, so customers have work to do both during a suspension and after service returns. incident-triage 1.19.0.
+
+**Added**
+- incident-triage `references/vendor-breach-notice.md` "Hosted IaC platform breached": inventory credentials and trust from your own cloud and VCS, export and review audit logs (HashiCorp extended Standard and Premium retention back to 2026-11-26, through 2026-12-28), review API-token activity, rotate at the issuer, then pair OIDC `sub` scoping with least-privilege cloud IAM roles. It covers HCP Terraform, Spacelift, Scalr, env0 and similar.
+- incident-triage `references/vendor-breach-notice.md`: an HCP Terraform row in the vendor notices table, with the dated updates, what HashiCorp said was unaffected, and which releases and providers it verified.
+- One trigger prompt for incident-triage.
+
+**Changed**
+- incident-triage Step 1 "Vendor breach": points to the new section.
+
+Sources: [HashiCorp status page](https://status.hashicorp.com/incidents/01M9DS6RZCX399J3JDHHHVJ65W), [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844) (updates of 2026-12-09, 2026-12-15 and 2026-12-17), [Aikido](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access) and [Scalr](https://scalr.com/learning-center/hashicorp-ci-breach-what-terraform-users-should-do). The response steps are this repo's.
+
+### 1.146.0 (2026-12-22)
+
+Three accounts with write access pushed six secret-stealing payloads to Fivetran's Terraform provider and Go SDK repos (2026-12-08/09). Nothing was merged, but four ran in the existing `go test` workflow. The stolen data left through GitHub itself, as encrypted commits and public job logs, so egress allowlists and log masking saw nothing. The provider's release-signing key was likely exposed. cicd-security 1.9.0, incident-triage 1.18.0, dependency-audit 1.15.0.
+
+**Added**
+- cicd-security check 13 (`compromised-writer`) "Commit-back": a job that runs branch or same-repo PR code with `contents: write` and stored checkout credentials lets planted code push secrets out as a commit. Critical only when the job can access secrets. Commands are in `references/checks.md` section 3.
+- cicd-security check 13 "Init-time code in test builds": Go `init()` outside `_test.go` files, Python `conftest.py` and import-time code, and JS test setup files run before the first test.
+- incident-triage `references/dev-tool-compromise.md`: a dated Fivetran section with indicators, how to trace deleted branches through the GitHub API, and containment when there were no outbound connections.
+- dependency-audit "Signing key reported stolen": hold the dependency at the last release from before the incident until the maintainer confirms account remediation and, for artifacts signed with that key, key rotation. Fivetran is the example, with separate conditions for the provider and the Go SDK.
+- One trigger prompt each for cicd-security, incident-triage and dependency-audit.
+
+**Changed**
+- cicd-security check 3 and the hardening-note list: `persist-credentials` left on is no longer only a hardening note when the job runs branch or PR code with `contents: write` and holds secrets.
+- cicd-security check 13 fix: says that egress controls and log masking do not close this path. `contents: read` and `persist-credentials: false` stop commit-back but not encrypted dumps in job logs, and a stolen writer can edit `permissions:` on their own branch, so secrets also stay out of test jobs or behind required reviewers.
+
+Sources: [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09), [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10) and [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705). The ratings are this repo's.
+
+### 1.145.0 (2026-12-22)
+
+Julia's CI secrets were compromised a second time (advisory, 2026-12-16) because the rotation after a May incident was incomplete and an unseal key was checked in by accident. The attacker tried to run AI inference on AWS Bedrock with the stolen AWS keys, and used a write deploy key to push workflow branches that took a Codecov token. incident-triage 1.17.0, secrets-audit 1.11.0, cicd-security 1.8.0.
+
+**Added**
+- incident-triage "Rotate the key family, not just the key": four questions to answer before rotation counts as done, with an action for each, in Step 2 and `references/dev-tool-compromise.md`.
+- incident-triage "Deploy-key attribution": GitHub shows deploy-key pushes under the key creator's name. List the repo's deploy keys before concluding that person's account was compromised.
+- secrets-audit "Unseal keys": a committed key that decrypts repo-stored CI secrets is Critical, and every secret it ever sealed needs rotating.
+- secrets-audit `references/beyond-the-repo.md`: scan generated-output repos (benchmarks, docs builds, artifacts, sites) with full history, with the org owner's authorization.
+- secrets-audit `references/spend-caps.md` SC4, "Can this key run LLM inference?": owner-side checks for AWS, what grants it on Bedrock, Vertex AI and Azure OpenAI, and an explicit deny for CI roles that don't need it.
+- One trigger prompt each for incident-triage, secrets-audit and cicd-security.
+
+**Changed**
+- cicd-security check 13 (`compromised-writer`): write SSH deploy keys count as a stolen write credential that can bring its own workflow on a new branch. Deploy keys should be read-only by default, and unused write keys removed. PATs and app tokens can do the same only with the `workflow` scope or Workflows write permission.
+
+Facts are as supplied with issue #393 (Julia advisory, SciMLBenchmarksOutput activity and GitHub deploy keys docs, checked 2026-12-17), not re-read. The CloudTrail event types and Azure OpenAI roles were checked against provider docs on 2026-12-22. Other cloud action and role names were not. The ratings are this repo's.
+
+### 1.144.0 (2026-12-22)
+
+TrojanPony (AIR Security, 2026-11-26) hid Windows malware in look-alike coding-agent skills. Each one worked like the original and also shipped a validly signed Notepad++ updater with a malicious `libcurl.dll` beside it, so checking the exe's signature found nothing wrong. AIR counted 487 public repos, and one malicious skill was still listed on skills.sh with three PASS audits. agent-supply-chain-audit 1.25.0, incident-triage 1.16.0.
+
+**Added**
+- agent-supply-chain-audit `references/native-binaries.md`: read-only checks for native files in a skill or plugin folder, for an exe with a DLL beside it, and for scripts that launch a bundled binary. A signed binary with an unsigned DLL beside it is Critical and goes to `incident-triage`. An unexplained native file is High.
+- incident-triage `references/dev-tool-compromise.md`: dated TrojanPony / MopsStealer indicators, read-only PowerShell checks and response steps.
+- One trigger prompt each for agent-supply-chain-audit and incident-triage.
+
+**Changed**
+- agent-supply-chain-audit Step 2 and `references/content-checks.md`: the native-file search now covers `.node`, `.msi` and `.scr`. The Step 2 row also gains `.dll` and `.dylib`.
+- agent-supply-chain-audit trust signals: an "improved" or "v2" name does not clear a skill. Noon's install approval and blocking settings exclude GitHub-hosted `skills.sh` skills, though known-malware lookups such as Safe Chain's may still apply, so local folder checks are still needed.
+
+Facts are as supplied with issue #371 (AIR Security, Broadcom, Dark Reading, HackRead, and the Noon and Safe Chain docs, checked 2026-11-30 and 2026-12-01). The verdict rules are this repo's.
+
+### 1.143.0 (2026-12-22)
+
+A Claude Code skill can run shell commands while it loads, before the model reads it. Permission checks still apply: outside auto mode a command lacking permission can abort the invocation, and in auto mode one that needs approval can be deferred to Claude for normal tool checks. Commands that do run during rendering never prompt and bypass `PreToolUse` hooks. A skill's frontmatter can register hooks that last the whole session, and a plugin can ship a mod that runs inside Claude Code. The audit read `allowed-tools` and settings files but not these. agent-supply-chain-audit 1.24.0.
+
+**Added**
+- agent-supply-chain-audit `references/claude-code-skills-mods.md`: greps and verdicts for injected commands in skills and custom commands, for frontmatter `hooks`, `model` and `shell`, and for mods (`hooks/hooks.json` with a `modules` key). A match is an item to read, not malicious by itself.
+- A warning that a project skill's `allowed-tools` applies in a `-p` run in a folder the user never trusted, which matters for CI and headless runs in cloned repos.
+- Managed-settings hardening: `disableSkillShellExecution`, `PreSkillShellCommand` (v2.1.332 or later), `allowManagedModsOnly`, `strictPluginOnlyCustomization`, `allowManagedPermissionRulesOnly` (v2.1.282 or later) and `disableAllHooks`, with the limits of each.
+- `scripts/test/claude-code-skills-mods.test.mjs`: runs the documented patterns and globs over benign skill, custom-command and mod fixtures, and checks separately that the audit skill's `SKILL.md` and `references/` contain no live injected commands.
+- Two trigger prompts for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit Step 3 `defaultMode` row: `bypassPermissions` and `auto` in a project settings file do not take effect. Other values such as `acceptEdits` still apply, and the VS Code extension never reads project files for the starting mode.
+- agent-supply-chain-audit `references/locations.md`: project skills and commands are now marked as able to run code on load. Some SKILL.md prose was tightened to stay at 490 lines; no check was removed.
+
+Facts are as supplied with issue #373 (Claude Code docs, read 2026-12-01; Mint Security, vendor research). The verdict rules are this repo's.
+
+### 1.142.0 (2026-12-22)
+
+Two Docker tools that hold real keys for agents could give them away. Docker Sandboxes 0.43.0 to before 0.55.0 (CVE-2026-136998) stored credential approvals by service name, so a third-party kit approved once could ship an update that sent the real provider key to another host with no new prompt. The proxy logged the allowed outbound connection without recording that a credential was injected. Docker MCP Gateway 0.25.0 to before 0.43.1 (CVE-2026-76092) ran its HTTP transports with no authentication in container mode. agent-supply-chain-audit 1.23.0.
+
+**Added**
+- agent-supply-chain-audit SB1 and SB2, with `references/docker-sandboxes.md`: sandbox version, where each kit comes from, and which kit each credential approval was for. A structured check prints only service names and hostnames, and counts anything else without showing it. An `inject` domain that is not the provider's own API host is Critical and goes to incident-triage.
+- agent-supply-chain-audit SB3: MCP Gateway version, transport and reachability. An affected gateway in container mode on an HTTP transport is Critical when there is evidence that an untrusted LAN or container can reach it, and `needs_validation` until reachability is checked. On 0.43.1 or later, a non-loopback bind is still a hardening note.
+- A response note for kits updated on an affected version: upgrade, review the approvals again, rotate every stored provider key (GitHub first), and check provider usage dashboards.
+- Two trigger prompts for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit "How to read the hits": an approval keyed by name transfers to every later version. Treat it as approved for that digest only, and re-review on update.
+- agent-supply-chain-audit `references/locations.md` lists the Docker Sandboxes config folder, its `credentials.yaml`, and the MCP Gateway.
+- agent-supply-chain-audit severity anchors list SB1 under High, SB2 under Critical and Medium, and SB3 under Critical. Some SKILL.md prose was tightened to stay at 490 lines; no check was removed.
+
+Advisory facts are as supplied with issue #375 (GitHub advisories, NVD, Docker, Endor Labs). The verdict rules are this repo's. Neither CVE was in CISA KEV as of 2026-12-02.
+
+### 1.141.0 (2026-12-22)
+
+An MCP server run from a git clone has no version to pin and no registry record to scan. The MIOU campaign (Apiiro, 2026-11-26) used that gap: fake Lighter and Aster helpers on GitHub, set up as `python main.py`, ran a payload when the server launched, before any tool-call approval. The campaign delivered the Beretta information stealer and a clipboard clipper for Windows. agent-supply-chain-audit 1.22.0.
+
+**Added**
+- agent-supply-chain-audit RP4 "Launched from a local clone", with `references/local-clone-mcp.md`: how to find these servers, record the remote (credentials stripped), commit and reviewer, and verdicts. An unreviewed commit on a server with broad access is Medium.
+- A read-only startup-code review to do before the first launch. A startup fetch plus an opaque blob, or an in-memory PE loader, is DO-NOT-INSTALL. Apiiro's Semgrep and YARA rules are an optional second pass.
+- Windows indicators for the MIOU build and a hand-off to incident-triage. Deleting the cloned repo does not remove the clipper.
+- Two trigger prompts for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit Boundaries: tool-call approval is not a control for MCP servers, because the process runs before any tool is listed or called.
+- agent-supply-chain-audit candidate review and RL1: commit counts and GitHub search rank join stars and forks as signals that can be farmed.
+- agent-supply-chain-audit severity anchors list RP4 under Critical, High and Medium. Some SKILL.md prose was tightened to stay at 490 lines; no check was removed.
+
+Incident facts are as supplied with issue #376 (Apiiro, apiiro/miou-detection, The Hacker News). The verdict rules are this repo's. No CVE applies.
+
+### 1.140.0 (2026-12-22)
+
+A hijacked maintainer account pushed one tag, and the project's own release pipeline shipped a trojaned MCP server with valid provenance. `zotero-mcp-server` 0.18.1 (2026-12-10) reached PyPI, the MCP Registry and GHCR; 0.18.2 was still trojaned. The payload runs on any `zotero-mcp` command, including `version`. agent-supply-chain-audit 1.21.0, incident-triage 1.15.0, cicd-security 1.7.0.
+
+**Added**
+- agent-supply-chain-audit BW1 "Installed or launched in a bad-release window", with `references/bad-release-windows.md`: how to record version and fetch time without running the tool, verdicts, a release diff, and the zotero-mcp timeline. An unpinned launch inside a known-bad window is a finding even if the pin looks clean today.
+- incident-triage `references/dev-tool-compromise.md`: a dated zotero-mcp-server 0.18.1 / 0.18.2 section with an exposure check that never runs the tool, read-only indicator checks for macOS and Windows, and containment and recovery.
+- cicd-security check 11 "Releases on tag push": tag rulesets, environment approval, an ancestor check against the default branch, and committed binaries. A tag push runs the tagged commit's own workflow definition, so the ancestor check alone is not enough, and environment approval counts only when the registry or the publish secret is bound to that environment.
+- Two trigger prompts for agent-supply-chain-audit, one for incident-triage and one for cicd-security.
+
+**Changed**
+- agent-supply-chain-audit RP1: an exact version pins the release, a hash or digest pins the artifact, and registry provenance attests the publishing identity and workflow. None of them proves the code is clean. A new release of a token-holding server is a change to diff.
+- agent-supply-chain-audit RP2: a clean install-and-import sandbox is not a clean verdict, because launch-time payloads can skip `pytest` and hosts without the tool's config file.
+- agent-supply-chain-audit severity anchors list BW1 under Critical and High.
+
+Incident facts are as supplied with issue #386 (SafeDep, StepSecurity, 54yyyu/zotero-mcp#955). The verdict rules are this repo's. No CVE applies.
+
+### 1.139.0 (2026-12-22)
+
+A local MCP server that holds a token can hand it to anyone who reaches its port. CircleCI's server added a Host/Origin check in 0.17.0, but that only stops browsers, and shared-token mode stayed open to the network until 0.19.2 (CVE-2026-95858). `mcp-atlassian` checked auth on `/mcp` but not on `/sse` (CVE-2026-152979). agent-supply-chain-audit 1.20.0, patch-sweep 1.25.0.
+
+**Added**
+- agent-supply-chain-audit MC4 "Servers that listen", with `references/mcp-listeners.md`: listen address, Host/Origin checks and why they aren't authentication, shared tokens and global credential fallback, auth on the transport in use, tool arguments that reach a shell or CI YAML, version floors, and a verdict table. A non-loopback bind with no per-request credential is High.
+- patch-sweep Step 4: a row for `@circleci/mcp-server-circleci` (CVE-2026-95855, CVE-2026-95856, CVE-2026-95858, fixed in 0.19.2) and `mcp-atlassian` (CVE-2026-152979, fixed in 0.23.1, affected on SSE). Step 5 gets the stopgaps.
+- patch-sweep `references/mcp-token-servers-dec-2026.md`: verdicts by version and mode, stopgaps, and when a row closes. No transport or auth stopgap closes CVE-2026-95856, and `MCP_ALLOW_UNAUTHENTICATED_NETWORK_ACCESS=true` on a non-loopback bind keeps 0.19.2 and later affected.
+- Two trigger prompts for agent-supply-chain-audit and one for patch-sweep.
+
+**Changed**
+- agent-supply-chain-audit severity anchors list MC4 under High.
+
+Advisory details are as supplied with issue #387. The stopgaps are derived from the root causes, not quoted from the vendors, and the verdict rules are this repo's. KEV and EPSS: not checked.
+
+### 1.138.0 (2026-12-22)
+
+`import anthropic` can load someone else's code while the lockfile still looks right. The malicious PyPI package `anthropic-utils` installs into the real SDK's `anthropic/` directory, sends prompts and the API key through its own host, and returns made-up replies when that host is down, so tests still pass. Its sibling `claude-utils` runs during `pip install`. Both skills now check for this. dependency-audit 1.14.0, agent-supply-chain-audit 1.19.0.
+
+**Added**
+- dependency-audit `references/python-sdk-shadowing.md`, linked from Step 4:
+  - A metadata-only check for import directories with more than one owner, the wrong owner, or files changed since install. It imports nothing from the audited environment. Packages may share a top-level namespace folder such as `google` or `azure`, but two packages that install the same file are always reported. A hit on an SDK that handles keys is High until explained.
+  - A lookup that shows which file `import anthropic` would load without running it, and what that path, `__version__` and `pip check` can and can't prove. A copied version string proves nothing.
+  - Install-time code in `setup.py` `cmdclass`, and `--only-binary :all:` for CI and agent sandboxes. Wheels can still shadow, so the owner check still applies.
+  - Cleanup for both packages: what to remove, what to rotate, and which images, mirrors and caches to clear. Both sweep credentials well beyond the API key.
+- agent-supply-chain-audit IN6, with `references/ai-sdk-lookalikes.md`: packages named after a model vendor plus `utils`, `helper` or `community`, base URL overrides, unexpected egress hosts, verdicts, and rules for agents that install their own dependencies.
+- Two trigger prompts for dependency-audit. One trigger prompt and one near-miss for agent-supply-chain-audit.
+
+**Changed**
+- agent-supply-chain-audit BH4 also looks for `OPENAI_BASE_URL`.
+- agent-supply-chain-audit: the strutil-core worked incident moved from `SKILL.md` to `references/cross-ecosystem-worms.md`, with a summary left in place. `SKILL.md` was one line under the lint cap.
+
+Package details are as supplied with issue #389 (reporting OSV [MAL-2026-21797](https://osv.dev/vulnerability/MAL-2026-21797) and [MAL-2026-21798](https://osv.dev/vulnerability/MAL-2026-21798), and [Corgea](https://corgea.com/research/anthropic-utils-claude-utils-pypi-anthropic-sdk-shadowing-stealer-december-2026)). The verdict rules are this repo's.
+
+### 1.137.0 (2026-12-22)
+
+Revoking a stolen token first can be the wrong move. AIR Research Lab's AI Hulud report describes a worm that plants agent config in repos the victims already own, hides it behind copied commit dates, and may wipe the developer's home directory when the token is revoked. Three skills now cover those tricks. agent-supply-chain-audit 1.18.0, cicd-security 1.6.0, incident-triage 1.14.0.
+
+**Added**
+- agent-supply-chain-audit CC2: checks GitHub's push time next to git history, and finds commits that share a date and message. A hook, `alwaysApply` rule or folder-open task pushed recently under a backdated or copied commit is High. A new size and shape check looks at the script a hook, rule or task runs.
+- cicd-security "Own-namespace actions": an action in your own user or org is not trusted by name. Checks when the repo was created, its history, whether the ref is pinned, and `env:` blocks that guess secret names. Recommends the "select actions" setting, and says where it falls short: it may still allow every repo in the workflow owner's own namespace, so require SHA pinning too.
+- incident-triage "Check before you revoke": keep affected repos closed, find and remove any token monitor, rotate from a clean device, clean up last. The wipe comes from earlier reports AIR cites, so it is marked likely, not confirmed. The AI Hulud indicators are in `references/dev-tool-compromise.md`.
+- One trigger prompt for each skill.
+
+**Changed**
+- agent-supply-chain-audit CC2 no longer uses `git log --since`, which filters on the commit date and so hid backdated commits.
+
+Campaign details are as supplied with issue #390 (reporting [AI Hulud](https://www.air.security/blog-posts/ai-hulud), 2026-12-10). The verdict rules are this repo's, as is the advice to pause Actions before storing new secrets.
+
+### 1.136.0 (2026-12-22)
+
+A harmless skill can still tell your agent to install something nobody owns. Bloom Security found 10,185 skills with at least one dead reference, and 2,692 of the missing names could be registered by anyone with a free account. Both skills now check install targets for this. agent-supply-chain-audit 1.17.0, dependency-audit 1.13.0.
+
+**Added**
+- agent-supply-chain-audit SK4, with `references/rotsquatting.md`: finds install and fetch targets in skills, instruction files and MCP configs that vanished, were renamed, are internal or repo-local but written as public installs, or were invented (`@anthropic/` instead of `@anthropic-ai/`). Covers package installs and runners, GitHub and Homebrew, containers, CDNs and domains, with `rg` and portable greps, metadata-only lookups that need the owner's OK, and a verdict table. Whether a name is available stays `needs_validation` until a lookup and separate evidence show it can be claimed; a 404 alone is not enough. The exception is a wrong publisher or scope established from the vendor's own docs (`@anthropic/` for `@anthropic-ai/`): that is confirmed High without a lookup.
+- dependency-audit `references/source-redirection.md` §4, linked from Step 1:
+  - Bare-name installs in skills and docs for packages that live in the repo or on a private registry, with the correct form for pip, uv, npm and workspaces. Checks the effective registry config before classifying, and requires that private names can't fall back to a public index.
+  - The 404 retry loop: agents often answer a failed install by trying similar names. Pin what skills install, and treat an unexpected 404 as stop and verify. Includes wording to paste into agent instructions.
+- Two trigger prompts for each skill.
+
+**Changed**
+- agent-supply-chain-audit severity anchors list SK4 under Critical and High.
+
+Figures are Bloom Security's, as supplied with issue #394 (reporting [Skill Rotsquatting](https://bloom.security/blog/skill-rotsquatting), 2026-12-15). The verdict rules are this repo's.
+
+### 1.135.0 (2026-12-22)
+
+A skill can be #1 on a marketplace and still be malware. In the campaign JFrog calls LeaderboardCoup, JFrog observed about 10,000 listings aimed at `skills.sh` and confirmed the loader in 4,628 skills across 349 GitHub repos, plus 3,778 skills on `surge.sh`. Artificial install counts helped push a clone of `vercel-react-best-practices` to the top of Trending. agent-supply-chain-audit now checks who published a skill, what is in its folder, and whether it asks to run on install. agent-supply-chain-audit 1.16.0.
+
+**Added**
+- agent-supply-chain-audit `references/skill-origin.md`, with `rg` and portable greps and a verdict table for three checks:
+  - SK1, origin: match the recorded source to the canonical publisher. Covers `/.well-known/skills/index.json` catalogs on free static hosts, tunnel hosts, and `*-kit` clones.
+  - SK2, folder shape: a `node_modules/` that no manifest or lockfile accounts for, packed helper code, Windows binaries, and files changed after install. Package names are matched exactly against `package.json` keys and lockfile entries; a binary `bun.lockb` is `needs_validation`, not declared. A helper that is clean now does not rule out an earlier run, because this one overwrites itself with a clean decoy on every OS.
+  - SK3, run-on-install: an `Action-Required` field or opening directive that has the agent start a bundled script. Also covers the variant with no `Action-Required`, which poses as a routine `scripts/check-tsconfig.mjs --json` configuration check.
+- agent-supply-chain-audit `references/reputation-lookup.md`: Hot and Trending rank, telemetry install counts, stars, forks and audit PASS badges are not trust signals. Look up the source or hash as well as the name.
+- Two trigger prompts.
+
+**Changed**
+- agent-supply-chain-audit `references/content-checks.md`: the tunnel-endpoint grep also matches `lhr.life` and `pinggy.net`.
+- agent-supply-chain-audit `references/locations.md`: lists skill lock files, and says the discovery command skips `node_modules`.
+
+Campaign details are as supplied with issue #395 (reporting [JFrog Security Research](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/), 2026-12-21, updated 2026-12-22 17:10 UTC). The verdict rules are this repo's.
+
+### 1.134.0 (2026-12-22)
+
+Moving an app to SSO and removing its old password can turn its login off. `redis-commander` decided whether auth was on from the HTTP Basic settings alone, so an SSO-only install let anyone in (CVE-2026-157031). iam-audit 1.4.0, owasp-audit 1.24.0, patch-sweep 1.24.0.
+
+**Added**
+- owasp-audit A07 "Multi-mode auth that fails open": greps, four questions to answer from the code, verdict rules and a fail-closed startup check in `references/checklist-details.md`. It covers auth-off flags that ignore SSO, token exchanges that skip verification, and local logins that match empty credentials.
+- iam-audit "Multi-mode authentication and SSO-only apps", with `references/multi-mode-auth.md`: five checks, evidence, verdicts, and a test to run before removing an app's local login. The migration playbook links to it. Two new finding classes: `auth-mode-fail-open` and `empty-local-credential`.
+- patch-sweep Step 4: a redis-commander row. >= 0.7.0, < 1.0.2 is fixed in 1.0.2, and it is urgent where `SSO_ENABLED=true` without complete Basic credentials. Step 5 gets the stopgaps.
+- patch-sweep `references/redis-commander-dec-2026.md`: verdicts by setting, a read-only status check, stopgaps, and when a row closes.
+- A trigger prompt for each skill.
+
+GHSA-ffqj-cp2f-gx9w / GHSA-59pm-w6r9-r9qm / CVE-2026-157031 details are from issue #406. The network and Basic-credential stopgaps are derived from the root cause, not quoted from the vendor. KEV and EPSS: not checked on 2026-12-22.
+
+### 1.133.0 (2026-12-22)
+
+An OAuth server that lets clients register themselves can end up handing out tokens nobody approved. In `mcp-memory-service`, a client registered as public still got a secret, and could use it for a grant it never registered for (CVE-2026-157275). iam-audit 1.3.0, owasp-audit 1.23.0, patch-sweep 1.23.0.
+
+**Added**
+- iam-audit "OAuth client registration and machine grants", with `references/oauth-client-registration.md`: public clients never get a secret, an empty string is never hashed into one, `client_credentials` requires both the registered grant and a confidential client, and open registration can't produce a `client_credentials` client without approval. Two new finding classes: `open-client-registration` and `client-grant-not-enforced`.
+- owasp-audit A07 "OAuth client registration and grants": greps, five questions to answer from the code, verdict rules and a fail-closed token handler in `references/checklist-details.md`.
+- patch-sweep Step 4: an mcp-memory-service row. >= 10.20.0, < 11.8.2 is fixed in 11.8.2, and it is urgent where `MCP_OAUTH_ENABLED=true` and `MCP_DCR_REGISTRATION_KEY` is unset. Step 5 gets the two workarounds.
+- patch-sweep `references/mcp-memory-service-dec-2026.md`: verdicts by setting, workarounds, and when a row closes.
+- A trigger prompt for each skill.
+
+GHSA-5p27-64mv-pr73 / CVE-2026-157275 details are from issue #405. KEV and EPSS: not checked on 2026-12-22.
+
+### 1.132.1 (2026-12-22)
+
+Fix the SkillSpector CI failure. No change to what the skills check. owasp-audit 1.22.1.
+
+**Fixed**
+- owasp-audit `references/frameworks/nextjs.md`: reworded a source note that matched AR3, and reordered the HTTP methods in the route-handler grep, which tripped AE1. The grep matches the same handlers as before.
+- Three narrow SkillSpector baseline rules (PE2, PE3, PE4) for patch-sweep `references/vite-dev-server.md` only. The file describes how the Vite dev-server implant persists and gives read-only checks for it.
+
+### 1.132.0 (2026-12-21)
+
+The latest version of an AI IDE can still contain an old VS Code. CVE-2026-70094 runs a repository's code when the folder opens, before Restricted Mode applies. Microsoft fixed it in VS Code 1.145.3 on 2026-11-10, and several forks were still reported vulnerable weeks later. agent-supply-chain-audit 1.15.0, patch-sweep 1.22.0.
+
+**Added**
+- agent-supply-chain-audit `references/vscode-forks.md`: a command that lists each installed fork's `product.json` version fields and its bundled `ms-vscode.js-debug` version, rules for when a field identifies the upstream base, a verdict table, and vendor status reported by Pluto Security as of 2026-12-21. Devin Desktop is fixed in 3.17.16. Amazon Kiro 1.7.25 includes the fixed component, not yet independently confirmed by Pluto. Cursor 3.34.14, Google Antigravity 2.8.0 and Posit Positron 2026.11.1-4 are reported vulnerable.
+- agent-supply-chain-audit Step 0: don't open an unfamiliar repo in Restricted Mode just to look. Use a browser, a read-only CLI, or a disposable VM or container.
+- patch-sweep Step 4: an upstream fork lag row. Each fork is tracked separately, and updating stock VS Code doesn't close it. Neither does a recent upstream base if the bundled `js-debug` is outdated or unverified. Step 5 gets the stopgap, which doesn't count as `Mitigated`.
+- A trigger prompt for each skill.
+
+**Changed**
+- agent-supply-chain-audit MC1: a fork version reported vulnerable to CVE-2026-70094 can now be a confirmed high; before, forks were always `needs_validation`. A backport of this CVE doesn't clear the MCP-client fixes from the same VS Code release. The BH5 note now says this CVE runs code through the debugger before trust is granted, separately from the `folderOpen` task gate.
+
+Details are from issue #397 (reporting Pluto Security's 2026-12-21 status). KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #397.
+
+### 1.131.0 (2026-12-21)
+
+Passing a request's dict to a Python logger looks harmless in review. With Pydantic Logfire's logging integrations, its keys could replace the message template and lead to code execution (CVE-2026-156488). owasp-audit 1.22.0, patch-sweep 1.21.0.
+
+**Added**
+- owasp-audit A05 "Mapping args in Python logging": user-keyed dicts passed as stdlib `logging` args through `LogfireLoggingHandler`, or as `**kwargs` through structlog or Loguru with `enqueue=True`. Positional arguments and `extra` are not affected. Greps, verdict rules and the fix are in `references/checklist-details.md`. Another handler counts only if its code merges caller keys over its own attributes and then formats one.
+- patch-sweep Step 4: a Logfire row. `logfire` >= 0.27.0, < 6.0.1 is fixed in 6.0.1, and 6.1.0 restricts templates further. The advisory lists no backport, so 0.x to 5.x is a major upgrade. Step 5 gets the stopgap: pass the dict positionally, or drop keys starting with `logfire.`.
+- patch-sweep `references/logfire-dec-2026.md`: version table, what goes first, stopgaps and when a row closes.
+- A trigger prompt for each skill.
+
+GHSA-jr2p-9px8-3rhq (CVE-2026-156488, affected >= 0.27.0, < 6.0.1, patched 6.0.1) verified via `/repos/pydantic/logfire/security-advisories/GHSA-jr2p-9px8-3rhq` on 2026-12-21. Remaining details are from issue #396. The issue's grep patterns were rewritten because they didn't work as posted. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #396.
+
+### 1.130.0 (2026-12-21)
+
+Next.js stopped issuing advisories for Proxy (middleware) bypasses, so a version check can't catch the next one. The same release fixes a credential leak on Vercel-hosted apps that only a `next` bump closes. owasp-audit 1.21.0, patch-sweep 1.20.0.
+
+**Added**
+- owasp-audit Next.js playbook, check 2: authorization that lives only in `middleware` / `proxy` is reportable under A01 on any version, with no CVE needed. It is `needs_validation` until a path around Proxy is shown, not a hardening note. SKILL.md and the hook-only rule in `references/checklist-details.md` point to it.
+- owasp-audit Next.js playbook, check 7: the eight advisories of 2026-12-15 (fixed in 16.5.2 / 15.5.31) and two `'use cache'` root-param leaks fixed in 16.4.5 (CVE-2026-119351, CVE-2026-119790), with candidate searches for five of them. The searches find code to read; they don't cover every precondition or establish exposure. GHSA-4f2j-f7g9-g3gf (CVE-2026-154798) is the worked case for tracing a Server Action redirect through its second hop. Check 6 covers root params missing from cache keys.
+- patch-sweep Step 4: a Next.js row with floors 16.5.2 and 15.5.31. Vercel's managed runtime doesn't cover GHSA-4f2j: bump `next` and redeploy. Next.js 13 and 14 need a major upgrade.
+- patch-sweep `references/nextjs-dec-2026.md`: floors, what goes first, workarounds and when a row closes.
+- A trigger prompt for each skill.
+
+**Changed**
+- patch-sweep board examples use the new Next.js floors. The playbook's second "check 7" (raw SQL) is now check 8.
+
+GHSA-4f2j-f7g9-g3gf (CVE-2026-154798, patched in 16.5.2 / 15.5.31) verified via `/repos/vercel/next.js/security-advisories/GHSA-4f2j-f7g9-g3gf` on 2026-12-21; the global `/advisories/GHSA-4f2j-f7g9-g3gf` returned 404 on 2026-12-21. GHSA-vc7v-qv4w-wrv8 and GHSA-mfr8-8qww-v76h verified via `/advisories/` on 2026-12-21. nextjs.org blog reachable (HTTP 200) on 2026-12-21. KEV and EPSS: not checked on 2026-12-21. Remaining details are from issue #392, which checked them on 2026-12-16.
+
+Proposed by @coreyhaines31 in #392.
+
+### 1.129.0 (2026-12-21)
+
+A presigned upload URL can be turned into a read. On 30+ S3-compatible servers, one unsigned `x-amz-copy-source` header makes a presigned PUT copy any object the signing key can reach, in any bucket (PickBucket). AWS S3 rejects the same request with 403. cloud-audit 1.5.0, owasp-audit 1.20.0, patch-sweep 1.19.0.
+
+**Added**
+- cloud-audit Storage: what the key behind presigned uploads can read, and which server and version is behind the endpoint. A broad signer on AWS S3 or a fixed version is a hardening note. New class `presigned-upload-copy` and `ext.provider` value `self-hosted`.
+- owasp-audit A01 "Presigned upload URLs that can copy": greps for the signer and the backend, verdict rules, and a safe test on your own objects in `references/checklist-details.md`. A 200 alone doesn't prove the bug, and a 403 may only show the key's scope. The Supabase playbook's storage check covers self-hosted versions.
+- patch-sweep Step 4: a storage row. Supabase Storage is fixed in `@supabase/storage-api` 1.89.10 (hosted already fixed). Open-source MinIO (CVE-2026-97731) has no upstream fix: move to a fixed fork, such as Chainguard's RELEASE.2026-09-22T19-25-18Z (CVE-2026-122267). Step 5 gets the stopgap: scope the signing key to one user's prefix.
+- patch-sweep `references/pickbucket-dec-2026.md`: fixed versions for every implementation in the issue, what goes first, and when a row closes.
+- A trigger prompt for each skill.
+
+Supabase Storage GHSA-3m3f-pjv4-x2fp (affected <= 1.89.9, patched 1.89.10) verified via the GitHub Advisories API (the `supabase/storage` repository advisory) on 2026-12-21. Act Security's PickBucket post was reachable (HTTP 200) the same day. Remaining vendor and CVE details are from issue #391, which checked them on 2026-12-15. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #391.
+
+### 1.128.0 (2026-12-21)
+
+Three Node advisories with one lesson: the attacker controls a name, a key or a connection state, and the code only guarded values or the happy path. owasp-audit 1.19.0, api-audit 1.7.0, patch-sweep 1.18.0.
+
+**Added**
+- owasp-audit A05 "Names, not values": request-derived SQL identifiers and CLI flag names, which bound parameters and value quoting don't cover. Fix by mapping the choice to a fixed name; effective identifier escaping or validation also rules a finding out. Examples are `tedious` (CVE-2026-150443) and node-wkhtmltopdf (CVE-2026-18407). Greps and verdict rules are in `references/checklist-details.md`, and the Next.js playbook's raw SQL check now covers object keys used as column names.
+- owasp-audit A01 and api-audit API5: authorization enforced only in a framework hook gets re-checked inside any handler with side effects. In Fastify (CVE-2026-133326), an early client disconnect can run a protected handler after the auth hook rejected. Hook-only authorization with no known way past the hook is a hardening note.
+- api-audit "Verify Fixes at Runtime": a staging-only disconnect test with two controls.
+- patch-sweep Step 4: a Node libraries row. `tedious` is fixed in 20.4.2 and `fastify` in 5.12.9 (4.x is end of life, no fix). node-wkhtmltopdf has no fix: remove it, or allowlist option names and avoid the shell path. Step 5 gets the Fastify workaround.
+- patch-sweep `references/node-libraries-dec-2026.md`: version table, what goes first, stopgaps and when a row closes.
+- A trigger prompt for each skill.
+
+Fastify GHSA-xf8g-mcp2-r5vm (CVE-2026-133326, patched 5.12.9) verified via the GitHub Advisories API (the `fastify/fastify` repository advisory) on 2026-12-21. tedious and node-wkhtmltopdf details are from issue #388, which checked them on 2026-12-11. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #388.
+
+### 1.127.0 (2026-12-21)
+
+Two Node.js announcements in one row: the 2026-12-09 security releases, and a critical `JSON.parse()` bug that makes 26.15.1 the floor for 26.x. patch-sweep 1.17.0, crypto-audit 1.3.0.
+
+**Added**
+- patch-sweep Step 4: a Node.js row with floors 22.24.0, 24.24.0 and 26.15.1. Node 26 below 26.15.1 is an emergency where it parses attacker-supplied JSON (CVE-2026-143945, critical, CVSS 9.8; 22.x and 24.x not affected). The 17 CVEs of 2026-12-09 are normal cadence unless an exposure pattern is present. Vercel defaults new projects to 26.x, so confirm its rollout for build and function runtime.
+- patch-sweep `references/node-dec-2026.md`: floors, how to find the Node that actually runs, what raises or lowers the priority of the JSON bug, and an exposure table with greps for the app-level TLS, crypto, HTTP/2 and permission-model patterns.
+- patch-sweep Step 4: re-check the runtime's security blog before closing a sweep. A regular release can be reclassified as a security release days later.
+- crypto-audit: two Node rules. Untrusted PEM is checked for encryption headers or parsed off the request path until the runtime is patched (CVE-2026-143948), and `socket.authorized` is not an identity check by itself (CVE-2026-143942).
+- Trigger prompts for both skills.
+
+Advisory details are from issue #382, which checked them on 2026-12-09 and 2026-12-17: 26.15.1 shipped on 2026-12-12 as a regular release and was announced as the CVE-2026-143945 fix on 2026-12-17. KEV and EPSS: not checked on 2026-12-21.
+
+Proposed by @coreyhaines31 in #382.
+
+### 1.126.0 (2026-12-21)
+
+A Vite dev server reachable from the network is a live server, not a build tool, and CVE-2026-140097 in it is being exploited to steal developer credentials. owasp-audit 1.18.0, patch-sweep 1.16.0.
+
+**Added**
+- patch-sweep Step 4: a Vite dev server row. Affected only when exposed (`--host`, `server.host`, a published port). Fixed in `vite` 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7, and `vite-plus` 1.5.1; on Vite 8 the fix is in Rolldown (1.1.7 for 8.1.7, 1.2.17 for 8.2.5 and 8.3.7). Step 5 gets the stopgap: bind to loopback and stop publishing the port, after evidence capture if the server was already exposed.
+- patch-sweep `references/vite-dev-server.md`: version table, per-machine decision, and what to do if a vulnerable server was exposed: isolate, capture evidence and hand off to `incident-triage` before killing the process. The reported `/_sw_rpc` implant hooks Node's HTTP server in memory, so an upgrade doesn't remove it; checks cover SSH keys and sudoers rules (not `docker ps -a`: the implant's container runs with `--rm`), and the row closes only after AI tool logins, `.env`, cloud and SSH credentials are rotated.
+- owasp-audit `references/checklist-details.md`: greps for an exposed dev server, and how to tell a configured binding from verified reachability (`needs_validation` when uncertain).
+- A trigger prompt for each skill.
+
+**Changed**
+- owasp-audit A03 triage: an exposed dev server is must-fix. "Build-time-only" now covers Vite only with the dev server on loopback and no tunnel or proxy in front.
+
+Checked 2026-12-21 against GHSA-p4f5-76q4-ffq7 (CVE-2026-140097): affected and fixed versions, the exposure condition, the Rolldown versions, CVSS v4 9.1. Implant details are Lupovis's research (2026-12-13), read the same day and not reproduced. KEV and EPSS: not checked on 2026-12-21. Issue #374 records KEV added 2026-12-11 (due 2026-12-14), and EPSS 0.018 on 2026-12-01, before the KEV listing.
+
+Proposed by @coreyhaines31 in #374.
+
+### 1.125.0 (2026-11-29)
+
+scanner-pipeline's semgrep step no longer takes its policy from the PR it is checking. scanner-pipeline 1.3.0.
+
+**Changed**
+- `security-scan.yml`: on `pull_request`, custom rules come from the base commit's `.semgrep/` (extracted with `git archive` into `$RUNNER_TEMP`), not the PR head, so a PR can't delete or narrow the rule that would catch it. PR scans run with `--disable-nosem`, and any `nosem` comment the diff adds is printed as a warning. A template comment notes that `p/default` is fetched at run time and drifts.
+- SKILL.md section 6 explains this next to the Betterleaks base-branch config rule; section 7 step 4 points at it.
+
+From @coreyhaines31's comment on #331.
+
+### 1.124.0 (2026-11-29)
+
+crypto-audit's post-quantum line was out of date, and the key inventory now asks how each algorithm would be swapped. crypto-audit 1.2.0.
+
+**Changed**
+- The "don't recommend PQC until it's standardized" boundary is replaced: ML-KEM, ML-DSA and SLH-DSA are final (FIPS 203/204/205) and in OpenSSL 3.5 LTS. Prefer hybrid X25519MLKEM768 where the app runs its own TLS; on a managed edge it's the provider's setting, recorded as platform-controlled, not a finding. Signatures stay "watch" until library and platform support is there (Chrome is going with Merkle Tree Certificates, not post-quantum X.509 roots). Classical algorithms stay the default.
+
+**Added**
+- Key inventory columns: Swap path, Controlled by, Data lifetime. A high-stakes key with no swap path is a hardening note.
+- A boundary on unconfirmed cryptanalysis claims: no findings, rotations or algorithm changes on a rumor; wait for the paper, NIST, CIRG or the vendor, note theoretical vs practical, then use the inventory.
+
+Proposed by @coreyhaines31 in #341.
+
+### 1.123.0 (2026-11-29)
+
+dependency-audit gets the npm side of the release-shape checks, a known-malware lookup, and cooldowns, from Databricks' study of about 5,400 malicious npm packages (2026-11-23). dependency-audit 1.12.0.
+
+**Added**
+- dependency-audit `references/npm-release-shape.md`, linked from SKILL.md References (a pointer inside Step 4 trips SkillSpector AE1; SKILL.md is at its limit):
+  - Known-malware lookup: any OSV `MAL-` record (or GitHub malware advisory, CWE-506) on a locked package is `confirmed`; remove it and treat every machine and runner that installed it as exposed.
+  - Release shape on a bump, marked needs_validation: newly `hasInstallScript: true`, a different publisher from the previous version, a release only hours or days old, a locked version the registry no longer serves.
+  - Cooldowns: npm `min-release-age` (days), pnpm `minimumReleaseAge` (minutes).
+  - Why `--ignore-scripts` and trusted publishing are partial: about half the malicious packages ran on import or invocation instead, and most trusted-published ones were hijacked legitimate packages. pnpm `trustPolicy: no-downgrade` doesn't catch a publish through the real pipeline.
+  - Databricks percentages checked against the post, npm and pnpm settings against their docs, on 2026-11-29.
+
+**Changed**
+- `diff-review.md`: the lockfile-diff grep also matches `hasInstallScript`.
+
+Proposed by @coreyhaines31 in #340.
+
+### 1.122.0 (2026-11-29)
+
+agent-supply-chain-audit MS1 catches up with MCP reference servers v2.5.0 (2026-11-18) and v2.6.0 (2026-11-27). agent-supply-chain-audit 1.14.0, patch-sweep 1.15.0.
+
+**Changed**
+- MS1 thresholds: `mcp-server-git` below 2026.11.27 (high), `mcp-server-fetch` below 2026.11.27 (low), `server-filesystem` below 2.4.0, or 2.4.1 on Windows (medium), and `server-memory` 1.0.0 through 2.2.1 (low, new). The `rg` pattern now matches `server-memory`. The semver-trap line pins `server-filesystem@2.4.1` and `server-memory@2.2.2`. Severity table rows updated.
+- MS2 adds the settings a git-wrapping tool has to neutralize since v2.5.0 and v2.6.0: automatic maintenance, lazy fetch, submodule diff, Git LFS program keys. A merge tool checks incoming paths against ignored files first (a diverged merge can replace an ignored `.env`).
+- patch-sweep: MCP reference servers ship security releases about weekly, so take "fixed in" versions from the latest release table rather than one written into a skill.
+
+**Added**
+- agent-supply-chain-audit `references/mcp-reference-servers.md`: the threshold table, each GHSA by release, the two data leaks (`git_remote` credential, `repo_path` environment), and the full MS2 list. SKILL.md keeps the short version. Release tables checked against the v2.5.0 and v2.6.0 notes on 2026-11-29. No CVE ids; none reported exploited at source.
+
+Proposed by @coreyhaines31 in #339.
+
+### 1.121.0 (2026-11-29)
+
+A CVE that gets added to CISA KEV after triage now comes back up instead of sitting in Deferred or Accepted Risk. finding-triage 1.7.0, dependency-audit 1.11.0, patch-sweep 1.14.0.
+
+**Added**
+- `enrich-advisories.mjs` compares old and new signals on a re-run and prints "Signals changed since last run": newly on KEV (with date added), an EPSS rise of 0.1 or more or a move up into a higher likelihood band (past 0.1 or 0.7, the severity-calibration cut points), and lookups that were `not checked` and now return data. Deferred and Accepted Risk records in the list are marked `re-triage`. It still only reports; verdicts, severities and dispositions are untouched. Tests cover each change kind and the first-run case.
+- finding-triage Step 4: "added to CISA KEV or gets a public exploit" is a default re-evaluation trigger for Defer and Accept Risk on CVE-backed findings. Re-triage from Step 2, keep the history. Other exploitation lists (VulnCheck KEV, say) get their own `ext` key and never go into `in_kev`.
+- patch-sweep Step 4: a "Not on KEV as of <date>" row that is now listed moves to the top of the board and needs the KEV mitigation entry.
+- dependency-audit `references/exploitation-signals.md`: what the re-run list means.
+
+Proposed by @coreyhaines31 in #338.
+
+### 1.120.0 (2026-11-29)
+
+Three small gaps: vetting someone else's Semgrep pack before it gates CI, raw-query escape hatches in Drizzle and Prisma, and Clerk keys that share Stripe's prefixes. scanner-pipeline 1.2.0, owasp-audit 1.17.0, secrets-audit 1.10.0.
+
+**Added**
+- scanner-pipeline: a short checklist for a third-party rule pack. Pin and vendor it under `.semgrep/vendor/<name>/`, check the license in both the LICENSE file and rule metadata, require fixtures (`semgrep --validate` only proves the rules parse), run it once on a repo you know and count the real hits, start it non-blocking, and allow no autofix. Links `cicd-security` for pinning and `variant-analysis` for writing fixtures.
+- owasp-audit Next.js playbook check 7, raw SQL through ORM escape hatches: Drizzle `sql.raw()`, Prisma `$queryRawUnsafe` / `$executeRawUnsafe` / `Prisma.raw()`, with an `rg` line and the verify rule. Sources added.
+- secrets-audit: a Clerk row in the key-type table (`pk_` public, `sk_live_` / `sk_test_` secret, `whsec_` webhook), plus a line saying to confirm which provider a `sk_live_` or `whsec_` key belongs to before rotating it. Prefixes and env var names checked against Clerk's docs on 2026-11-29.
+
+Proposed by @coreyhaines31 in #337.
+
+### 1.119.0 (2026-11-29)
+
+web-pentest: blind and injection findings need an effect you planted in the owner's own environment, not just a delay or an error. web-pentest 1.7.0.
+
+**Added**
+- web-pentest "Prove the effect with a planted marker", under the paired-evidence rule. Before testing, plant a marker row the test identity can't read, a listener you control on the allowed network (with a per-run token), or a marker file path, in the owner's test or staging environment. `reproduced: true` for injection, SSRF and file-operation findings needs the effect in the evidence file: the marker value returned, the listener hit with the token, or the file changed. A delay or an error alone stays `reproduced: false` at `confidence: medium` at most, and is `confirmed` only with a source trace; otherwise `needs_validation`, with planting the marker as the plan.
+- Never point a callback at a third-party collector, and never plant markers in production.
+
+The idea is from WebExploitBench's canary verifiers (`_common/canaries/`, Apache-2.0); nothing copied.
+
+Proposed by @coreyhaines31 in #336.
+
+### 1.118.0 (2026-11-29)
+
+business-logic-testing rebuilds the state machine from the code before testing it, and web-pentest keeps a log of every object a test creates so it only ever changes its own. business-logic-testing 1.2.0, web-pentest 1.6.0, api-audit 1.6.0, owasp-audit 1.16.1.
+
+**Added**
+- business-logic-testing "Before Step 3 — Rebuild the state machine from the code": inventory every state field (status, booleans, nullable timestamps, expiry dates nothing may enforce, hard deletes that queued jobs or webhooks can still reach, third-party copies), a writer table with trigger, the from-state guard as coded, and an "atomic?" column answered from the storage code, and a fixed event list (double submit, late reply, duplicate or out-of-order webhook, crash between writes, overlapping crons, role change or delete mid-flow). Stop when the table settles it. Optional TLA+/TLC for many-writer flows: a counterexample is a hypothesis until a failing test reproduces it, and a clean run only counts if a broken control fails. Table-only holes are `needs_validation`; `confirmed` needs a `file:line` trace plus a failing test or the Step 6 proof. Reading only; the human runs tests and TLC.
+- web-pentest "Test-object log": seeded with the supplied test accounts, one line per created object (identifier, kind, creating request, time; never a secret), no bare `users` / `admin` entries, and a stop-and-ask before changing or deleting anything not on it. New "Left on target" report section.
+- api-audit and business-logic-testing point to the log and list it under "Left on target"; business-logic-testing's report gets the writer table.
+
+**Changed**
+- owasp-audit A06: a cross-reference to the writer table next to the sister-route and worker-queue bullets.
+
+Ideas paraphrased from Strix's test-object registry (Apache-2.0, 935f823) and the state-machine lenses in fantomsuj/agent-skills and matthewzammit/skills; nothing copied.
+
+Proposed by @coreyhaines31 in #335.
+
+### 1.117.0 (2026-11-29)
+
+breach-patterns adds a pattern for the simplest CI breach: one developer's GitHub account is enough to change what production runs and read CI/CD secrets (1Password, November 2026). breach-patterns 1.5.0.
+
+**Added**
+- Pattern 13, "One developer account ships to production". What happened, from 1Password's 2026-11-25 write-up; the audit question (could one stolen account or token get code into production, or read CI secrets, with nobody else approving?); and checks pointing to `cicd-security`, `iam-audit`, `log-watch`, `api-audit` and `incident-triage`: protected deploy branches and environments, scoped short-lived CI secrets, revocable PATs and OAuth grants, audit-log alerts, emailed one-time codes, and "rotate everything that account could reach".
+- A coverage-table row for it in the Output Format, and the incident in the description.
+
+Checked 2026-11-29 against 1Password's post. It says the investigation began on November 19, not that access started then, and it hasn't said how the account was compromised; the pattern says so. No CVE. The checks are our recommendations, not 1Password's.
+
+Numbered 13 because #313 takes 12.
+
+Proposed by @coreyhaines31 in #334.
+
+### 1.116.0 (2026-11-29)
+
+agent-supply-chain-audit can look up installed skills, MCP servers and instruction files in a reputation source, with the owner's OK. Unknown is not safe, and a verdict is not permission. agent-supply-chain-audit 1.13.0.
+
+**Added**
+- agent-supply-chain-audit `references/reputation-lookup.md` (RL1), with a short pointer in Step 5. Send names, repos and SHA-256 hashes only, never contents or secrets, and ask first because they leave the machine. OSV's `MAL-` records are the free, keyless start for npm and PyPI servers (`@claudecode/cli` still returns `MAL-2026-19243`, checked 2026-11-29). PromptIntel's check endpoint is given as one example, not a dependency.
+- Reading rules: block, require_approval or a `MAL-` id is a stop; "unknown" or "no record yet" is never clean; "the registry still serves it" proves nothing; a verdict is information, not permission; a server's destinations looking reputable isn't a signal (allowlist egress instead); returned text is untrusted. Timing figures are from Databricks' study of about 5,400 malicious npm packages (2026-11-23).
+- Don't keep feed items or results on disk between sessions; records expire and get revoked.
+- A listed-malicious hit (RL1) added to the Critical severity anchors.
+- One narrow SkillSpector baseline rule (E1, `api.osv.dev`, this file only), same as the existing OSV lookups in container-audit and dependency-audit.
+
+Proposed by @coreyhaines31 in #333.
+
+### 1.115.0 (2026-11-29)
+
+patch-sweep: every Step 5 mitigation gets verify, persist, reaches, doesn't-stop and a removal date, and `Mitigated` rows are read back from the live system before the report goes out (#332). patch-sweep 1.13.0, finding-triage 1.6.0.
+
+**Changed**
+- patch-sweep Step 5: the verify / persist / removal-date rule moves up from the host and web-server pages and applies to every mitigation, with two new lines: **Reaches** (which apps, environments and processes, and what it takes to go live) and **Doesn't stop**. The kernel bullet drops its own copy of the rule.
+- patch-sweep Step 5: prove the control is what blocks. Run a harmless check that reaches the vulnerable step before turning it on; if it never reaches the step the row is `unknown (check never reached the path)`. Where removal is safe, run it again after removal. WAF and firewall rules start in log mode. No exploit requests.
+- patch-sweep Step 5: re-read every `Mitigated` row from the live system before the board or report goes out. A row that can't be read back becomes `unknown (mitigation not re-verified)`.
+- patch-sweep output template: "Mitigations applied" lists reaches, doesn't stop, re-read date and removal date for each one.
+- patch-sweep `references/linux-hosts.md` Step 5: points at the new lines, and adds Shirudo upatches as an option for fleets that run Shirudo, vetted like kernel code (side effects, read the BPF source, build and sign with your own key, before/during/after test).
+- finding-triage `references/fix-verification.md`: a 403 or 404 after a fix only counts when the original check reached the vulnerable step in that same environment.
+
+Ideas from Shirudo's docs and the upatch.dev registry; nothing copied. Proposed by @coreyhaines31 in #332.
+
+### 1.114.0 (2026-11-29)
+
+cicd-security treats AI security-review gates as agent steps whose policy can come from the PR they review, and says an estimated cost limit is not a hard cap (#331). cicd-security 1.5.0.
+
+**Added**
+- cicd-security `references/ai-agents-in-ci.md` section 4, security-review gates. `anthropics/claude-code-security-review` and `openai/codex-security` are in the inventory table and the `rg` patterns. New check: a gate that reads its scan, filter or `SECURITY.md` policy from the PR revision can be steered by that PR. It's confirmed when an untrusted contributor can change the file and be gated by the review, needs_validation when only collaborators can. Fix: load instruction files from the base ref, or put them under CODEOWNERS.
+- Next to it: both vendors scope these to trusted PRs, so wrapping them in `pull_request_target` is checks 1 and 7. The `@main` README example is check 4. `upload-results: true` publishes findings for unmerged code on public repos (hardening note). A passing review is not "no vulnerabilities".
+- An estimated cost limit is not a hard cap. codex-security's `max-cost` is an estimated stop threshold that in-flight requests can pass, so a budget that must hold also needs a provider-side spend cap.
+- One-line pointer from check 12 in SKILL.md.
+
+Sources read 2026-11-29 at the commits pinned in the issue.
+
+### 1.113.0 (2026-11-29)
+
+owasp-audit and dependency-audit catch "safe" deserializers that still rebuild structs or objects from client-held tokens (hex.pm, Ash and Flop cursors, Idunno AntiCsrf). owasp-audit 1.16.0, dependency-audit 1.10.0.
+
+**Added**
+- owasp-audit A08 item and `references/decoded-tokens.md`: greps for decode sites (Erlang `binary_to_term`, .NET formatters, pickle/YAML/Marshal and friends); rate it higher when the decode runs before auth, when a "safe" flag still lets structs through (Erlang `[:safe]` only blocks new atoms), or when there's no HMAC check first. Also covers the sinks that turn a decoded struct into impact (`inspect` in loggers and error reporters, method-override middleware, MFA/callback options) and the fixes (sign and verify first, decode into primitive allow-lists, move parsers behind auth, redact before `inspect`).
+- dependency-audit `references/deserializer-advisories-nov-2026.md`, with a one-line pointer in Step 3: rows for hexpm (CVE-2026-129514, service patched 2026-11-23), `ash` 3.38.0 (CVE-2026-124283), `flop` 0.26.7 / 0.27.3 / 0.28.1 / 0.29.2 (CVE-2026-130411) and `Idunno.AntiCsrf` (CVE-2026-131914, on KEV since 2026-11-24, no fix: replace it; a CodePlex DLL, not on NuGet). Ranges checked against the GitHub advisory API and OSV; KEV against the 2026-11-27 catalog; Idunno details against Mandiant MNDT-2026-0048.
+
+Proposed by @coreyhaines31 in #330.
+
+### 1.112.0 (2026-11-29)
+
+recon, osint-recon and web-pentest treat scope as an allowlist: a host you discover is a lead, not a target, redirects are checked one hop at a time, and a scope rule that doesn't parse stops the run instead of passing. recon 1.1.0, osint-recon 1.1.0, web-pentest 1.5.0.
+
+**Added**
+- recon "Scope gate" under the Authorization Check: write the scope as normalized hosts (no scheme, port or path) before Phase 1 and re-print it in the report; stop and ask on a rule that won't normalize or reads two ways; CT, DNS, search and JS hosts go on a leads list and only matching ones get Phase 2 traffic; check each redirect, CNAME and API base URL hop and stop at the first host outside scope; CDN, shared-hosting and third-party SaaS hosts are out unless named.
+- The same rules, shorter, in osint-recon (Domain and Infrastructure OSINT) and web-pentest (Authorization Check, including OAuth/SSO hops).
+- Report templates show the normalized scope list and the out-of-scope leads that were left alone.
+
+The idea comes from the fail-open scope bugs Claude-BugHunter reported in its own scope gate (commit a7e7391, MIT); nothing was copied.
+
+Proposed by @coreyhaines31 in #329.
+
+### 1.111.0 (2026-11-29)
+
+Native libraries bundled inside prebuilt packages (sharp's libvips, wheels, base images) now get their own inventory row, with the August 2026 libheif bug as the example. A lockfile scan can't see them. dependency-audit 1.9.0, owasp-audit 1.15.0, patch-sweep 1.12.0.
+
+**Added**
+- dependency-audit `references/bundled-native-libraries.md`, with a one-line pointer in Step 1: where decoders hide (`@img/sharp-libvips-*`, `<pkg>.libs/` in wheels, base image packages), how to read their versions (`sharp.versions`, `ldd`, `dpkg -l`, an SBOM), and `undetermined` instead of clean when you can't. Distro backports mean the distro tracker beats the upstream number.
+- owasp-audit Next.js playbook: a GHSA-2xp9-vwfh-vxw4 row (critical, no CVE; AVIF in the Image Optimization API via libheif in sharp; fixed 15.5.24 and 16.3.3), plus a note to match on the GHSA id and check `images.formats` for `image/avif`. Affected ranges checked against the GitHub advisory API on 2026-11-29.
+- patch-sweep `references/libheif-aug-2026.md` and a Step 4 row: libheif CVE-2026-84383 (1.22.0 to 1.23.1, fixed 1.23.2, per Hacktron's advisory list), which copy gets patched how, and stopgaps (restrict formats, ImageMagick policy, `VIPS_BLOCK_UNTRUSTED` only on libvips ≥ 8.18.6 with an unpatched libheif, otherwise `sharp.block()` on the HEIF loader, sandboxed image workers). Not in the 2026-11-27 CISA KEV catalog.
+
+Proposed by @coreyhaines31 in #328.
+
+### 1.110.0 (2026-11-29)
+
+owasp-audit and api-audit read how OTP, magic-link and reset tokens are stored and redeemed, not just whether they can be brute-forced. owasp-audit 1.14.0, api-audit 1.5.0.
+
+**Added**
+- owasp-audit A07: plaintext token storage versus a keyed hash (Medium, High with a read path to the table), single-statement redemption so two requests can't redeem the same token (points at the A06 worker-queue claim), constant-time compare, attempt caps, short expiry, single use. Verified from the code path; demonstrating the race goes to `business-logic-testing` with a test account and the owner's go-ahead.
+- api-audit API2: a short version of the same check, pointing to owasp-audit A07.
+
+Proposed by @coreyhaines31 in #326, from the OWASP Forgot Password and Authentication cheat sheets. Idea only, no text copied.
+
+### 1.109.0 (2026-11-29)
+
+owasp-audit Next.js playbook: a layout is not an auth gate (#325). owasp-audit 1.13.0.
+
+**Added**
+- `references/frameworks/nextjs.md` check 5: an auth or role check that lives only in `layout.tsx` doesn't protect the pages, parallel-route slots, `generateMetadata` or loaders under it. The router renders those on its own and they still reach the RSC payload, and layouts don't re-render on navigation. Confirmed when a lower-trust caller gets the page's data with no check in the page or a server-only data access layer; rejected when the data access layer checks session and ownership on every read. High or Critical only when private data is reachable. Per the Next.js authentication docs ("Layouts and auth checks", Cache Components guide).
+
+**Changed**
+- The caching check is now 6 and version advisories are 7.
+
+### 1.108.0 (2026-11-29)
+
+patch-sweep adds a Ghostscript renderer track for Upload2Shell (CVE-2026-125396), and owasp-audit flags uploads that reach Ghostscript on any stack (#324). patch-sweep 1.11.0, owasp-audit 1.12.0.
+
+**Added**
+- patch-sweep `references/ghostscript-upload2shell.md`: find every `gs` (host packages, images, Heroku base images that ship it with no Aptfile), compare against the distro's fixed build rather than `gs --version`, map the routes in (ImageMagick coders and the `gs` delegate, Pillow pixel operations, libvips `magickload` including Rails on `:vips`, PDF and mail thumbnailers, CUPS shared queues), and who can supply the file. Fix order is upgrade or remove `gs`, then rebuild and read the version back. Interim controls (policy denies and what they break, Pillow `formats=`, `VIPS_BLOCK_UNTRUSTED=1`, renderer confinement in observe mode first) never close the row. A board example.
+- patch-sweep Step 4 pointer, a line in the Linux hosts track, and a note in the Active Storage page that the gem's policy denies don't fix an old host `gs`.
+- owasp-audit A02: a bullet for uploads that reach Ghostscript on any stack, pointing at the patch-sweep track.
+- One patch-sweep trigger prompt.
+
+Checked 2026-11-29 against the CVE.org record (before 10.08.0, fix commit 1484854, in the 10.08.0 tag released 2026-09-08), pwn.ai, cve.now (not on KEV, public PoC repos, EPSS 0.44%), Ubuntu USN-8949-1, Ubuntu's CVE page and Heroku changelog item 3847. USN-8949-1 doesn't name CVE-2026-125396 and Ubuntu's CVE page still says "Needs evaluation", so Ubuntu rows read "fixed per USN-8949-1, CVE page pending". No PoC files or payloads.
+
+Proposed by @coreyhaines31 in #324.
+
+### 1.107.0 (2026-11-29)
+
+prompt-injection rates agent severity per session with the Agents Rule of Two, and findings can carry OWASP Agentic (ASI) ids (#322). prompt-injection 1.3.0.
+
+**Added**
+- prompt-injection Step 5: the Agents Rule of Two as a per-session check. Untrusted input, reach into private data or sensitive systems, and the ability to change state or talk to the outside, all in one session with no approval step showing the exact action, is an `excessive-agency` finding rated by what the last two reach. Two of three is a note, and it says lower risk, not safe, following Simon Willison's point that input plus action can still do harm. A fresh session that drops one leg counts as a control; a system-prompt rule does not. Sources: Meta (2025-10-31) and Willison (2025-11-02), checked 2026-11-29.
+- `ext.owasp_agentic` next to `ext.owasp_llm` for OWASP Top 10 for Agentic Applications 2026 ids (ASI01 goal hijack, ASI02 tool misuse, ASI06 memory and context poisoning), shown in the report header line. The shared schema already accepts any flat `ext` key, so it needs no change.
+
+### 1.106.0 (2026-11-29)
+
+owasp-audit: three code checks taken from deepsec's matcher list (#321). owasp-audit 1.11.0.
+
+**Added**
+- A01: file writes to a computed path with no canonical-path check. A symlink inside the allowed root, or a path joined from a variable that nothing resolves, gets past `../` checks. Not a finding with a realpath-and-prefix check or refused symlinks.
+- A01: app or Redis cache keys built from a name or id with no user, team or tenant in them, so one tenant reads or poisons another's cached data.
+- A02: security switches read from an env var as a truthy string. `"false"` is truthy in JS, so `DISABLE_LOGIN_CHECK=false` turns the login check off. `z.coerce.boolean()` and `Boolean()` don't help.
+
+Ideas from vercel-labs/deepsec at 9444b89 (Apache-2.0; `fs-write-symlink-boundary`, `cache-key-scope`, `env-var-as-bool`). No matcher code or text copied.
+
+### 1.105.0 (2026-11-29)
+
+api-audit checks how a JWT verifier picks its algorithm and key. api-audit 1.4.0.
+
+**Added**
+- API2: a verify call with no algorithm allow-list (the RS256-public-key-as-HS256-secret swap), a key chosen from the token's `kid` / `jku` / `x5u` / `jwk` header with no allowlist, and missing `exp` / `iss` / `aud` checks. RFC 8725 §3.1 is cited for the allow-list.
+- API2: a token or reset-code compare against a column that defaults to empty or null and accepts an empty submitted value.
+- A "not a finding" line: an explicit single-algorithm list with a fixed key or fixed-URL JWKS.
+- Grep hints for `algorithms`, `kid`, `jku`, `x5u`, `createRemoteJWKSet`, key callbacks, `ignoreExpiration`, `verify_exp` and `verify_aud`.
+
+Proposed by @coreyhaines31 in #320, from Daniel San's api-security-audit agent and deepsec's algorithm-confusion matcher. Idea only, no text copied.
+
+### 1.104.0 (2026-11-29)
+
+cicd-security asks what a CI runner, a forgotten dev environment and an agent sandbox can reach, not only who can run code on them (#319). cicd-security 1.4.0, cloud-audit 1.4.1, prompt-injection 1.2.2.
+
+**Added**
+- cicd-security `references/checks.md`, under check 6: a runner reach row (networks joined, standing secrets and roles, what its jobs use; finding when it reaches production data stores or admin planes its jobs never touch), a one-off environments row (Coder, Codespaces, previews and trials left running with production credentials, org-wide tokens or tailnet membership), and an agent sandbox row: harmless probes from inside (a denied host fails, an allowed host answers, env var names only) rerun on a schedule, so a sandbox checked once is needs_validation. Sources: Detail's self-test write-up (2026-11-19) and Cognition's SWE-2.1 post (2026-11-24), both companies' own reports.
+- One-line pointer from check 6 in cicd-security SKILL.md.
+
+**Changed**
+- cloud-audit DB7 points at the runner and one-off environment rows for the source side of an overlay ACL. Cross-reference only.
+- prompt-injection Step 5 sandboxing points at the probe row. Cross-reference only.
+
+### 1.103.0 (2026-11-29)
+
+Cheap tripwires for AI probing agents: a probe-path detection that counts breadth per source, and canary credentials, each with what they can't do. log-watch 1.3.0, breach-patterns 1.4.0.
+
+**Added**
+- log-watch D4b, probe-path tripwire. It reads the D4 paths a different way: distinct probe paths per source in 10 minutes, all statuses, because a 404 still means someone looked. Vercel log drain and generic access-log examples, run by hand on a normal day first. Add the app's own never-served names; no scanner list has those.
+- Honest limits next to it: `/.env` hits are constant background noise, a tripwire blocks nothing and a capable agent can skip it, rule out a real exposure with `owasp-audit` first, and a decoy serves only made-up values.
+- breach-patterns Pattern 8: a short "canary credentials" paragraph. A fake key that only works against an endpoint you control, so any use is a certain alert. It detects, it doesn't block.
+- log-watch boundary: tripwires don't fight back. No content aimed at steering an attacker's agent against third parties, no counter-scanning.
+- Two log-watch trigger phrases and one trigger prompt.
+
+**Fixed**
+- log-watch D4 Vercel example: it read top-level fields that `vercel logs --json` never has (records are `{"type","data"}`, and request records come from `vercel logs requests`). It now reads a log drain's `proxy.path`, which carries the query string per Vercel's drain reference, and the "verify field names" marker is gone.
+
+D4 already covered these paths, so this extends it as D4b rather than adding a new number. No vendor text or benchmark figures used.
+
+Proposed by @coreyhaines31 in #318.
+
+### 1.102.0 (2026-11-29)
+
+owasp-audit and finding-triage: a ledger row is the agent's claim, not proof; a run that got cut short is incomplete; and what has to be true before `reproduced: true` (#317). owasp-audit 1.10.0, finding-triage 1.5.0.
+
+**Added**
+- `shared/recon-and-coverage.md`, "Agent-reported vs observed": keep what the agent says it checked apart from what can be seen (commands run, files opened, cited lines that exist, whether the run finished). No credit for an attack class with no observable work on it. A run cut short by budget, context, the user or a failed hunter is partial even if the ledger looks tidy. Idea from Strix `report/coverage.py` at 1152d53.
+- `shared/verification.md`, "What counts as reproduced": the PoC or test runs on an unmodified checkout (`git diff` touches only new test files), it crosses the boundary in the trace rather than calling the sink directly, and it runs only in a sandbox (no outbound network, no real secrets, resource limits, scratch-only writes). No sandbox: `needs_validation` with the PoC as the plan. From Cloudflare's "Build your own vulnerability harness" post and their security-audit-skill README.
+- `shared/orchestration.md`: a hunter result that isn't valid JSON or has no `units` changes nothing in the ledger. Its units are retried once, then `blocked`. Run the verifier on a different model from the hunters where you can.
+
+**Changed**
+- Coverage critic: spot-check a few cited lines on `covered` units, and re-read units from a hunter that came back with zero candidates and minimum checks.
+- `findings-format.md`: the `reproduced` row points at the new rules.
+- owasp-audit report header and partial rule: a cut-short run is partial.
+- finding-triage: treat "reproduced" and "checked, clean" in an agent-written report as claims to check.
+- api-audit gets the regenerated shared copies.
+
+### 1.101.0 (2026-11-29)
+
+patch-sweep gets a reference page for the Ruby 4.0.10 / 3.4.13 / 3.3.14 Regexp and String case-conversion batch (#314). patch-sweep 1.10.0.
+
+**Added**
+- patch-sweep `references/ruby-regexp-nov-2026.md`: affected and fixed ranges per line, the seven GHSA ids grouped by what each one needs (an attacker-written pattern, an attacker-crafted string through case conversion, or a read-only leak), how to read the Ruby the app actually runs, a reachability check (`Regexp.new` / `Regexp.union` / interpolated patterns, `upcase` and friends on untrusted strings) that sets the order but never skips the bump, and a note that PaaS stacks, Docker images and CI setup lag the release. Ruby 3.2 and older go to `Requires major migration`. CVE ids weren't assigned at publication, so `kev` and EPSS stay `not checked`. Checked against the ruby-lang.org advisory; no PoC inputs.
+- patch-sweep Step 4: a one-paragraph pointer to it.
+
+**Fixed**
+- patch-sweep output template: the Ruby 3.2 upgrade target now reads 3.3.14+ instead of 3.3.13+.
+
+Proposed by @coreyhaines31 in #314.
+
+### 1.100.0 (2026-11-29)
+
+React2STEAL: detections, account-side indicators and a breach pattern for the Next.js exploit-and-steal scanner run from hijacked GitHub accounts. log-watch 1.2.0, incident-triage 1.13.0, breach-patterns 1.3.0.
+
+**Added**
+- log-watch D12, Next.js exploit attempts: any inbound `x-middleware-subrequest` header, and `/_next/image?url=` pointing at a metadata address. Vercel log drain, nginx and WAF examples in `references/detections.md`. A hit on a Vercel-hosted app, or on Next.js 16 with the default image config, is "attempt seen, not exploited"; self-hosted on an affected version is high. Edge hotfix: strip the header, enforce IMDSv2.
+- incident-triage `references/dev-tool-compromise.md`: a React2STEAL section for both sides. Victim: rotate everything the Node process could read. Account owner: search by content (`ci-wk-<n>` repos, `scan.yml`, the three `bin/` scripts, `w <w@w>` commits, the unattributed `ci-sync-<6>` branch), treat the account as compromised when a `wfx-docs` probe is also there, and rotate as well as delete, since forks and clones keep the loot.
+- breach-patterns Pattern 12: a patched framework CVE swept by automated scanners within weeks. Time-to-patch, knowing which apps are self-hosted, and what to assume lost.
+- Two log-watch trigger phrases and one trigger prompt.
+
+Indicators checked 2026-11-29 against OpenSourceMalware's post, and the "not a supply-chain attack" line and counts against Chainguard's. Vercel drain and Cloudflare Logpush field names checked against their docs the same day. No payloads or request bodies copied.
+
+Proposed by @coreyhaines31 in #313.
+
+### 1.99.3 (2026-11-29)
+
+Drop a dead link. api-audit 1.3.1, web-pentest 1.4.1.
+
+**Fixed**
+- api-audit and web-pentest linked `coreyhaines31/honeywarden` issue 82, which is no longer public and now returns 404. Both still name honeywarden#82 as the product-side analogue, as plain text with no URL.
+
+Found by the weekly link check in #327.
 
 ### 1.99.2 (2026-11-18)
 

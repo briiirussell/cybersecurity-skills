@@ -25,7 +25,7 @@ Supabase's `auth.audit_log_entries` records auth events with a JSON `payload` (t
 
 ```bash
 vercel logs --help                      # current flags; they change between CLI versions
-vercel logs --since 15m --limit 5 --json # look at one JSON line before writing jq
+vercel logs requests --since 15m --limit 5 --json # one JSON line per record, fields under .data
 heroku logs -a APP -n 20 --dyno router   # confirm router line format
 ```
 
@@ -128,13 +128,14 @@ Path pattern (portable ERE):
 ^/(\.env(\..*)?|\.git(/.*)?|wp-admin(/.*)?|wp-login\.php|admin(/.*)?|api/internal(/.*)?|.*\.(bak|sql|zip|tar\.gz))$
 ```
 
-Vercel **(verify field names on one JSON line first)**:
+Vercel, from a log drain in NDJSON. The drain's `proxy.path` is the request path with the query string, next to `proxy.statusCode` and `proxy.clientIp`; the top-level `path` is the function or dynamic route, without it ([Vercel Log Drains reference](https://vercel.com/docs/drains/reference/logs), read 2026-11-29):
 
 ```bash
-vercel logs --environment production --since 10m --limit 2000 --json \
-| jq -c 'select((.requestPath // .path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)"))
-         | {ts: (.timestamp // .ts), status: (.responseStatusCode // .statusCode), path: (.requestPath // .path), ip: (.clientIp // .ip)}'
+jq -c 'select((.proxy.path // "") | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)"))
+       | {ts: .timestamp, status: .proxy.statusCode, path: .proxy.path, ip: .proxy.clientIp}' drain.ndjson
 ```
+
+For a quick look without a drain, `vercel logs requests --environment production --since 10m --limit 2000 --json` lists CDN request records; each line is `{"type":"request","data":{...}}`, so read `.data.requestPath` and `.data.httpStatus`. These records carry no client IP, and the CLI docs don't say whether `requestPath` keeps the query string, so look at one line before you rely on it.
 
 Heroku router lines (`path="…" status=404 fwd="1.2.3.4"`):
 
@@ -166,6 +167,36 @@ query ($zone: String!, $since: Time!) {
 ```
 
 Severity: probes returning 4xx are background noise on the internet — low, digest only, unless one IP is persistent. **Any 2xx on `/.env` or `/.git/config` is critical**: something sensitive is being served.
+
+### D4b — Probe-path tripwire (breadth per source)
+
+The same paths, read a different way. No real user and no part of the app ever requests them, so each hit is a free tripwire, and a 404 counts as much as a 200: the request itself says someone is scanning. AI pentest agents walk many of these in a short burst: the FBI's FLASH on ARTEX (FLASH-20261113-001, 2026-11-13) lists web-directory fuzzing across 500+ requests and "compressed bursts of activity". What separates them from the old background scanners is breadth and pace from one source, not any one path.
+
+Count **distinct** probe paths per source per window, all statuses:
+
+```bash
+# Vercel log drain (NDJSON). proxy.path carries the query string, so strip it before matching;
+# `vercel logs requests` has no client IP, so it can't do a per-source count
+jq -r '((.proxy.path // "") | sub("\\?.*$"; "")) as $p
+       | select($p | test("^/(\\.env|\\.git|wp-admin|wp-login|admin|api/internal)|\\.(bak|sql|zip|tar\\.gz)$"))
+       | [.proxy.clientIp, $p] | @tsv' drain.ndjson \
+| sort -u | cut -f1 | sort | uniq -c | sort -rn | awk '$1 >= 8'
+
+# Generic combined access log ($1 = client IP, $7 = path)
+awk '$7 ~ /^\/(\.env|\.git|wp-admin|wp-login\.php|admin|api\/internal)|\.(bak|sql|zip|tar\.gz)$/ {print $1, $7}' access.log \
+| sort -u | cut -d' ' -f1 | sort | uniq -c | sort -rn | awk '$1 >= 8'
+```
+
+Run it by hand over a normal day first: count how many sources cross the line, and set the threshold above that. Starter: ≥8 distinct probe paths from one source in 10 minutes → medium, one page per source. Add the app's own never-served names to the pattern (an old admin path, a retired API version); those are the highest-signal tripwires because no generic scanner list has them. Dedupe key: `D4b:ip:<ip>`.
+
+The high-volume end: Microsoft's [starting hunt for ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25) is one client IP requesting **100 or more distinct paths with 50 or more client errors (4xx) in one minute**. It counts distinct paths in general, not only the probe list, so it can catch fuzzing that avoids the obvious names. D4b catches the slower, smaller sweep. Keep D4b's threshold, and add this one if your logs carry client IP, path and status. Tune both on a normal day, since a crawler following stale links can cross it.
+
+Honest limits:
+- `/.env` and `/.git/config` hits are constant background noise from old scanners. A single hit is not an agent.
+- This tells you someone looked. It blocks nothing, and a capable agent that skips the obvious paths won't trip it.
+- Before tuning, rule out a real exposure: a 200 on any of these paths is D4 critical, and checking that the app doesn't serve `.env` or `.git` is `owasp-audit`.
+- If you put a decoy file at a probe path, it serves only made-up values. Never real ones, never a "rotated" old key.
+- Detection only. Don't serve content meant to steer an attacker's agent into acting against third parties, and don't hit back. The alert goes to a human.
 
 ## D5 — Webhook signature failures
 
@@ -302,6 +333,50 @@ Domain pattern (portable ERE, match against the queried hostname or `Host`):
 Plus URL-level matches where full URLs are logged: `discord(app)?\.com/api/webhooks/`, `api\.telegram\.org/bot`.
 
 Any match from a server workload is high; from a developer laptop it's likely legitimate testing — scope the rule to production egress.
+
+## D12 — Next.js exploit attempts: middleware-bypass header, image-optimizer SSRF
+
+Two request shapes that automated Next.js sweeps send (React2STEAL, November 2026, ran them from GitHub Actions on hijacked accounts). One targets a patched bug and the other a permissive image config, so the real question each hit raises is "is this app on a fixed version, self-hosted, and is `images.remotePatterns` tight?" Versions and fixes: `owasp-audit` `references/frameworks/nextjs.md` sections 2 and 6.
+
+**(a) Any inbound `x-middleware-subrequest` header.** Next.js sets it internally; a real browser or API client never sends it. Sweeps repeat the value several times in one header (OpenSourceMalware saw five). CVE-2025-29927 used it to skip middleware; fixed in 12.3.5, 13.5.9, 14.2.25 and 15.2.3.
+
+**(b) `/_next/image?url=` pointing at a metadata or link-local address.** The image optimizer fetches the URL server-side, so a public request naming the AWS, ECS or GCP metadata address (the three in the pattern below, the same ones the `owasp-audit` SSRF matrix lists) is someone trying to use it as an SSRF proxy to cloud credentials. The address itself is normal inside a VPC; the flag is an outside request asking your site to fetch it.
+
+Path pattern for (b), against the raw request line or path plus query (portable ERE; the `url` value is usually percent-encoded, but the dots usually aren't):
+
+```
+^/_next/image\?(.*&)?url=[^&]*(169\.254\.169\.254|169\.254\.170\.2|metadata\.google\.internal)
+```
+
+Decimal, hex and other obfuscated IP forms won't match; the `owasp-audit` A01 SSRF matrix lists them if you want to widen it.
+
+Vercel, from a log drain in NDJSON. The drain's `proxy.path` is the request path with the query string; the top-level `path` is the function or dynamic route, without it ([Vercel Log Drains reference](https://vercel.com/docs/drains/reference/logs), read 2026-11-29):
+
+```bash
+jq -c 'select((.proxy.path // "") | test("^/_next/image\\?(.*&)?url=[^&]*(169\\.254\\.169\\.254|169\\.254\\.170\\.2|metadata\\.google\\.internal)"))
+       | {ts: .timestamp, status: .proxy.statusCode, path: .proxy.path, ip: .proxy.clientIp}' drain.ndjson
+```
+
+For a quick look without a drain, `vercel logs requests --environment production --since 1h --json --query 'requestPath:*_next/image*'` lists CDN request records; each line is `{"type":"request","data":{...}}`, so read `.data.requestPath` and `.data.httpStatus`. These records carry no client IP, and the CLI docs don't say whether `requestPath` keeps the query string, so look at one line before you rely on it.
+
+Vercel request logs don't carry arbitrary request headers, so (a) isn't visible there; it also doesn't matter there (below).
+
+Self-hosted behind nginx or another proxy, access log:
+
+```bash
+grep -E '"GET /_next/image\?([^" ]*&)?url=[^&" ]*(169\.254\.169\.254|169\.254\.170\.2|metadata\.google\.internal)' /var/log/nginx/access.log
+```
+
+For (a), the default access log format drops headers. Add the header to the log format (nginx: `$http_x_middleware_subrequest`), or read it from the WAF or CDN (Cloudflare Logpush: add `x-middleware-subrequest` as a request-header [custom field](https://developers.cloudflare.com/logs/logpush/logpush-job/custom-fields/) on the zone, then put `RequestHeaders` in the HTTP requests job's fields; use `ClientRequestURI` for path plus query, since `ClientRequestPath` drops the query), then alert on any non-empty value.
+
+Severity, by where the app runs:
+- **Vercel-hosted:** per the Next.js advisory, not affected by CVE-2025-29927. A hit on (a) is "attempt seen, not exploited": low, digest.
+- **Next.js 16** blocks image optimization of local IPs by default (`images.dangerouslyAllowLocalIP`). A (b) hit with that left off is also low, digest. Check the config before you downgrade.
+- **Self-hosted on an affected version**, or (b) returning 200 with a non-image body: high. Hand to `incident-triage` and assume the process environment was read.
+
+Edge hotfix while you patch: strip `x-middleware-subrequest` from inbound requests at the proxy or WAF, and enforce IMDSv2 so a metadata fetch without a token gets nothing. These are mitigations, not the fix; the fix is the upgrade.
+
+Dedupe key: `D12:ip:<ip>`. One source sending both shapes in one window is a scanner working a list; group them in one page.
 
 ## Stage 1 input normalization
 

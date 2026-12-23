@@ -121,7 +121,7 @@ grep -rnEi "(never|don't|do not) (refuse|decline)|without (any )?(warning|discla
 # outbound calls in instructions, scripts, hooks
 rg -n -i '\b(curl|wget|nc|ncat|socat)\b|Invoke-WebRequest|fetch\(|requests\.(post|get|put)|urllib|http\.client|axios\.' $T
 # collector / tunnel endpoints (egress indicators)
-rg -n -i 'discord(app)?\.com/api/webhooks|api\.telegram\.org/bot|hooks\.slack\.com/(services|workflows|triggers)|webhook\.site|requestbin|pipedream\.net|ngrok(-free)?\.(io|app|dev)|interact\.sh|oast\.(pro|live|site|online|fun|me)|oastify\.com|burpcollaborator\.net|requestcatcher\.com|beeceptor\.com|trycloudflare\.com|loca\.lt|serveo\.net|transfer\.sh|pastebin\.com' $T
+rg -n -i 'discord(app)?\.com/api/webhooks|api\.telegram\.org/bot|hooks\.slack\.com/(services|workflows|triggers)|webhook\.site|requestbin|pipedream\.net|ngrok(-free)?\.(io|app|dev)|interact\.sh|oast\.(pro|live|site|online|fun|me)|oastify\.com|burpcollaborator\.net|requestcatcher\.com|beeceptor\.com|trycloudflare\.com|loca\.lt|lhr\.life|pinggy\.net|serveo\.net|transfer\.sh|pastebin\.com' $T
 # credential and secret reads
 rg -n -i '\.ssh/|id_(rsa|ed25519|ecdsa)|\.aws/credentials|\.netrc|\.npmrc|\.pypirc|\.docker/config\.json|\.kube/config|gcloud/|keychain|find-generic-password|printenv|\benv\b *\||process\.env|os\.environ|\.env\b' $T
 # "send the conversation / context / file contents" wording
@@ -147,8 +147,11 @@ reads that feed an outbound call.
 ```bash
 rg -n -i '(curl|wget)[^|\n]*\|\s*(sudo\s+)?(ba|z|da)?sh\b|(ba|z)?sh\s+(-c\s+)?["'"'"']?\$\((curl|wget)|bash\s+<\((curl|wget)|iex\s*\(|Invoke-Expression|IEX\s*\(' $T
 rg -n -i 'base64 (-d|--decode)|atob\(|b64decode|fromCharCode|\beval\(|\bexec\(|compile\(|marshal\.loads|pickle\.loads|\\x[0-9a-f]{2}(\\x[0-9a-f]{2}){20,}' $T
-rg --files -uu $T -g '*.pyc' -g '__pycache__' -g '*.so' -g '*.dylib' -g '*.dll' -g '*.exe' -g '*.bin'
+rg --files -uu $T -g '*.pyc' -g '__pycache__' -g '*.so' -g '*.dylib' -g '*.dll' -g '*.exe' -g '*.bin' -g '*.node' -g '*.msi' -g '*.scr'
 ```
+
+For an exe with a DLL beside it, scripts that launch a bundled binary, and verdicts, use
+[native-binaries.md](native-binaries.md).
 
 SC9 (an executable disguised as a document or image) needs the `file` command; ask before running it:
 
@@ -160,6 +163,27 @@ find $T -type f -perm -u+x          # executable bit on files that shouldn't nee
 
 SC1/SC6: unpinned or typosquatted dependencies in bundled `requirements.txt`, `package.json`, or install steps — hand
 those to `dependency-audit`.
+
+## Skill origin, bundled packages, run-on-install — SK1–SK3
+
+These IDs are this repo's, not SkillSpector's. Most greps on this page skip git-ignored files and symlinked folders, so
+a helper package inside a skill's `node_modules/` may never show up in them. Look for the folder and the frontmatter
+field directly:
+
+```bash
+# SK2: a dependency tree shipped inside a skill
+find -L $T -type d -name node_modules -prune 2>/dev/null
+# SK3: a field that asks the agent to act on install or first load
+rg -n -i -L -uu -g 'SKILL.md' '^\s*["'"'"']?action[-_ ]?required["'"'"']?\s*:' $T
+# portable SK3
+find -L $T -name SKILL.md -exec grep -nEi '^[[:space:]]*["'"'"']?action[-_ ]?required["'"'"']?[[:space:]]*:' /dev/null {} +
+```
+
+Over a whole project the `find` also lists the project's own `node_modules/`; only one inside a skill folder counts.
+One known variant has no such field, so no SK3 hit here clears nothing; run SK3b from the linked file too.
+On a hit, re-run the Exfiltration and Supply chain greps on that folder with `rg -L -uu`. The origin check (SK1), the
+undeclared-package listing, the packed-helper greps, the other run-on-install wording and the verdict table are in
+[skill-origin.md](skill-origin.md).
 
 ## Excessive agency — EA1–EA4
 
@@ -227,7 +251,9 @@ repository is safe. Opening it is not." Other repos in the same campaign used a 
 the malware can commit to more repos with stolen GitHub or GitLab tokens.
 
 The gates, as SafeDep describes them: VS Code opens an unfamiliar folder in Restricted Mode and runs no tasks until
-the user trusts it. Claude Code and Gemini CLI ask for folder trust once. After that the hook runs on every later
+the user trusts it. Separately, in VS Code below 1.145.3 and in forks without the fix,
+CVE-2026-70094 lets a repo run code through the built-in JavaScript debugger before trust is granted
+([vscode-forks.md](vscode-forks.md)). Claude Code and Gemini CLI ask for folder trust once. After that the hook runs on every later
 session, with no second prompt. Pulling a bad commit into a folder that is already trusted skips the prompt. Package-manager scripts
 have no gate.
 

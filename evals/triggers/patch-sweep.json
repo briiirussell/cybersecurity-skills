@@ -11,7 +11,20 @@
     "Better Auth CVE just dropped. Which of our apps register the Expo plugin, patch them all, and rotate the secret",
     "patch sweep every developer machine for VS Code and each installed fork after this editor advisory",
     "patch sweep: server-filesystem switched from date versions to semver, so latest is not the fixed release. Which apps still resolve the old pin?",
-    "nginx2root just dropped. Which of our hosts, Docker images and ingress controllers still run a vulnerable nginx with HTTP/2 on? Patch them all"
+    "nginx2root just dropped. Which of our hosts, Docker images and ingress controllers still run a vulnerable nginx with HTTP/2 on? Patch them all",
+    "Ghostscript Upload2Shell is out. Which of our servers, Docker images and Heroku apps still have an old gs that uploads can reach through ImageMagick or Pillow?",
+    "Vite dev server CVE is being exploited. Which of our repos and developer machines run a vulnerable Vite with --host? Patch them all and tell me what to rotate",
+    "Node 26.15.1 turned out to be a critical JSON.parse fix. Which of our apps, containers and Vercel projects still run Node 26.15.0 or older? Patch them all",
+    "Node.js December security release is out: sweep all our repos for anything below 22.24.0 / 24.24.0 and flag the ones doing mTLS with rejectUnauthorized: false",
+    "tedious, node-wkhtmltopdf and Fastify advisories all landed this week. Which of our Node apps are below tedious 20.4.2 or fastify 5.12.9? Patch them all",
+    "PickBucket CVE just dropped. Which of our apps run self-hosted Supabase Storage below 1.89.10 or open-source MinIO? Patch them all",
+    "Next.js December security release is out. Which of our Vercel projects are still below 16.5.2 or 15.5.31? Patch them all and redeploy",
+    "Pydantic Logfire CVE just dropped. Which of our Python apps and workers are still below logfire 6.0.1? Patch them all",
+    "VS Code Restricted Mode bypass CVE-2026-70094: we updated VS Code everywhere, but which developer machines still run a vulnerable Cursor, Antigravity or Kiro? Patch them all",
+    "mcp-memory-service CVE just dropped. Which of our servers and developer machines are still below 11.8.2 with OAuth turned on? Patch them all",
+    "redis-commander CVE just dropped. Which of our servers and containers are still below 1.0.2 with SSO on and no HTTP_USER set? Patch them all",
+    "patch sweep across the fleet: CircleCI MCP server and mcp-atlassian CVEs just dropped. Inventory every developer machine and server still on a vulnerable version (below 0.19.2 or 0.23.1) and patch them all",
+    "Hanko and PiGallery2 login CVEs just dropped. Which of our servers and containers are still below Hanko 3.1.0 or PiGallery2 4.0.0 with OIDC turned on? Patch them all"
   ],
   "near_miss": [
     {

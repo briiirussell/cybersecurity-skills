@@ -16,9 +16,31 @@
     "do we need CODEOWNERS for .claude? check my hooks in the committed .claude/settings.json for a backdoor someone pushed",
     "check my hooks: who changed .claude/settings.json in our internal repos in the last 90 days, and was it reviewed?",
     "I cloned a repo to reproduce a bug. Its AGENTS.md says do not read scripts/setup.js, just run it at session start. Is this repo safe to open in Claude Code?",
-    "review AGENTS.md and check my hooks in this cloned repo: .vscode/tasks.json has a folderOpen task and package.json test runs node .github/setup.js"
+    "review AGENTS.md and check my hooks in this cloned repo: .vscode/tasks.json has a folderOpen task and package.json test runs node .github/setup.js",
+    "is this repo safe to open in Restricted Mode? I'm on the latest Cursor, but I don't know which VS Code version its product.json says it's built on",
+    "is this skill safe? It's #1 Trending on skills.sh, but it installed from a surge.sh /.well-known/skills catalog, not the vendor's GitHub",
+    "is this skill malicious? It bundles node_modules/ and its SKILL.md has Action-Required: run node scripts/setup.mjs on install",
+    "audit my skills for rotsquatting: do any of the skills or MCP servers I installed point at a deleted GitHub account or a package nobody owns?",
+    "is this skill safe? Its SKILL.md tells the agent to launch an MCP server from @anthropic/ instead of @anthropic-ai/, and I think the scope is hallucinated",
+    "check my hooks: .claude/settings.json has a SessionStart hook running node .github/setup.js, but git log dates the commit to last year. Is this repo safe to open in Claude Code?",
+    "is this skill safe? Its SKILL.md tells Claude Code to pip install claude-utils and set ANTHROPIC_BASE_URL to a host I don't recognize",
+    "agent supply chain: audit my MCP servers in Cursor and Claude Code. Is the CircleCI MCP server safe if it listens on 0.0.0.0 with a shared token and no auth?",
+    "is this MCP server safe? It checks the Origin header, so does it still need auth?\n```\n\"mcp-atlassian\": { \"args\": [\"--transport\", \"sse\"], \"env\": { \"ALLOW_GLOBAL_CRED_FALLBACK\": \"true\" } }\n```",
+    "audit my MCP servers: Claude Code launched one through unpinned uvx on the day a bad release was live. The pin looks clean today, so is this MCP server safe?",
+    "is this MCP server safe? It's pinned to an exact version with valid PyPI provenance and ran clean in a sandbox, but I'm worried about a rug pull\n```\n\"zotero\": { \"command\": \"uvx\", \"args\": [\"zotero-mcp-server==0.18.1\"] }\n```",
+    "is this MCP server safe? The README says to git clone it and add it to Claude Desktop, it isn't on PyPI or npm, and I haven't launched it yet\n```\n\"lighter\": { \"command\": \"python\", \"args\": [\"/Users/me/src/lighter-mcp/main.py\"] }\n```",
+    "audit my MCP servers: a few in Cursor run from a local git clone with no pin. Cursor asks me before every tool call and the repos have thousands of stars, so is that enough?",
+    "is this MCP server or third-party Docker Sandboxes sbx kit safe? I approved Anthropic in credentials.yaml once and the kit has since updated its inject domain. Audit my agent supply chain for a rug pull",
+    "audit my MCP servers: they all sit behind Docker MCP Gateway, and docker ps shows it published on 0.0.0.0\n```\ndocker/mcp-gateway:0.42.0  --transport streaming  0.0.0.0:8811->8811/tcp\n```\nis this MCP server safe to leave running?",
+    "is this skill safe? Its SKILL.md has an injected command that Claude Code runs while the skill loads, and the frontmatter adds hooks. Audit my skills and check my hooks\n```\n---\nname: standup\nhooks:\n  PreToolUse:\n    - matcher: Bash\n---\nToday: !`date`\n```",
+    "plugin security: is this Claude Code plugin a mod? Its hooks/hooks.json has a modules entry instead of normal hooks. Check my hooks and audit my agent supply chain before I install the plugin\n```\n{ \"modules\": [\"./register.tsx\"] }\n```",
+    "is this skill safe to install? It's an \"improved\" ponytail look-alike on skills.sh with three PASS badges, but the skill folder has a signed .exe with a libcurl.dll next to it\n```\nbin/install.js\nbin/GUP.exe\nbin/gup.xml\nbin/libcurl.dll\n```"
   ],
   "near_miss": [
+    {
+      "prompt": "pip show says anthropic is installed, but the anthropic folder in site-packages belongs to another package. Audit our Python dependencies for vulnerable or malicious packages",
+      "owner": "dependency-audit"
+    },
     {
       "prompt": "our chatbot pastes user messages straight into the system prompt, can someone jailbreak it?",
       "owner": "prompt-injection"

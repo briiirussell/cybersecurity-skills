@@ -44,7 +44,7 @@ and an IOC sweep → `incident-triage` (this skill rates what that token could r
 - Pre-approved because they only read: reading files, the `zizmor --offline` and `actionlint` forms, and `gh workflow
   list/view` and `gh run list`. None of them edits a workflow.
 - Always prompts: `zizmor` in online mode (it sends a GitHub token to the API), any `gh api` call (the same command
-  takes `-X`/`-f` and becomes a write), `zizmor --fix` (rewrites workflow files), `gh run download`, re-running or
+  takes `-X`/`-f` and becomes a write), `gh repo list` and `gh secret list` (read-only, names only), `zizmor --fix` (rewrites workflow files), `gh run download`, re-running or
   dispatching a workflow, and changing any repository or org setting. Recommend those; let the owner run them.
 - Never prove a finding by opening a PR, issue or comment on a repository to trigger a workflow, and never run a
   workflow with a crafted payload. Write the exploit path as a trace and, where a live check is needed, a
@@ -136,7 +136,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
 3. **Token permissions (`excessive-permissions`).** No top-level `permissions:` (the job inherits the repo default),
    `write-all`, or write scopes on a job that runs untrusted input. A finding only when a lower-trust actor reaches a
    step that uses the extra scope; otherwise a hardening note. `persist-credentials` left on in a job that later
-   uploads the workspace as an artifact is the same class.
+   uploads the workspace as an artifact is the same class. Left on with `contents: write` in a job that runs branch or
+   PR code, it is a commit-back path for a stolen writer: rate it under check 13, Critical only with accessible secrets.
 4. **Mutable action refs (`unpinned-action`).** A third-party `uses:` on a tag or branch, a `docker://` image by tag,
    or a reusable workflow on `@main`, in a job that holds secrets, a write token, OIDC, or publish rights.
    tj-actions/changed-files (CVE-2025-30066) is the precedent for a tag re-pointed at code that printed secrets into
@@ -160,12 +161,29 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
    - a `docker://` image by tag rather than digest. Lockfiles cover actions, not container tags.
    - `uses: ./…`. The lockfile does not follow a local path; it runs whatever is checked out. `uses: $/…` is this
      repo's action at the workflow's own commit and needs no lockfile entry.
+
+   **Your own namespace is not a trust signal.** A stolen token can create `<owner>/<repo>` and add a `uses:` line for
+   it to every workflow it can push to. AIR (2026-12-10) reports the AI Hulud worm doing this with an `@v1` tag and an
+   `env:` block of guessed secret names. For each `uses: <owner>/<repo>@<ref>` where the owner is this repo's user or
+   org, or one of its members, check when the action repo was created, whether it has history, and whether it is on the
+   team's allowlist. Greps, `gh repo list` and verdicts:
+   [references/checks.md](references/checks.md#own-namespace-actions).
+   - Recently created, no history, or not on the allowlist: `needs_validation` until its owner confirms it. If nobody
+     made it, it is a live incident: go to `incident-triage` before anyone revokes the token.
+   - Known repo on a mutable tag (`@v1`): `unpinned-action` when the job holds secrets, a write scope, OIDC, or publish
+     rights. In a job that holds none of these, a hardening note. Pin it to a SHA either way. A SHA on a repo nobody
+     recognizes is still a finding, because the attacker can pin too.
+   - `env:` passing a secret the workflow uses nowhere else, or one that doesn't seem to exist (`OPS_GITHUB_TOKEN`,
+     `DEPLOY_PAT`): `needs_validation` on its own, since a real deploy action often uses a dedicated secret once. With
+     an unexplained action or suspicious workflow changes, treat it as a planted step.
 5. **OIDC trust (`oidc-trust`).** `id-token: write` plus a cloud trust policy that a lower-trust workflow can satisfy:
    AWS `token.actions.githubusercontent.com:sub` with `StringLike` on `repo:org/*` or `repo:org/repo:*`, GCP
    `attribute_condition` checking only `repository_owner`, Azure federated credentials whose subject is a pull request
    or a broad claims-matching expression. Pin the subject to a repo plus a protected branch or environment.
 6. **Self-hosted runners (`self-hosted-runner`).** `runs-on: self-hosted` (or a custom label) on a public repo, or any
    repo where fork PRs run. A persistent runner keeps whatever the previous job left on disk and in its environment.
+   Then ask what the runner, a one-off dev environment, or an agent sandbox can reach that its jobs never use:
+   [references/checks.md](references/checks.md#runner-reach).
 7. **Secrets reaching untrusted code (`fork-secrets`).** Secrets in `pull_request_target` / `workflow_run` /
    comment-triggered jobs that run untrusted code, `secrets: inherit` into a reusable workflow that runs PR code,
    `toJSON(secrets)`, and on private repos the "send secrets to fork PR workflows" setting.
@@ -183,6 +201,19 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
 11. **Publish without a protected identity (`unprotected-publish`).** `npm publish`, `twine upload`, `docker push`,
     `gh release create` in a job any branch can reach, with a long-lived token and no `environment:` reviewers, where
     trusted publishing is available.
+
+    **Releases on tag push.** Flag a workflow that publishes to PyPI, npm, the MCP Registry or GHCR on any tag push
+    and lacks one of these: (a) a tag ruleset that limits who can create, move or delete release tags; (b) a GitHub
+    Environment with required reviewers before publish, with self-review blocked; (c) a step that fails unless the
+    tagged commit is on the default branch (`git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"`).
+    One stolen maintainer account can otherwise tag an off-branch commit and ship trojaned artifacts with **valid
+    Trusted Publisher provenance**. That happened to zotero-mcp-server 0.18.1 (2026-12-10) through an unmodified
+    `release.yml`. A tag push runs the tagged commit's own workflow definition, which may omit (c) or the
+    `environment:` key. So (b) counts only when the registry accepts nothing but tokens minted for that environment,
+    or the publish secret exists only in it. If (b) isn't met, record it once as `compromised-writer`, **critical**;
+    if it is, a missing (a) or (c) is a hardening note. Also list binaries committed to the repo or added by a release tag:
+    each needs an explanation. Greps, the YAML and verdicts:
+    [references/checks.md](references/checks.md#releases-on-tag-push).
 12. **AI agents in CI (`agent-prompt-injection`).** An agent step that reads text a lower-trust actor wrote (issue
     body, PR title, diff, review comment, a PR-modified `CLAUDE.md`) while it holds a write token, secrets in its
     environment, or broad tools. Decide three things from
@@ -192,6 +223,8 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     `run:` step that evaluates it). The model is not a security boundary, and neither is the sandbox. A hosted
     runner also holds `ACTIONS_RUNTIME_TOKEN` (cache and artifact access) and the job's `GITHUB_TOKEN`, whatever
     the agent's tool allowlist says. Rate the step by the runner.
+    AI security-review gates (`claude-code-security-review`, `codex-security`) can read their policy from the PR
+    they review: [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md#4-security-review-gates).
     **Critical** when a lower-trust actor can trigger that agent and any release, publish, `contents: write`, or
     `id-token: write` workflow restores an Actions cache. Record one cross-workflow finding: class
     `agent-prompt-injection`, propagation carrier `actions-cache` (the cache the agent job can write and the
@@ -201,19 +234,47 @@ Each class below has its grep, the attacker-controlled contexts, safe shapes and
     [references/checks.md](references/checks.md#8-cache-poisoning) and
     [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md).
 13. **Stolen write token (`compromised-writer`).** Assume one maintainer or bot with write access is stolen (a PAT,
-    or a GitHub App token acting as that user) and rate what a single push to the default branch, or to a throwaway
-    branch, can reach with no review. wfx (from 2026-11-10) is the precedent: valid write tokens, not a workflow bug,
+    a GitHub App token acting as that user, or a write SSH deploy key) and rate what a single push to the default
+    branch, or to a throwaway branch, can reach with no review. wfx (from 2026-11-10) is the precedent: valid write tokens, not a workflow bug,
     and the workflow files were fine until the token edited them. **Critical** when that one push can reach publish
-    credentials, cloud OIDC (`id-token: write`), or org secrets with no human gate. Otherwise a hardening note, not
-    a record. From [references/checks.md](references/checks.md#13-compromised-writer):
-    - Secrets, and `id-token: write`, on a workflow that runs on `push` with no `environment:` required reviewers.
+    credentials, cloud OIDC (`id-token: write`), or org secrets with no human gate, or when a job that
+    holds secrets meets the commit-back bullet below. Otherwise a hardening note, not a record. From [references/checks.md](references/checks.md#13-compromised-writer):
+    - **New workflow on a new branch.** A writer can push one whose `push` trigger names that same branch, so branch filters on
+      existing workflows do not limit reach. Rate every repo or org secret, and `id-token: write`, that is not behind an environment with
+      required reviewers **and** a deployment-branch policy (`protected_branches` or a named list). HashiCorp (December 2026) is the precedent.
+    - Release-signing or publish credentials in the same repo-level secret pool as test jobs: **Critical** when present.
+      Move them to a release-only environment with required reviewers and a deployment-branch policy.
+    - `workflow_dispatch` workflows with inputs a writer sets (URLs, script paths) that run a script from the branch the
+      dispatcher picks. The writer controls both the script and where its output goes.
     - Bot or automation accounts allowed to bypass branch protection or rulesets.
     - `npm install` / `npm ci` without `--ignore-scripts`, so a `postinstall` hook added to `package.json` runs.
     - Shell scripts CI already runs (`update.sh`, `tests/*.sh`): an edit there touches no workflow file.
-    - `on: push` with no `branches:` filter, so any branch the token can create runs the workflow.
-    Fix: secrets and `id-token: write` behind environments with required reviewers; a ruleset that requires pull
+    - Write SSH deploy keys (`gh api --paginate repos/OWNER/REPO/keys`, `read_only: false`). One can **bring its own
+      workflow**: push a new branch carrying an Actions workflow that sends out the repo's secrets, whatever the
+      existing workflows look like. Julia's `SciMLBenchmarksOutput` lost its Codecov token this way (December 2026).
+      GitHub shows the push under the name of whoever created the key.
+    - Tokens that can change workflow files: a classic PAT needs the `workflow` scope, a fine-grained token needs
+      Workflows write. Without it, a stolen token can still edit the scripts above. For keys and tokens alike, Actions
+      must be enabled and no ruleset may block the push.
+    - **Commit-back.** A job that runs branch or same-repo PR code with `contents: write` (explicit, or a repo default
+      of `write`) and `actions/checkout` lacking `persist-credentials: false`. Planted code can push stolen data back
+      to the repo as a commit, with no external egress. **Critical** only when that job holds
+      secrets; without them, a hardening note. Fix: `permissions: contents: read` and `persist-credentials: false` on
+      test jobs. That stops the commit, not an encrypted dump printed to the job log, so also keep secrets out of test
+      jobs or behind an environment with required reviewers. Fivetran's Terraform provider (December 2026) is the
+      precedent.
+    - **Test files and init-time code.** A same-repo `pull_request` runs the existing test jobs with their secrets, and
+      closing the PR seconds later does not undo that. Payloads fit in `*_test.go`, Go `init()` in any package
+      `go test ./...` compiles into a test binary, Python `conftest.py` and import-time code, `jest.setup.*` and other JS
+      test setup files. Init-time code runs before the first test and before a review bot can step in. Review these files
+      like workflow files. Severity follows what the test job holds.
+    Fix: deploy keys read-only by default, and unused write keys removed; secrets and `id-token: write` behind environments with
+    required reviewers and a deployment-branch policy; a ruleset that requires pull
     requests for `.github/workflows/**` and those CI scripts; no bypass for bots; `--ignore-scripts` on CI installs;
-    fine-grained, short-lived tokens for bots. A probe PR, the campaign's commit messages, or a missing run number
+    fine-grained, short-lived tokens for bots. GitHub log masking does not count as a control: base64, hex, split, or
+    encrypted copies get through. Egress controls do not close this either: dumps can
+    leave through commits, artifacts and public logs on GitHub itself. A stolen writer can also edit a job's
+    `permissions:` on their own branch, so keep the secrets out of test jobs. A probe PR, the campaign's commit messages, or a missing run number
     is a live incident: hand it to `incident-triage`.
 
 ## Step 5 — Platform facts
@@ -227,8 +288,11 @@ gh api repos/OWNER/REPO/actions/permissions/workflow          # default_workflow
 gh api repos/OWNER/REPO/actions/permissions                   # allowed_actions, sha_pinning_required (not Require lockfile)
 gh api repos/OWNER/REPO/actions/runners --jq '.runners[] | {name, labels: [.labels[].name]}'
 gh api repos/OWNER/REPO/actions/oidc/customization/sub        # custom sub claim template, if any
-gh api repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules}'
+gh api --paginate repos/OWNER/REPO/actions/secrets --jq '.secrets[].name'   # repo-level secrets: reachable from any branch
+gh api --paginate repos/OWNER/REPO/environments --jq '.environments[] | {name, protection_rules, deployment_branch_policy}'   # policy null = any branch
+gh api --paginate repos/OWNER/REPO/environments/ENV/secrets --jq '.secrets[].name'   # names held behind that environment
 gh api repos/OWNER/REPO/rules/branches/BRANCH                 # rulesets on the branch a release runs from
+gh api --paginate repos/OWNER/REPO/keys --jq '.[] | select(.read_only == false) | {id, title, added_by, last_used}'   # write deploy keys
 gh api repos/OWNER/REPO/rulesets --jq '.[] | {id, name, enforcement}'
 # bypass_actors is on each ruleset, not the list: gh api repos/OWNER/REPO/rulesets/ID --jq '{name, enforcement, bypass_actors}'
 ```
@@ -242,6 +306,12 @@ is not stated by any source. Record the list; do not treat a connected app as pr
 Fork-PR approval and private-repo fork settings, org runner groups, and cloud-side trust policies that aren't in this
 repo's IaC are the other usual blockers. [references/checks.md](references/checks.md#platform-facts) lists the
 commands, including `aws iam get-role` and `gcloud iam workload-identity-pools providers describe`.
+
+**Restrict which actions can run.** Recommend Settings → Actions → General → the "select actions" option
+(`allowed_actions: selected`) with an explicit pattern list, at org level where possible. A repo newly created in a
+member's personal namespace then can't run in org workflows by default. The option may still allow every action in the
+repo's own user or org, so it does not cover a repo created there: also require SHA pinning, which rejects an injected
+`@v1`, and limit who can create repos. See [references/checks.md](references/checks.md#own-namespace-actions).
 
 `sha_pinning_required` and the repository, organization, or enterprise **Require lockfile** policy are separate
 checks. A lockfile satisfies SHA pinning for workflows onboarded to it, so tags may remain in the YAML. Record which
@@ -271,7 +341,8 @@ Close every candidate with one verdict, as defined in [references/findings-forma
 
 Gaps with no traced path are **hardening notes**, not records: missing top-level `permissions:` on a `push`-only
 workflow, a tag-pinned third-party action in a job with a read-only token and no secrets, no `concurrency:` limit,
-`persist-credentials` on with no artifact upload.
+`persist-credentials` on with no artifact upload, unless the job runs branch or PR code with `contents: write` and holds
+secrets (check 13).
 
 4. **Severity** follows [references/severity-calibration.md](references/severity-calibration.md), on `confirmed` only,
    and `overall` ≤ impact. Rate by what the job holds:
@@ -280,7 +351,8 @@ workflow, a tag-pinned third-party action in a job with a read-only token and no
      whose runner can write a cache that a release, publish, `contents: write`, or `id-token: write` workflow
      restores, even when the agent job's own `permissions:` are read-only.
      For `compromised-writer`, critical is the only finding severity: one stolen write token can reach publish
-     credentials, cloud OIDC, or org secrets with no human gate. Anything short of that stays a hardening note.
+     credentials, cloud OIDC, or org secrets with no human gate, or the secrets of a job with a commit-back path.
+     Anything short of that stays a hardening note.
    - **High**: an outsider gets a repo write token or repository secrets.
    - **Medium**: an unpinned third-party action in a privileged job (likelihood depends on an upstream compromise), or
      a gate that only maintainers can reach.
@@ -396,5 +468,10 @@ already say.
 - Trail of Bits, [agentic-actions-auditor](https://github.com/trailofbits/skills/tree/main/plugins/agentic-actions-auditor) (CC BY-SA 4.0): the trigger → agent input → capability framing for agents in CI. Paraphrased; no text copied
 - Sentry, [gha-security-review](https://github.com/getsentry/skills/tree/main/skills/gha-security-review) (Apache-2.0): the outsider threat model and safe-pattern list. Paraphrased; no text copied
 - Wiz, [Avoiding mistakes with AWS OIDC integration conditions](https://www.wiz.io/blog/avoiding-mistakes-with-aws-oidc-integration-conditions)
+- AIR Research Lab, ["AI Hulud"](https://www.air.security/blog-posts/ai-hulud) (2026-12-10): attacker-created actions in the victim's own namespace. Vendor research, not re-verified
+- [54yyyu/zotero-mcp#955](https://github.com/54yyyu/zotero-mcp/issues/955), with SafeDep and StepSecurity analyses (2026-12): an off-branch tag from a hijacked maintainer account, published by the project's own release workflow. As supplied with issue #386, not re-read
+- [Julia CI secrets advisory](https://discourse.julialang.org/t/security-advisory-no-user-action-required-wide-scale-compromise-of-ci-secrets/143871) (2026-12-16), [SciMLBenchmarksOutput activity](https://github.com/SciML/SciMLBenchmarksOutput/activity) and GitHub Docs, [deploy keys API](https://docs.github.com/en/rest/deploy-keys/deploy-keys): a stolen write deploy key that brought its own workflow. As supplied with issue #393, not re-read
+- [fivetran/terraform-provider-fivetran#705](https://github.com/fivetran/terraform-provider-fivetran/issues/705), [SafeDep](https://safedep.io/blog/fivetran-ci-secret-theft) (2026-12-09) and [StepSecurity](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline) (2026-12-10): commit-back through the job's own token, encrypted job-log dumps, and a Go `init()` payload
+- HashiCorp bot accounts: [Aikido Security](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) and [The Register](https://www.theregister.com/security/2026/12/07/hashicorps-keys-to-the-kingdom-allegedly-nicked-in-github-raid/5314969) (2026-12-07); GitHub Docs, [using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets): new workflows on new branches, planted tests, and encoded secrets in logs
 - Shared references (copied in at build time): [findings-format.md](references/findings-format.md), [findings.schema.json](references/findings.schema.json), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md)
 - This skill: [references/checks.md](references/checks.md), [references/ai-agents-in-ci.md](references/ai-agents-in-ci.md), [references/gitlab-circleci.md](references/gitlab-circleci.md), [references/worked-examples.md](references/worked-examples.md)

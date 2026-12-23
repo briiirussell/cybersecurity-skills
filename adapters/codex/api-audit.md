@@ -67,12 +67,18 @@ The #1 API vulnerability by exploitation frequency. Every endpoint that accepts 
 ### API2: Broken Authentication
 
 - JWT with `alg: none` accepted by the verifier
+- JWT verifier with no algorithm allow-list — `jwt.verify(token, key)` with no `algorithms` option lets a token signed HS256 with the RS256 public key as the secret pass. Look for `algorithms: [...]` (jsonwebtoken, jose) or `algorithms=[...]` (PyJWT) on every verify call (RFC 8725 §3.1)
+- Verification key picked from the token's own header — `kid` used in a DB/file lookup with no allowlist, `jku` / `x5u` fetched as given, an embedded `jwk` trusted. A remote JWKS is fine when its URL is fixed in config, not read from the header
+- `exp`, `iss` or `aud` never checked — `ignoreExpiration: true`, `verify_exp: False`, no `issuer` / `audience` option, so an expired token or one minted for another service is accepted
+- Token or reset-code check against a column that defaults to empty or null, where an empty or missing submitted value matches it
+- Not a finding: a verifier that passes an explicit single-algorithm list and a fixed key (or a fixed-URL JWKS)
 - JWT secret comparison without `crypto.timingSafeEqual` / equivalent
 - Refresh tokens that never rotate or have no revocation list
 - Password reset that returns a token in the response body instead of mailing it
+- OTP, magic-link or reset token stored as plaintext instead of a keyed hash (HMAC with a server secret), or redeemed with read-then-update so two parallel requests both succeed — claim it in one `DELETE … RETURNING` / `UPDATE … WHERE used = false RETURNING`. Also check constant-time compare, per-token and per-account attempt caps, short expiry, single use. Full check and severity: `owasp-audit` A07
 - API keys passed in URL query string (logged everywhere — access logs, CDN, proxies)
 - Bearer-token compare against `process.env.X` without a presence check — when X is unset, `"Bearer ${undefined}"` is a valid literal
-- Grep for: `jwt.verify`, `jsonwebtoken`, `Bearer ${process.env`, `jwt.decode` (without verify), `verify.*alg`
+- Grep for: `jwt.verify`, `jsonwebtoken`, `Bearer ${process.env`, `jwt.decode` (without verify), `verify.*alg`, `jwtVerify(`, `algorithms`, `header.kid` / `.kid`, `jku`, `x5u`, `createRemoteJWKSet`, `getKey` / `secretOrPublicKey` callbacks, `ignoreExpiration`, `verify_exp`, `verify_aud`
 
 ### API3: Broken Object Property Level Authorization (BOPLA / BFLA / Excessive Data Exposure)
 
@@ -94,6 +100,7 @@ The #1 API vulnerability by exploitation frequency. Every endpoint that accepts 
 
 - Auth check on the route but not on the handler — wildcard middleware misses a manually-mounted route
 - "Admin-ish" endpoints reachable by changing `POST /api/v1/users/me` to `POST /api/v1/users/<other_id>`
+- Authorization enforced only in a framework hook (Fastify `onRequest` / `preHandler`, Express middleware) — re-check the decision inside any handler with side effects. In `fastify` >= 5.0.0 < 5.12.9 (CVE-2026-133326 / GHSA-xf8g-mcp2-r5vm, fixed in 5.12.9; 4.x is affected, end of life, no fix), an async auth hook can reject and the protected handler still runs, if a later async hook (`onSend`, `preSerialization`, a session store) is doing I/O when the client disconnects. The caller gets no response, but the delete, write or job happens. Until the upgrade, also keep async `onSend` / `preSerialization` I/O off those routes. Without an affected version or another way past the hook, it's a hardening note. Conditions and greps: `owasp-audit`'s `references/checklist-details.md` (A01)
 - HTTP verb tampering — `DELETE /admin/users/123` blocked, but `POST /admin/users/123/delete` succeeds
 - Conditional auth based on `req.user.role === "admin"` where role is set from a header the client controls
 - Sister-route gaps — `PUT /:id` is guarded but `POST /:id/send` writes the same row without the guard. Run sister-route audit (see `owasp-audit`)
@@ -126,6 +133,7 @@ The #1 API vulnerability by exploitation frequency. Every endpoint that accepts 
 - Old API versions (`/v1/`) still live and unpatched alongside `/v2/` — attackers prefer the version with fewer checks
 - "Internal" / "staging" endpoints reachable from the internet (deploy-preview URLs, `*-staging.fly.dev` left open)
 - Undocumented endpoints — every endpoint should appear in the OpenAPI spec / type-generated client; orphans are an audit signal
+- If you generate a client from a spec you do not own, see `dependency-audit` (codegen from untrusted specs); spec fields like paths and names can become code
 - Auto-generated debug endpoints — `/__debug`, `/__db`, `/.well-known/internal/`, framework-default routes
 - Grep for: `app.get`, `router.get`, `pages/api/`, `app/api/` directory contents; reconcile against the published API contract
 
@@ -216,7 +224,11 @@ The paired owner-vs-non-owner rule above does not change. When a model will see 
 2. **Keep stable identity markers**, such as `<identity-A-cookie>` and `<identity-B-cookie>` (and the same pair for bearer tokens). The model can still tell which principal a request used, and can still require the pair above, without seeing the secret.
 3. **Swap identities outside the model.** The model may name which captured request to replay as the other user. Replacing the stored A credential with the stored B credential is a deterministic step for the human or the tooling. The model does not invent a third cookie and does not paste a live JWT.
 
-HoneyWarden tracks the product-side version of this as [honeywarden#82](https://github.com/coreyhaines31/honeywarden/issues/82). That issue is an analogue, not a dependency. Do not copy unlicensed tooling, and do not treat any product's hit rate as measured here.
+HoneyWarden tracks the product-side version of this as honeywarden#82 (not public). That issue is an analogue, not a dependency. Do not copy unlicensed tooling, and do not treat any product's hit rate as measured here.
+
+### Test-object log
+
+When a live test creates objects (accounts, API keys, OAuth clients, records, uploads, invites, tenants), keep the test-object log from `web-pentest` ("Test-object log"): seed it with the two supplied identities, add one line per create (identifier, kind, creating request, time; never a secret), change or delete only ids that are on it, and list it under "Left on target" in the report.
 
 ## Verify Every Finding (refutation pass — before the report)
 
@@ -257,6 +269,7 @@ Each record is one of the three verdict shapes with a stable `fingerprint` (root
 - For BOLA fixes: actually authenticate as user A and request user B's resource; observe 404, not 200
 - For mass-assignment fixes: send the request with the extra field set; observe the field is ignored or rejected
 - For rate-limit fixes: hit the endpoint at 10× the configured rate; observe 429 not 200
+- For hook-only authorization (staging only, on a test object you created): send an unauthenticated request to a protected mutating route, abort the connection right after sending, then assert the side effect did not happen. Run two controls: the same request without the abort returns 401 and changes nothing, and an authorized request does change the object. The bug depends on timing, so one clean run doesn't prove the fix; confirm the resolved `fastify` version too
 - For CORS fixes: send the request with `Origin: https://evil.com`; observe the browser blocks, not the server
 
 `tsc --noEmit` + build success ≠ fix verified. See also `owasp-audit`'s Verify Fixes at Runtime + Second-Opinion Pass — same playbook applies — and `finding-triage`'s fix verification before a record becomes `Fixed`.
@@ -271,6 +284,7 @@ Render the report from the validated `findings.json`. The header states the run 
 4. **Rejected (do not re-raise)** — ruled out, with the control + `file:line` that rules it out. Kept so re-runs don't re-surface them.
 5. **Items checked and found clean** — generated from the `covered` and `not_applicable` coverage units (what was checked, per surface × boundary). Not a bare category line. A unit with a confirmed or needs_validation finding stays `candidate` and isn't listed here.
 6. **Deferred / out of scope** — surfaces not reached, with reason. State plainly when the audit is partial.
+7. **Left on target** (live runs only) — every test-object log entry, and anything created that couldn't be logged.
 
 Each confirmed finding:
 

@@ -6,6 +6,8 @@ Companion to `dependency-audit` Step 4. Covers three checks a lockfile-and-CVE a
 2. **release shape** of a version bump: what the new release ships compared with the ones before it
 3. the **exposure window** of a floor-only range, and what to do when a known-bad version was installed
 
+For a package that installs over another package's import directory (`anthropic-utils`), or runs code from `setup.py` at install (`claude-utils`), see [python-sdk-shadowing.md](python-sdk-shadowing.md).
+
 ## Worked example: `agent-framework` 1.26.1 and 1.26.2 (2026-11-17)
 
 Checked 2026-11-18 against Wiz, Socket and Aikido (links below) and the PyPI JSON API. Vendor research, reported, not re-verified. No CVE.

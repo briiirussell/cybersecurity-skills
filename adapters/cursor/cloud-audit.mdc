@@ -67,6 +67,8 @@ Check for:
 
 **DB7 — A private overlay is not least privilege.** If Postgres, Redis, or a similar store is reachable over Tailscale or another overlay or VPC, read the ACL or grants policy. For Tailscale that is the policy file or the admin ACL editor. For a VPC it is the security group or network policy. Default-deny, then allow only the service identity and named admin users or devices to that port. A source of `*` or `autogroup:member` to `tag:db:*` or `*://*:5432` is not least privilege.
 
+Check the source side too. A CI runner or a one-off dev environment (Coder, Codespaces, a preview stack) on the same overlay is a node that can use a leaked URL. `cicd-security` lists what each one can reach: [runner reach and one-off environments](../cicd-security/references/checks.md#runner-reach).
+
 On a tailnet the owner authorized:
 
 ```bash
@@ -94,6 +96,19 @@ aws s3api get-bucket-encryption --bucket <name>
 Check for: public buckets, missing encryption, no versioning, no lifecycle policies, overly permissive bucket policies.
 
 **GCP/Azure:** Equivalent checks for Cloud Storage and Blob Storage — look for `allUsers`/`allAuthenticatedUsers` access or anonymous blob access.
+
+**Presigned upload URLs: what the signing key can read.** For every app that issues them, find the key or role that signs and list its reach. On S3-compatible servers affected by PickBucket (December 2026), whoever holds a presigned PUT URL can add an unsigned `x-amz-copy-source` header and copy any object the signer can read, other buckets included, into their upload slot. AWS S3 answers the same request with 403.
+
+- **Backend.** Don't assume AWS semantics for MinIO, self-hosted Supabase Storage, Ceph RGW/Swift, NooBaa/ODF, JuiceFS, CubeFS or a neocloud's object storage. Record the implementation and running version in the finding. Supabase Storage is fixed in 1.89.10 (GHSA-3m3f-pjv4-x2fp; hosted already fixed); open-source MinIO has no upstream fix (CVE-2026-97731). Every other version is in `patch-sweep`'s `references/pickbucket-dec-2026.md`.
+- **Signer.** Flag `s3:GetObject` beyond the upload prefix, access to other buckets, and root or service-wide keys. Scope it to one user's prefix; a shared `uploads/` prefix still exposes other users' files. This is also the mitigation where no fix exists: in Act Security's test on a vulnerable MinIO, a key scoped to one user's prefix got a 403.
+
+| Result | What to record |
+|---|---|
+| Affected version, URLs given to untrusted users, signer reads beyond that user's prefix | Finding, rated by what the signer can read |
+| Backend or version unknown | `needs_validation`: ask the owner or provider for the running version |
+| AWS S3 or a fixed version, broad signer | Hardening note: narrow the key |
+
+Fingerprint the finding as `presigned-upload-copy`. `owasp-audit` has the code greps and a safe test.
 
 ### Compute
 
@@ -167,6 +182,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<project>.vercel.app/   # 200 =
 vercel env ls preview --scope <team>                                   # names only
 ```
 Check: deployment protection is on for previews; the generated `*.vercel.app` production URL isn't reachable when the custom domain sits behind Cloudflare or another WAF (it bypasses that WAF — Vercel's Standard Protection covers generated URLs); preview env vars don't point at production databases. To compare database hosts without exposing secrets, pull to a temp file, print only the host, delete the file: `vercel env pull /tmp/p.env --environment=preview && sed -nE 's/^DATABASE_URL="?[^@]*@([^/:]+).*/\1/p' /tmp/p.env; rm /tmp/p.env`.
+- Preview builds of any branch a writer can push run that branch's `next.config.*` and build scripts with Preview-scope env vars. Treat Preview-scope secrets as reachable by any writer, and keep deploy tokens out of them. In December 2026 HashiCorp's `hashibot-web` account ran code inside Vercel's build this way ([Aikido](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk)).
 
 **6. Build queue as an availability risk.** On a team that runs one build at a time, an emergency patch waited 30–60 minutes behind unrelated builds.
 ```bash
@@ -248,13 +264,13 @@ cloud-audit/manual-prod-deploy/vercel/acme-team/acme-web
 cloud-audit/iam-wildcard/infra/iam.tf/aws_iam_policy.deploy
 ```
 
-Classes in use: `public-bucket`, `open-ingress`, `public-database`, `broad-overlay-acl`, `iam-wildcard`, `root-no-mfa`, `stale-access-key`, `imdsv1`, `logging-disabled`, `manual-prod-deploy`, `git-deploy-broken`, `legacy-project`, `duplicate-project`, `preview-exposure`, `review-app-live-keys`, `rls-disabled`, `repo-security-defaults`. Add a new one when none fits.
+Classes in use: `public-bucket`, `open-ingress`, `presigned-upload-copy`, `public-database`, `broad-overlay-acl`, `iam-wildcard`, `root-no-mfa`, `stale-access-key`, `imdsv1`, `logging-disabled`, `manual-prod-deploy`, `git-deploy-broken`, `legacy-project`, `duplicate-project`, `preview-exposure`, `review-app-live-keys`, `rls-disabled`, `repo-security-defaults`. Add a new one when none fits.
 
 **6. Domain fields go under `ext`:**
 
 | Key | Value |
 |---|---|
-| `provider` | `aws`, `gcp`, `azure`, `vercel`, `netlify`, `heroku`, `render`, `railway`, `fly`, `supabase`, `github` |
+| `provider` | `aws`, `gcp`, `azure`, `vercel`, `netlify`, `heroku`, `render`, `railway`, `fly`, `supabase`, `github`, `self-hosted` |
 | `account` | Account ID, project ID, subscription ID, or PaaS team / org slug |
 | `region` | `us-east-1`, `europe-west1`, `global` (omit for PaaS without regions) |
 | `resource` | The resource as the provider prints it (ARN, bucket name, `sg-…`, project name, deployment URL) |
@@ -340,6 +356,7 @@ Write `findings.json` first. The report is rendered from it and never changes a 
 - [Heroku CLI commands](https://devcenter.heroku.com/articles/heroku-cli-commands); [Render API](https://api-docs.render.com/)
 - [GitHub REST — vulnerability alerts](https://docs.github.com/en/rest/repos/repos#check-if-vulnerability-alerts-are-enabled-for-a-repository)
 - [Supabase database advisors](https://supabase.com/docs/guides/database/database-advisors)
+- PickBucket: [Act Security write-up](https://act.security/resources/pickbucket-s3-vulnerability), [Supabase GHSA-3m3f-pjv4-x2fp](https://github.com/supabase/storage/security/advisories/GHSA-3m3f-pjv4-x2fp)
 - [Tailscale ACLs](https://tailscale.com/kb/1018/acls) and [grants](https://tailscale.com/kb/1324/grants) — DB7. An overlay is the path; the ACL is the control
 - Shared references (copied into `references/` at build time): [findings-format.md](references/findings-format.md), [findings.schema.json](references/findings.schema.json), [validate-findings.mjs](references/validate-findings.mjs), [to-sarif.mjs](references/to-sarif.mjs), [severity-calibration.md](references/severity-calibration.md), [verification.md](references/verification.md)
 - Per-platform PaaS commands: [references/paas.md](references/paas.md)

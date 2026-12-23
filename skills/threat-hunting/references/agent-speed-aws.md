@@ -2,7 +2,7 @@
 
 Companion to the "Agent-speed cloud intrusions (AWS)" hunt in `SKILL.md`. The hunts there do not depend on this list. These indicators go stale: user agents are trivial to change, and the addresses were hosting that week. Treat a hit as a lead, then run the burst hunts. Never alert on a user agent alone.
 
-Checked against the issue's cited sources on 2026-11-13. The Datadog IOC table below was re-read from the article on 2026-11-15. No CVE. AWS's statement, as quoted by BleepingComputer, was that its services were not compromised.
+Checked against the issue's cited sources on 2026-11-13. The Datadog IOC table below was re-read from the article on 2026-11-15. No CVE. AWS's statement, as quoted by BleepingComputer, was that its services were not compromised. The Microsoft web user agents were added on 2026-12-22 from Microsoft Threat Intelligence's ARTEX article (2026-11-25).
 
 ## What was confirmed
 
@@ -52,6 +52,17 @@ Addresses and the user agent are defanged or quoted as published. Confirm them a
 
 Placeholder object keys seen just before a guess burst: `zzz_nonexistent_abc.txt`, `Notexist-xyz`. `FilterLogEvents` calls used `limit` 1000 (the API allows 10000).
 
+## ARTEX web user agents (Microsoft, November 2026)
+
+Look for these in web server, CDN or WAF logs, not CloudTrail. Match on the prefix.
+
+| Default user agent | What it marks |
+|---|---|
+| `artex-enrich/*` | A short GET to each newly found web asset, reading only the page title |
+| `norma/*` | The agent's built-in web-fetch tool |
+
+Actors change these values. A hit raises confidence in a burst or web-foothold finding. It must never be the only alert, and no hits does not rule ARTEX out. Run the "Web foothold" hunts in `SKILL.md` either way.
+
 ## Remediation (link, do not duplicate)
 
 - S3 versioning, Object Lock, and data events on sensitive buckets: `cloud-audit`.
@@ -61,6 +72,7 @@ Placeholder object keys seen just before a guess burst: `zzz_nonexistent_abc.txt
 ## Sources
 
 - [Arctic Wolf Labs alert pack](https://github.com/rtkwlf/wolf-tools/tree/main/pack_alerts/202611-antifox-alibaba-hosted-platforms-facilitate-web-cloud-intrusions) (2026-11-10)
+- [Microsoft Threat Intelligence, "What defenders need to know about ARTEX"](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/) (2026-11-25)
 - [Datadog Security Labs, "On the hunt for ARTEX"](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) (2026-11-09)
 - [BleepingComputer, including the AWS statement](https://www.bleepingcomputer.com/news/security/hackers-use-antifox-ai-agents-in-aws-credential-theft-attacks/)
 - [The Hacker News](https://thehackernews.com/2026/11/antifox-ai-pentesting-platform-linked.html)
