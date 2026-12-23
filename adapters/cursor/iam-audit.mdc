@@ -97,6 +97,17 @@ When an app supports both a local login and SSO, OIDC, JWT or proxy auth, check 
 
 Example: `redis-commander` >= 0.7.0, < 1.0.2 (CVE-2026-157031 / GHSA-ffqj-cp2f-gx9w / GHSA-59pm-w6r9-r9qm). Checks, evidence, verdict rules and the migration test: [references/multi-mode-auth.md](references/multi-mode-auth.md).
 
+### OIDC login callbacks and account linking
+
+When an app maps an external OAuth or OIDC login to a local account, read every flow that ends in a session, not just the web callback:
+
+- **Identity is (`iss`, `sub`).** Flag a callback that finds the local user only by `email`, `preferred_username` or the part of the email before the `@`.
+- **No email lookup without `email_verified`.** It must be `true`, from an issuer trusted for that domain, before any lookup or auto-link. Secondary flows (Flow APIs, mobile callbacks, headless endpoints) are where the check goes missing.
+- **Linking needs proof of ownership.** The user signs in to the existing account first, or links from settings while signed in. A matching email isn't proof.
+- **Permissive defaults count.** Look for non-strict modes, an empty `allowedDomains` that allows everyone, and auto-create with an admin role.
+
+Examples: Hanko < 3.1.0 (CVE-2026-157933) and PiGallery2 >= 3.5.2, < 4.0.0 (CVE-2026-157907 / GHSA-9h9r-9997-89pw). Checks, greps, verdict rules and fix: [references/oidc-account-linking.md](references/oidc-account-linking.md).
+
 ### Common audit findings
 
 - **Role explosion** — every new requirement spawned a new role; nobody knows what they all do; nobody dares delete one
@@ -193,7 +204,7 @@ iam-audit/mfa-not-enforced/okta/acme.okta.com/policy/default-sign-on
 iam-audit/tenant-role-isolation/src/auth/can.ts/can
 ```
 
-Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`, `open-client-registration`, `client-grant-not-enforced`, `auth-mode-fail-open`, `empty-local-credential`. Add a new one when none fits.
+Classes in use: `wildcard-policy`, `admin-attachment`, `open-trust-policy`, `missing-permissions-boundary`, `shadow-admin`, `sa-self-impersonation`, `sa-key`, `static-access-key`, `console-user`, `primitive-role`, `public-binding`, `org-level-binding`, `mfa-not-enforced`, `legacy-auth-allowed`, `ca-gap`, `sp-secret-no-expiry`, `inactive-account`, `orphaned-app`, `tenant-role-isolation`, `open-client-registration`, `client-grant-not-enforced`, `auth-mode-fail-open`, `empty-local-credential`, `mutable-claim-binding`, `unverified-email-link`, `permissive-oidc-matching`. Add a new one when none fits.
 
 **6. Domain fields go under `ext`:**
 
@@ -277,6 +288,7 @@ Write `findings.json` first (Audit mode). The report is rendered from it and nev
 - Active Directory tiering and AD CS hardening: see [references/ad-tier0-paths.md](references/ad-tier0-paths.md) for its sources
 - OAuth client registration (RFC 7591, RFC 6749): see [references/oauth-client-registration.md](references/oauth-client-registration.md) for its sources
 - Multi-mode authentication and SSO-only apps: see [references/multi-mode-auth.md](references/multi-mode-auth.md) for its sources
+- OIDC login callbacks and account linking: see [references/oidc-account-linking.md](references/oidc-account-linking.md) for its sources
 - NIST SP 800-63 (Digital Identity Guidelines)
 - NIST SP 800-207 (Zero Trust Architecture)
 - OWASP Authentication Cheat Sheet
@@ -295,6 +307,7 @@ This skill links to supporting files under `references/`. They are not inlined i
 - [references/findings.schema.json](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/findings.schema.json)
 - [references/multi-mode-auth.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/multi-mode-auth.md)
 - [references/oauth-client-registration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/oauth-client-registration.md)
+- [references/oidc-account-linking.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/oidc-account-linking.md)
 - [references/severity-calibration.md](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/severity-calibration.md)
 - [references/to-sarif.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/to-sarif.mjs)
 - [references/validate-findings.mjs](https://github.com/briiirussell/cybersecurity-skills/blob/main/skills/iam-audit/references/validate-findings.mjs)

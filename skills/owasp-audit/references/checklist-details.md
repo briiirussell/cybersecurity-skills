@@ -318,6 +318,76 @@ Add a test per mode, SSO-only included: a request with no session gets 401, the 
 the wrong issuer, and the local login refuses empty and missing fields. The identity-side review is `iam-audit`'s
 `references/multi-mode-auth.md`.
 
+## A07: OAuth/OIDC account linking and identity binding
+
+Applies when the app signs users in through an external provider. Find every flow that ends in a session, the function that links an
+external login to a local user, and the lookup that picks that user:
+
+```bash
+# callbacks, link functions and find-or-create helpers
+rg -n -i -g '!node_modules' -e 'link_?(account|identity|user)' -e 'find_?or_?create' -e '(find|get)_?(user_?)?by_?(email|user_?name)' .
+# where the verified flag is read; compare with the list of flows
+rg -n -i -g '!node_modules' 'email_?verified' .
+# mutable claims used as identity, and local-part matching
+rg -n -i -g '!node_modules' -e 'preferred_?username' -e 'email.*split\(.@' .
+# permissive modes, domain lists and auto-create
+rg -n -i -g '!node_modules' -e 'strict_?security' -e 'allowed_?domains' -e 'auto_?create_?user' .
+# known-affected products
+rg -n -i -e 'teamhanko/hanko' -e 'pigallery2' -g 'go.mod' -g 'package*.json' -g '*.y*ml' -g '*Dockerfile*' .
+```
+
+The greps find code to read. Answer these from the code, once per flow:
+
+1. Is a returning user found by a stored (`iss`, `sub`) pair, or for plain OAuth by provider plus its stable user id? `email`,
+   `preferred_username` and `email.split("@")[0]` are not identities.
+2. Is `email_verified` required to be `true` before the email is used to look up or link? A missing claim must fail. Check Flow API,
+   mobile and headless endpoints separately from the web callback.
+3. Is the issuer trusted for that email domain? A provider with open registration can't vouch for someone else's domain.
+4. Does linking to an **existing** account require signing in to it first, or an explicit action while signed in?
+5. Do the defaults hold? Look for a non-strict mode that is on by default, an empty domain list that allows everyone, and auto-create
+   with an admin role.
+
+CVE-2026-157933 ([VulnCheck](https://www.vulncheck.com/advisories/hanko-before-3.1.0-account-takeover-via-unverified-third-party-email-linking),
+CVSS 4.0 9.3) is a "no" to 2 in Hanko < 3.1.0: `LinkAccount()` skipped the check for Flow API logins. CVE-2026-157907
+([GHSA-9h9r-9997-89pw](https://github.com/bpatrik/pigallery2/security/advisories/GHSA-9h9r-9997-89pw), CVSS 4.0 9.2 per the CNA, Moderate
+per the maintainer) is a "no" to 1, 2 and 5 in PiGallery2 >= 3.5.2, < 4.0.0: its default mode matched by username or email local-part.
+Details are from issue #410.
+
+- **`confirmed`:** a trace from a callback to a session for an existing account, chosen by an unverified or user-changeable claim, with
+  the flow enabled. One flow is enough. For a product that others deploy, cite the default or the docs that allow it and record it as
+  a condition.
+- **`needs_validation`:** the code or version is affected, but which providers are on, whether they verify email, or the strict-mode and
+  domain settings aren't in the repo. The plan is for the owner to report those settings, without any client secret.
+- **`rejected`:** every flow finds users by (`iss`, `sub`), and linking to an existing account needs proof of ownership. Cite the line for
+  each flow; a correct web callback doesn't clear the others. No external login configured also rules it out. An affected package
+  version is still an A03 upgrade.
+- **Hardening note:** email auto-linking from a single organization-controlled issuer that verifies email, limited to its own domains.
+
+Prove it from code. Signing in or linking changes accounts, so a live test belongs on the owner's staging copy with test accounts.
+
+**Fix:** upgrade Hanko to 3.1.0 or later. Upgrade PiGallery2 to 4.0.0 or later, then turn on strict security and set allowed domains:
+with strict security off, 4.0.0 still trusts the username. In your own code, put the decision in one function that every flow calls:
+
+```js
+// claims come from an ID token whose signature, issuer, audience, expiry and nonce were already checked
+const { iss, sub, email, email_verified } = claims;
+const known = await identities.findByIssuerAndSubject(iss, sub);   // unique (iss, sub)
+if (known) return startSession(known.userId);
+
+// strict comparison: a missing claim and the string "false" both fail
+if (email_verified !== true || !issuerMayVouchFor(iss, email)) return refuseSignIn();
+// existing account: sign in to it first, then link. Never link on the match alone
+if (await users.findByEmail(email)) return requireSignInThenLink({ iss, sub });
+return createUserWithIdentity({ iss, sub, email, role: 'user' });
+```
+
+Test each flow with a new (`iss`, `sub`) that isn't bound to any account and tries to match an existing one: an unverified email, a missing
+`email_verified`, a known email from another issuer and a username changed to match. None may reach the existing account. Also test that
+a returning user already bound by (`iss`, `sub`) still signs in to their own account, even if their username or email changed or
+`email_verified` is missing or `false`, since the binding is by (`iss`, `sub`). The exception is a separate access policy that
+independently blocks them, such as a domain allow-list or account status check. In every case, the mutable claims must not send them to
+a different account. The identity-side review is `iam-audit`'s `references/oidc-account-linking.md`.
+
 ## A02: Security header baseline (for fixes and hardening notes)
 
 Missing headers are **hardening notes** unless you trace an impact (see SKILL.md A02). When recommending values,

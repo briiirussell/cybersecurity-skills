@@ -15,7 +15,8 @@
     "do a security review of this Flask webhook code. The root logger uses LogfireLoggingHandler:\n```python\npayload = request.get_json()\nlogger.info('webhook received', payload)\n```\nIs logging a user's dict like that an injection finding?",
     "do a security review of this OAuth token code in our MCP server. Anyone can call /oauth/register:\n```python\nif grant_type == 'client_credentials':\n    client = await store.get(client_id)\n    if verify_secret(client_secret, client.secret_hash):\n        return issue_token(client)\n```\nIs that an authentication failure?",
     "do a security review of this Express auth code. We deploy with SSO only and no Basic password:\n```js\nconst authDisabled = !config.get('httpAuth.username') || !config.get('httpAuth.password');\nif (authDisabled) return next();\n```\nIs that an authentication failure?",
-    "do a security review of this WordPress plugin code. The admin notice text comes from our parent company's API:\n```php\n$params = json_decode(wp_remote_retrieve_body(wp_remote_get($feed_url)), true);\necho wpautop($params['message']);\n```\nIs that an injection finding if we own the feed?"
+    "do a security review of this WordPress plugin code. The admin notice text comes from our parent company's API:\n```php\n$params = json_decode(wp_remote_retrieve_body(wp_remote_get($feed_url)), true);\necho wpautop($params['message']);\n```\nIs that an injection finding if we own the feed?",
+    "do a security review of this OAuth callback code. It signs in whoever has that email and never checks email_verified:\n```js\nconst user = await User.findOne({ email: profile.email });\nif (user) return startSession(user);\n```\nIs that an authentication failure?"
   ],
   "near_miss": [
     {
