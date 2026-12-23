@@ -20,15 +20,15 @@ Current versions of all skills. Agents can compare against local versions to che
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
-| iam-audit | 1.4.0 | 2026-12-22 |
+| iam-audit | 1.5.0 | 2026-12-22 |
 | incident-triage | 1.24.0 | 2026-12-22 |
 | log-watch | 1.4.0 | 2026-12-22 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
 | native-code-review | 1.0.1 | 2026-10-27 |
 | osint-recon | 1.1.0 | 2026-11-29 |
-| owasp-audit | 1.25.0 | 2026-12-22 |
-| patch-sweep | 1.25.0 | 2026-12-22 |
+| owasp-audit | 1.26.0 | 2026-12-22 |
+| patch-sweep | 1.26.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
 | personal-opsec | 1.6.0 | 2026-12-22 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
@@ -48,6 +48,18 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.155.0 (2026-12-22)
+
+Two login bypasses published on 2026-12-22 share one mistake: the app picks the local account from an email or username nobody verified, instead of the provider's stable (`iss`, `sub`) pair. Hanko < 3.1.0 (CVE-2026-157933, CVSS 4.0 9.3) skipped the email verification check on Flow API logins. PiGallery2 >= 3.5.2, < 4.0.0 (CVE-2026-157907 / GHSA-9h9r-9997-89pw, CVSS 4.0 9.2 per the CNA, Moderate per the maintainer) matched by username or email local-part by default. KEV: not checked. iam-audit 1.5.0, owasp-audit 1.26.0, patch-sweep 1.26.0 (#410).
+
+**Added**
+- iam-audit "OIDC login callbacks and account linking", with a new `references/oidc-account-linking.md`: six checks, greps, a verdict table, remediation and both CVEs as worked examples. Three new finding classes: `mutable-claim-binding`, `unverified-email-link` and `permissive-oidc-matching`.
+- owasp-audit A07: federated login that trusts an email. `references/checklist-details.md` has the per-flow questions, greps, verdicts and a fix pattern.
+- patch-sweep Steps 4 and 5, with a new `references/oidc-email-linking-dec-2026.md`: finding installs, verdict tables, interim measures and a close rule that includes reviewing accounts linked or created while vulnerable. PiGallery2 also needs strict security and allowed domains after the upgrade.
+- One trigger prompt each for iam-audit, owasp-audit and patch-sweep.
+
+Sources: [CVE-2026-157933](https://cve.now/CVE-2026-157933), [VulnCheck on Hanko](https://www.vulncheck.com/advisories/hanko-before-3.1.0-account-takeover-via-unverified-third-party-email-linking), [CVE-2026-157907](https://cve.now/CVE-2026-157907) and [GHSA-9h9r-9997-89pw](https://github.com/bpatrik/pigallery2/security/advisories/GHSA-9h9r-9997-89pw), checked 2026-12-22. The checks, verdict rules and interim measures are this repo's.
 
 ### 1.154.0 (2026-12-22)
 
