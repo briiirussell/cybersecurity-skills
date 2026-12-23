@@ -21,7 +21,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
 | hipaa-audit | 1.1.1 | 2026-10-27 |
 | iam-audit | 1.4.0 | 2026-12-22 |
-| incident-triage | 1.22.0 | 2026-12-22 |
+| incident-triage | 1.23.0 | 2026-12-22 |
 | log-watch | 1.3.0 | 2026-11-29 |
 | malware-triage | 1.0.0 | 2026-10-27 |
 | mobile-audit | 1.1.1 | 2026-10-27 |
@@ -41,13 +41,29 @@ Current versions of all skills. Agents can compare against local versions to che
 | security-start | 1.0.0 | 2026-10-27 |
 | siem-detection | 1.1.0 | 2026-11-18 |
 | soc-operations | 1.0.4 | 2026-10-26 |
-| threat-hunting | 1.5.0 | 2026-12-22 |
+| threat-hunting | 1.6.0 | 2026-12-22 |
 | threat-modeling | 1.0.4 | 2026-10-26 |
 | variant-analysis | 1.0.0 | 2026-10-27 |
 | vuln-research | 1.0.4 | 2026-10-27 |
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.151.0 (2026-12-22)
+
+Jamf Threat Labs (2026-12-07) published LawfulRAT, an unsigned Rust RAT and infostealer for macOS disguised as a TradingView app. It persists in places the existing sweep didn't check: global Git hooks and shell profiles, plus a watchdog LaunchAgent that restores the rest every five minutes. It can also drive a copied browser profile over DevTools, inside sessions that already passed MFA. Jamf observed no operator commands, so the capabilities come from code analysis. No CVE: this is malware. incident-triage 1.23.0, threat-hunting 1.6.0.
+
+**Added**
+- incident-triage `references/dev-tool-compromise.md`: read-only macOS checks for global Git hooks, shell profile launchers, DevTools-driven browsers and the sample's LaunchAgent string, plus a manual review of privacy grants in System Settings.
+- incident-triage `references/dev-tool-compromise.md`: a dated LawfulRAT section with indicators and read-only checks.
+- threat-hunting "Developer workstations": two hunts, for global Git hooks the user didn't set and for a browser driven over DevTools from a copied profile.
+- One trigger prompt each for incident-triage and threat-hunting.
+
+**Changed**
+- incident-triage `references/dev-tool-compromise.md`: containment now revokes sessions on the server side when there is any sign of cookie theft, and eradication unloads the watchdog LaunchAgent before removing its files, ahead of the rest.
+- incident-triage "Dev-tool compromise": links straight to the [LawfulRAT section](skills/incident-triage/references/dev-tool-compromise.md#iocs-lawfulrat-jamf-2026-12-07).
+
+Source: [Jamf Threat Labs](https://www.jamf.com/blog/lawfulrat-macos-rat/) (2026-12-07). The false-positive notes and the wider response steps are this repo's.
 
 ### 1.150.0 (2026-12-22)
 

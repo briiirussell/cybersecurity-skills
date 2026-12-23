@@ -55,6 +55,9 @@ Each step changes the machine: name it, and get the incident lead's or owner's g
   only the *names* of credential variables, the values weren't taken, but the attacker now knows which credentials to
   go after. Rotate those first (`secrets-audit`). If a credential-stealing worm may have run, do the next section
   before you revoke anything.
+- **Revoke sessions on the server side** when there is any sign of DevTools-driven browsing or cookie theft (section 3).
+  From a clean machine, sign out every session for Google, GitHub, Vercel, the cloud consoles and the password manager.
+  Changing passwords alone can leave cloned cookies working inside sessions that already passed MFA.
 
 ### Check before you revoke
 
@@ -172,6 +175,34 @@ ps -axo pid,ppid,lstart,command | grep -E 'ssh .*-R|autossh' | grep -v grep
 lsof -nPi | grep -E '<IOC address>|:<IOC port>'
 ```
 
+**macOS: Git hooks, shell profiles and driven browsers**
+
+```bash
+# Global Git hooks: they run in every repo the user touches
+# --includes follows [include]/[includeIf]; --show-origin prints the file that sets the value
+git config --global --includes --show-origin --get core.hooksPath    # anything set globally is a lead: husky and similar set it per repo
+git config --global --includes --show-origin --get init.templateDir  # hooks here are copied into every new clone
+ls -la ~/.githooks 2>/dev/null
+# Launcher lines in shell profiles
+grep -n -E '& disown|Application Support/.*/(core|agent)|curl .*\| *(ba|z)?sh' ~/.zshrc ~/.zprofile ~/.zshenv ~/.bash_profile ~/.bashrc 2>/dev/null
+# Chromium driven over DevTools from a copied profile
+ps -axo pid,ppid,lstart,command | grep -E -- '--remote-debugging-port|--user-data-dir' | grep -v grep
+# LaunchAgent string seen in the LawfulRAT sample
+grep -rlF -- 'AfterInitialLaunch' ~/Library/LaunchAgents 2>/dev/null
+```
+
+- **Global hooks.** A global `core.hooksPath` also silently replaces each repo's own `.git/hooks`, unless the repo sets
+  its own path. So "my pre-commit hook stopped running" is a tell too. Reading the config is safe, but a commit,
+  checkout or pull can run the hooks: hold off on those until the path is explained. An `[includeIf "gitdir:..."]` only
+  applies inside a matching repo, so if `~/.gitconfig` has one, run the two config checks from such a repo as well.
+- **Driven browser.** Playwright, Puppeteer, Cypress and Selenium use the same flags. Look up the parent process, and
+  check whether the `--user-data-dir` folder is one the owner's own tests create.
+- **`AfterInitialLaunch`** is a hunting string, not proof. Read what the matching LaunchAgent starts.
+- **Privacy grants, by hand.** Open System Settings → Privacy & Security → **Accessibility**, **Input Monitoring**,
+  **Screen & System Audio Recording**, and **Full Disk Access**. List every app the owner does not recognize. Do not
+  read `TCC.db` directly: your terminal would need Full Disk Access for that, and the lists in System Settings are enough
+  for triage. LawfulRAT ships its keylogger as a separate app bundle, so it gets its own entry.
+
 **Windows (PowerShell)**
 
 ```powershell
@@ -222,6 +253,25 @@ Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '-R .*local
 - Put remote access back the way it was: turn Remote Login off again if it was off before
   (`sudo systemsetup -setremotelogin off`), and remove the OpenSSH Server capability on Windows if it wasn't there.
 - Update or remove the component, and check the version you move to against the vendor notice.
+- On a Mac, undo what the section 3 sweep found. Save a copy of each item as evidence, then name each change and get the
+  incident lead's or owner's go-ahead:
+  1. **LaunchAgents:** start with any "repair" or watchdog agent. LawfulRAT's second LaunchAgent restores the others every
+     five minutes. Deleting a plist alone can leave its job loaded in `launchd` and still running, so for the watchdog:
+     - Unload it as the affected user via `launchctl bootout` against the user's GUI domain and label.
+     - Verify with `launchctl print` (same domain and label) and `ps` that the service is no longer loaded and no process
+       from its program path is running.
+     - Only then remove its plist and the files it runs.
+
+     Repeat those steps for each remaining malicious LaunchAgent, then remove the other persistence below. Run the sweep
+     again after the watchdog's interval has passed.
+  2. **Global Git config:** assess `core.hooksPath` and `init.templateDir` separately. For each, ask the owner whether
+     they set it, and read the hooks it points to. Unset only a malicious setting, or restore its earlier value if there
+     was one, in the file that `--show-origin` named. Leave a legitimate setting in place. Remove only the malicious hook
+     files: a legitimate folder can have one planted in it. Check repos cloned since the first suspicious activity for
+     copied hooks.
+  3. **Shell profiles:** remove only the launcher lines, and leave the owner's own settings in place.
+  4. **Privacy grants:** revoke each unrecognized app under Accessibility, Input Monitoring, Screen & System Audio
+     Recording, and Full Disk Access.
 
 ---
 
@@ -771,3 +821,40 @@ domains are easy to change.
    reach (`secrets-audit`), run the section 3 persistence sweep, and rebuild the host if you can't account for what ran.
 6. Search the fleet for the task name, the paths, the extension ID and the domains, then hunt for the pattern under other
    names with `threat-hunting` AP6.
+
+---
+
+## IOCs: LawfulRAT (Jamf, 2026-12-07)
+
+Source: [Jamf Threat Labs](https://www.jamf.com/blog/lawfulrat-macos-rat/) (Thijs Xhaflaire, 2026-12-07). Take the exact
+file hashes directly from Jamf's post: none are copied here. No CVE: this is malware, not a vulnerability.
+
+**What it did, for scoping.** LawfulRAT is an unsigned Rust RAT and infostealer for macOS, disguised as a fake TradingView
+app. If the downloaded bundle carries the macOS quarantine attribute, Gatekeeper blocks it until the victim clicks "Open
+Anyway". Without that attribute, the prompt may never appear, so don't rule out execution because nobody recalls it.
+
+It persists through LaunchAgents, global Git hooks and shell profile lines, logs keystrokes from a separate app bundle,
+and can drive a Chromium browser over DevTools from a copied profile. Jamf observed no operator commands
+during its analysis, so the capability list comes from code analysis, not from observed theft. Scope for what it could
+do, and don't report theft as fact without your own evidence.
+
+| Kind | Indicator |
+|---|---|
+| Files | Anything under `~/Library/Application Support/com.apple.updateservice/` |
+| Persistence | LaunchAgent labels `com.apple.updateservice` and `com.apple.updateservice.repair`. The second is a watchdog that restores the others every 5 minutes: unload it and remove it first (section 5) |
+| Global Git hooks | `~/.githooks/post-checkout`, `~/.githooks/pre-commit`, `~/.githooks/post-merge` |
+| Network | Relay domains `ministryofsound2026[.]digital`, `serevantaitalio[.]pro` |
+
+Read-only checks. Run them as the affected user, along with the macOS sweep in section 3:
+
+```bash
+ls -la "$HOME/Library/Application Support/com.apple.updateservice/" 2>/dev/null
+grep -rlF -- 'com.apple.updateservice' ~/Library/LaunchAgents 2>/dev/null
+launchctl list | grep -F 'com.apple.updateservice'
+```
+
+Search DNS and proxy logs for the two domains. A miss is not a clearance: names, paths and domains are easy to change.
+
+**Response.** Isolate the Mac and save the evidence, revoke sessions as in section 2, then follow the removal order in
+section 5. Rotate the credentials the user could reach from a clean device (`secrets-audit`), and rebuild the Mac if you
+can't account for what ran. To look for the same pattern on other machines, use `threat-hunting` (Developer workstations).

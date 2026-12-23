@@ -121,6 +121,8 @@ The patterns malicious IDE extensions, MCP servers and packages use, so the hunt
 - **Recently changed `extension.js`** in IDE extension folders whose first bytes aren't the bundler's banner
 - **Tampered installer** — Homebrew's git remote is not the Homebrew/brew repository, a tap the developer does not recognize, or an agent CLI whose install URL came from a search result (`agent-supply-chain-audit` IN1–IN2)
 - **Interview homework on a work machine** — a repository from a recruiter or interviewer, cloned or unpacked in the last 90 days. Endpoint protection staying quiet is not a clean result (`incident-triage` dev-tool compromise)
+- **Global Git hooks the user didn't set** — `git config --global core.hooksPath` or `init.templateDir` in process telemetry, run by an unsigned binary or a non-interactive shell, especially when the value is `~/.githooks` or another hidden path. Those hooks then run in every repo or new clone. Dotfiles managers and company setup scripts set these too, so confirm with the owner
+- **Browser driven over DevTools from a copied profile** — Chrome, Brave, Edge or Opera started with `--remote-debugging-port` together with a `--user-data-dir` outside the browser's normal profile folder, and a parent that isn't a known automation tool (Playwright, Puppeteer, Cypress, Selenium). An off-screen window position or a virtual display raises confidence: the takeover runs inside the user's signed-in sessions, out of sight (Jamf LawfulRAT, December 2026). On a confirmed hit, hand off to `incident-triage`, which covers revoking sessions on the server side
 
 ### Agent-parented high-severity outcomes
 
@@ -279,6 +281,7 @@ Dated indicators, and the remediation that already lives in `cloud-audit`, `iam-
 - [Elastic Security Labs, "Living off the coding agent"](https://www.elastic.co/security-labs/threat-command/coding-agent-launchagent-tunnel-detection) (2026-08-07) — tunnels, LaunchAgents, and the two-readings caveat
 - [Elastic Threat Command report, November 2026](https://www.elastic.co/pdf/elastic-threats-etc-elastic-security-threat-command-nov-2026.pdf) — Claude Code on Windows, ChatGPT desktop keychain dump, coding-agent cases on macOS
 - [Microsoft Threat Intelligence, ClickFix campaign with an AI coding agent](https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/) (2026-12-08) — OpenCode as an attacker-installed runtime on Windows (AP6)
+- [Jamf Threat Labs, LawfulRAT](https://www.jamf.com/blog/lawfulrat-macos-rat/) (2026-12-07) — global Git hooks and DevTools-driven browser profiles on macOS
 - [Arctic Wolf Labs, AntiFox alert pack](https://github.com/rtkwlf/wolf-tools/tree/main/pack_alerts/202611-antifox-alibaba-hosted-platforms-facilitate-web-cloud-intrusions) (2026-11-10) — burst shape and embedded successes
 - [Datadog Security Labs, "On the hunt for ARTEX"](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) (2026-11-09) — anonymous S3 reads, `FilterLogEvents`, Cognito, perishable IOCs in [references/agent-speed-aws.md](references/agent-speed-aws.md)
 
