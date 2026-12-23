@@ -9,7 +9,8 @@
     "proactive hunt for persistence left by a tampered Homebrew installer on developer laptops",
     "agent-parented hunt: the coding agent parent process dumped the login keychain",
     "run an agent-speed cloud hunt for an AccessDenied burst in the last hour",
-    "our EDR shows opencode.exe --auto running under powershell.exe on a few laptops, and nobody remembers installing OpenCode. Can you find out what launched it, maybe a scheduled task, and look for the same thing on other machines?"
+    "our EDR shows opencode.exe --auto running under powershell.exe on a few laptops, and nobody remembers installing OpenCode. Can you find out what launched it, maybe a scheduled task, and look for the same thing on other machines?",
+    "search our EDR for persistence through global Git hooks: any laptop where something other than the user ran git config --global core.hooksPath, or started Chrome with --remote-debugging-port on a copied profile"
   ],
   "near_miss": [
     {
