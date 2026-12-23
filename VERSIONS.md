@@ -6,7 +6,7 @@ Current versions of all skills. Agents can compare against local versions to che
 |-------|---------|--------------|
 | agent-supply-chain-audit | 1.25.0 | 2026-12-22 |
 | ai-risk-management | 1.1.3 | 2026-10-30 |
-| api-audit | 1.7.0 | 2026-12-21 |
+| api-audit | 1.8.0 | 2026-12-22 |
 | breach-patterns | 1.6.0 | 2026-12-22 |
 | business-logic-testing | 1.2.0 | 2026-11-29 |
 | cicd-security | 1.10.0 | 2026-12-22 |
@@ -15,7 +15,7 @@ Current versions of all skills. Agents can compare against local versions to che
 | control-audit | 1.2.1 | 2026-10-30 |
 | crypto-audit | 1.3.0 | 2026-12-21 |
 | csf-mapping | 1.0.3 | 2026-10-27 |
-| dependency-audit | 1.16.0 | 2026-12-22 |
+| dependency-audit | 1.17.0 | 2026-12-22 |
 | disk-forensics | 1.0.2 | 2026-10-27 |
 | finding-triage | 1.7.0 | 2026-11-29 |
 | fuzzing-harness | 1.0.1 | 2026-10-27 |
@@ -48,6 +48,20 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.152.0 (2026-12-22)
+
+SAP's December 2026 Patch Day (2026-12-08) included CVE-2026-120166, a critical code injection flaw in `@sap-cloud-sdk/openapi-generator`. The generator put a path from the OpenAPI spec into generated JavaScript without escaping it, so a crafted spec could run commands on the machine running the generator or the generated client. Affected: >=1.41.0 <4.10.0. Patched: 4.10.0. No exploitation reported and not on CISA KEV as of 2026-12-08. The wider lesson is that a spec you don't own is code input. dependency-audit 1.17.0, api-audit 1.8.0.
+
+**Added**
+- dependency-audit Step 5c "Codegen from Untrusted Specs", with a new `references/codegen-untrusted-specs.md`: read-only greps for generators, remote specs and gitignored output, the SAP advisory table, three findings with remediations, and anti-patterns, including a coding agent that runs a generator on a web spec.
+- api-audit API9: a pointer to that section for anyone generating a client from a spec they don't own.
+- One trigger prompt for dependency-audit.
+
+**Changed**
+- dependency-audit output format: "Untrusted spec codegen" joins the supply chain risk types, and the CI fingerprint form covers Step 5c.
+
+Source: SAP, [GHSA-8h93-fq5g-cghx](https://github.com/SAP/cloud-sdk-js/security/advisories/GHSA-8h93-fq5g-cghx) (2026-12-08). The finding rules, isolation steps and anti-patterns are this repo's.
 
 ### 1.151.0 (2026-12-22)
 

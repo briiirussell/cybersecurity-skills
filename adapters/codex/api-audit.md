@@ -133,6 +133,7 @@ The #1 API vulnerability by exploitation frequency. Every endpoint that accepts 
 - Old API versions (`/v1/`) still live and unpatched alongside `/v2/` — attackers prefer the version with fewer checks
 - "Internal" / "staging" endpoints reachable from the internet (deploy-preview URLs, `*-staging.fly.dev` left open)
 - Undocumented endpoints — every endpoint should appear in the OpenAPI spec / type-generated client; orphans are an audit signal
+- If you generate a client from a spec you do not own, see `dependency-audit` (codegen from untrusted specs); spec fields like paths and names can become code
 - Auto-generated debug endpoints — `/__debug`, `/__db`, `/.well-known/internal/`, framework-default routes
 - Grep for: `app.get`, `router.get`, `pages/api/`, `app/api/` directory contents; reconcile against the published API contract
 
