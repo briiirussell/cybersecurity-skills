@@ -7,7 +7,8 @@
     "go through Karpathy's security checklist with me",
     "which API keys on my laptop can my AI agents read?",
     "personal opsec: a recruiter sent a take-home test. Can I open that repo on my work laptop?",
-    "personal opsec: my SSH config has ForwardAgent yes under Host *, and Codex runs on that VPS. Is my agent forwarded?"
+    "personal opsec: my SSH config has ForwardAgent yes under Host *, and Codex runs on that VPS. Is my agent forwarded?",
+    "personal opsec: could an agent on my laptop find database passwords in my psql and zsh history, or in ~/.pgpass?"
   ],
   "near_miss": [
     {
