@@ -30,13 +30,13 @@ Current versions of all skills. Agents can compare against local versions to che
 | owasp-audit | 1.25.0 | 2026-12-22 |
 | patch-sweep | 1.25.0 | 2026-12-22 |
 | pci-audit | 1.2.0 | 2026-11-18 |
-| personal-opsec | 1.5.0 | 2026-12-22 |
+| personal-opsec | 1.6.0 | 2026-12-22 |
 | privacy-engineering | 1.1.0 | 2026-10-27 |
 | prompt-injection | 1.3.0 | 2026-11-29 |
 | recon | 1.1.0 | 2026-11-29 |
 | red-team-engagement | 1.0.1 | 2026-10-26 |
 | scanner-pipeline | 1.3.0 | 2026-11-29 |
-| secrets-audit | 1.11.0 | 2026-12-22 |
+| secrets-audit | 1.12.0 | 2026-12-22 |
 | security-comms | 1.0.3 | 2026-10-26 |
 | security-start | 1.0.0 | 2026-10-27 |
 | siem-detection | 1.1.0 | 2026-11-18 |
@@ -48,6 +48,23 @@ Current versions of all skills. Agents can compare against local versions to che
 | web-pentest | 1.7.0 | 2026-11-29 |
 
 ## Recent Changes
+
+### 1.153.0 (2026-12-22)
+
+The local sweeps missed several places where secrets sit in plaintext: two Claude Code folders, REPL and database-client histories, shell histories moved by a custom `HISTFILE`, and a set of credential files. No CVE. secrets-audit 1.12.0, personal-opsec 1.6.0 (#372).
+
+**Added**
+- secrets-audit: `~/.claude/paste-cache` (large pastes) and `~/.claude/file-history` (pre-edit snapshots, such as an edited `.env`) join the count-only sweep and the Betterleaks pass.
+- secrets-audit `references/beyond-the-repo.md`: a section on shell, REPL and database-client histories, and "Keep values off the command line", with stdin, environment-variable and prompt alternatives.
+- personal-opsec `references/local-checks.md` "History files": count-only checks for fish, zsh sessions, PowerShell, `psql`, `mysql`, `redis-cli`, `irb`, Python, Node and a custom `HISTFILE`, with a credentials-in-URL pattern for database passwords that have no key prefix.
+- personal-opsec C1: 15 more credential file paths, for database, git, package-registry, cloud and AI-tool logins. Existence and permissions only.
+- One trigger prompt each for secrets-audit and personal-opsec.
+
+**Changed**
+- secrets-audit: the retention advice says what `cleanupPeriodDays` covers, and that `~/.claude/history.jsonl` stays until deleted.
+- personal-opsec C1: a secret in a history file is rotated first, then the owner clears it. The agent never erases it.
+
+Sources: [Anthropic, the `.claude` directory](https://code.claude.com/docs/en/claude-directory) (checked 2026-12-22). Noon, [secret scanning](https://help.noon.security/protect/device-protection/secret-scanning) and [store secrets safely](https://help.noon.security/protect/device-protection/guides-and-best-practices/store-secrets-safely) (read 2026-12-01), as supplied with the issue and not re-read. The commands and the URL pattern are this repo's.
 
 ### 1.152.0 (2026-12-22)
 

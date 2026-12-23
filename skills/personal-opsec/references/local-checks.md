@@ -46,15 +46,28 @@ Existence and permissions only — never open these files.
 Glob:   ~/.aws/credentials  ~/.aws/config  ~/.config/gh/hosts.yml  ~/.npmrc  ~/.netrc
         ~/.docker/config.json  ~/.pypirc  ~/.kube/config  ~/.ssh/id_*
         ~/.config/gcloud/application_default_credentials.json
+        ~/.pgpass  ~/.my.cnf  ~/.config/git/credentials
+        ~/.gem/credentials  ~/.cargo/credentials  ~/.cargo/credentials.toml
+        ~/.vault-token  ~/.terraform.d/credentials.tfrc.json  ~/.fly/config.yml
+        ~/.claude/.credentials.json  ~/.gemini/oauth_creds.json
+        ~/.local/share/opencode/auth.json  ~/.config/github-copilot/*.json
         ~/.claude.json  ~/.claude/settings.json  ~/.cursor/mcp.json
         ~/Library/Application Support/Claude/claude_desktop_config.json
         <projects dir>/**/.env*  <projects dir>/**/.mcp.json
+        plus the two home-directory files listed under this block
 ls -l:  each credential-file hit — flag anything group/world readable (should be -rw------- / 600)
 Grep:   output_mode=count only
         pattern (sk-ant-|sk_live_|ghp_|github_pat_|AKIA|xox[baprs]-)
         files   ~/.zshrc ~/.bashrc ~/.zprofile ~/.zsh_history ~/.bash_history and the MCP config files
 Grep:   output_mode=count, pattern sso_session|sso_start_url, file ~/.aws/config   (SSO in use = better)
 ```
+
+Two more credential files get the same Glob and `ls -l` check, and are never opened:
+
+- **Git credential store:** Git's default home-directory credential-store dotfile (created by `git credential-store`).
+  The helper can use `~/.config/git/credentials` instead, so check both.
+- **Azure CLI token cache:** the file `msal_token_cache.json`, in the `.azure` folder directly under the home directory
+  (or in the folder `AZURE_CONFIG_DIR` names, if it is set).
 
 Portable equivalent for the user to run themselves, still count-only:
 
@@ -63,6 +76,72 @@ grep -cE '(sk-ant-|sk_live_|ghp_|github_pat_|AKIA|xox[baprs]-)' ~/.zshrc ~/.zsh_
 ```
 
 A non-zero count is enough to raise the finding. Don't open the file to "confirm" — the user can rotate and clean it.
+
+### History files (C1)
+
+Shells, REPLs and database clients each keep their own plaintext history. Counts only, in two separate passes so you
+can tell which pattern matched: key prefixes, then a credential inside a URL (`://user:pass@`), which has no key prefix.
+
+```bash
+count_in_histories() {
+  for p in ~/.zsh_history ~/.bash_history ~/.local/share/fish/fish_history \
+           ~/.psql_history ~/.mysql_history ~/.rediscli_history \
+           ~/.irb_history ~/.python_history ~/.node_repl_history \
+           ~/.zsh_sessions ~/.local/share/powershell/PSReadLine; do
+    if [ -e "$p" ]; then
+      rg -a -c -H --include-zero --no-ignore -g '*.history' -g '*.historynew' -g '*_history.txt' -e "$1" "$p"
+    else
+      echo "absent: $p"
+    fi
+  done
+}
+echo "== Pass 1: key prefixes"
+count_in_histories '(sk-ant-|sk_live_|ghp_|github_pat_|AKIA|xox[baprs]-)'
+echo "== Pass 2: credentials in a URL"
+count_in_histories '://[^:/@ ]+:[^@ ]+@'
+```
+
+The last two paths are folders: macOS Terminal's per-session zsh history (`~/.zsh_sessions/*.history` and
+`~/.zsh_sessions/*.historynew`), and PowerShell on macOS / Linux. The `-g` filters apply only inside folders. `-a`
+stops `rg` treating odd bytes as binary.
+
+| Output | Meaning |
+|---|---|
+| `<path>:0` | Scanned, no match |
+| `<path>:<n>` | Scanned, `n` matching lines |
+| `absent: <path>` | No such file or folder, nothing to scan |
+| An `rg:` error, such as `Permission denied` | **Not scanned.** Report it as unchecked, never as clean |
+
+A custom `HISTFILE` moves the shell history out of those paths. Find it first. This only reads the startup files as
+text; never `source` or `eval` them:
+
+```bash
+for f in ~/.zshrc ~/.zshenv ~/.zprofile ~/.bashrc ~/.bash_profile ~/.profile; do
+  if [ -e "$f" ]; then
+    rg -o -H '\bHISTFILE=("[^"]*"|\x27[^\x27]*\x27|[^\s;#&|"\x27]+)' "$f"
+  else
+    echo "absent: $f"
+  fi
+done
+```
+
+The match is a double-quoted path, a single-quoted path (`\x27` is a single quote), or an unquoted path that stops at
+whitespace, `;`, `#`, `&`, `|` or a quote. So `HISTFILE=/tmp/h;TOKEN=demo` prints only `HISTFILE=/tmp/h`. A path that
+mixes quoted and unquoted parts, or escapes a space, comes out cut short: if it looks incomplete, ask the owner for it.
+
+If that prints a path, expand any variable in it yourself and run the same two passes on it:
+
+```bash
+rg -a -c -H --include-zero -e '(sk-ant-|sk_live_|ghp_|github_pat_|AKIA|xox[baprs]-)' "<HISTFILE path>"
+rg -a -c -H --include-zero -e '://[^:/@ ]+:[^@ ]+@' "<HISTFILE path>"
+```
+
+On Windows, run those two commands on `%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt`.
+
+- Confirm `rg` is installed (`which rg`) before you report a clean result.
+- The URL pattern also counts references such as `://$DB_USER:$DB_PASS@`, which aren't secrets. If a file matched only
+  in pass 2, record `needs_validation` and have the owner look at the file outside this session.
+- Never erase the lines for the user. They rotate the secret first, then scrub the history themselves.
 
 ## Agent browser runtimes (C7)
 

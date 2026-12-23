@@ -183,7 +183,8 @@ up in plaintext files that are rarely gitignored deliberately and are often sync
 | `.claude/settings.json`, `.claude/settings.local.json`, `~/.claude/settings.json` | `env` blocks; `apiKeyHelper` / `awsCredentialExport` commands that print a credential (and run a shell command — see `agent-supply-chain-audit`); `permissions.allow` rules saved when someone picks "Yes, and don't ask again" |
 | `~/.codex/config.toml`, `~/.codex/auth.json` | `[mcp_servers.<name>.env]` tables; the Codex login / API key |
 | `~/.gemini/settings.json`, `.gemini/settings.json`, `.gemini/.env`, `~/.gemini/.env` | `mcpServers` `env`; Gemini API keys |
-| `~/.claude/projects/**/*.jsonl` (plus `~/.claude/history.jsonl`, shell snapshots, file history where present) | Session transcripts: every pasted key, every `cat .env`, every secret a tool printed |
+| `~/.claude/projects/**/*.jsonl` (plus `~/.claude/history.jsonl` and shell snapshots) | Session transcripts: every pasted key, every `cat .env`, every secret a tool printed |
+| `~/.claude/paste-cache/`, `~/.claude/file-history/` | Plaintext copies of large pastes, and pre-edit snapshots of files Claude changed (an edited `.env` is copied here) |
 | `~/.codex/sessions/**/*.jsonl`, `~/.codex/history.jsonl`, `~/.gemini/tmp/` | Codex and Gemini session logs and checkpoints |
 | Cursor / VS Code `User/workspaceStorage/*/state.vscdb` and chat-session folders | Chat history in SQLite / JSON |
 | Dotfiles repos and backups (Time Machine, iCloud, a `~/.claude` checked into `dotfiles`) | Copies of all of the above |
@@ -208,7 +209,8 @@ git log --all --oneline -- .claude/settings.local.json | head
 # Transcripts and logs: counts per file only — printing a match copies it into this session's transcript
 rg -c -e 'sk-ant-' -e 'sk_live_' -e 'rk_live_' -e 'ghp_' -e 'github_pat_' -e 'AKIA[A-Z0-9]{16}' -e 'xox[baprs]-' \
   -e 'AIza[A-Za-z0-9_-]{35}' -e '-----BEGIN [A-Z ]*PRIVATE KEY' -e 'service_role' \
-  ~/.claude/projects ~/.claude/history.jsonl ~/.codex/sessions ~/.gemini/tmp 2>/dev/null
+  ~/.claude/projects ~/.claude/history.jsonl ~/.claude/paste-cache ~/.claude/file-history \
+  ~/.codex/sessions ~/.gemini/tmp 2>/dev/null
 rg -a -c -e 'sk-ant-' -e 'sk_live_' -e 'ghp_' -e 'AKIA[A-Z0-9]{16}' \
   "$HOME/Library/Application Support/Cursor/User/workspaceStorage" 2>/dev/null
 # Are any of these tracked?
@@ -216,7 +218,15 @@ git ls-files | rg '(^|/)(\.mcp\.json|mcp\.json|mcp_config\.json|settings\.local\
 ```
 
 For a key found in a transcript: rotate it (the transcript is a copy you can't recall from backups), then delete or scrub
-the session file. Shorten retention where the agent supports it (Claude Code `cleanupPeriodDays`).
+the session file. Shorten retention where the agent supports it (Claude Code `cleanupPeriodDays`, default 30; it covers
+transcripts, `paste-cache` and `file-history`, but not `history.jsonl`, which stays until deleted).
+
+Shell, REPL and database-client histories hold the same secrets, often as a password inside a connection URL with no key
+prefix to match. Count them too: [references/beyond-the-repo.md](references/beyond-the-repo.md#shell-repl-and-database-client-histories).
+
+**Keep values off the command line.** A secret passed as a command argument lands in shell history, in the agent
+transcript if an agent ran it, and in `ps` for other processes while it runs. Pass it through an environment variable or
+stdin instead: [references/beyond-the-repo.md](references/beyond-the-repo.md#keep-values-off-the-command-line).
 
 **Allow rules.** Claude Code writes the exact command into `.claude/settings.local.json` when someone picks "Yes, and don't ask again" ([permissions](https://code.claude.com/docs/en/permissions)). A password, token, or connection string typed in that command is then stored in `permissions.allow`. The file is not reliably ignored: Claude Code adds it to the user's global git excludes on one machine, not to the project's `.gitignore`, and a copy that is already tracked stays tracked. A teammate, a fresh clone, or a dotfiles sync can commit it. Generic scanners miss values that are database passwords inside connection strings or command arguments rather than well-known key prefixes. Apiiro reported on 2026-11-05 ([blog](https://apiiro.com/blog/coding-agents-leaking-secrets-github-dont-ask-again), via [The Hacker News](https://thehackernews.com/2026/11/claude-codes-dont-ask-again-file.html)) 104,185 public copies, 1,122 holding at least one secret, and, via [iTWire](https://itwire.com/business-it-news/security/claude-code-approval-files-found-exposing-company-secrets-on-github-says-apirro-researchers), that gitleaks and TruffleHog together missed 215 of those files. Those counts are Apiiro's, not re-counted here. Claude Code issues [#13106](https://github.com/anthropics/claude-code/issues/13106) and [#5544](https://github.com/anthropics/claude-code/issues/5544) were closed without a fix. There is no CVE and no patch, so this is a file to inventory, not a version to bump.
 
